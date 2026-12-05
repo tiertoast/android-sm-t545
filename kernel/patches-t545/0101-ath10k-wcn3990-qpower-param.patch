@@ -1,0 +1,49 @@
+--- a/drivers/net/wireless/ath/ath10k/wmi.h	2026-12-05 14:22:54.928103072 +0100
++++ b/drivers/net/wireless/ath/ath10k/wmi.h	2026-12-05 14:22:54.946988963 +0100
+@@ -6005,6 +6005,10 @@
+ 	 * (see enum wmi_sta_ps_param_uapsd)
+ 	 */
+ 	WMI_STA_PS_PARAM_UAPSD = 4,
++
++	/* QCA6174/WCN3990 TLV firmware: QPower (PS-Poll based power save) */
++	WMI_STA_PS_PARAM_QPOWER_PSPOLL_COUNT = 5,
++	WMI_STA_PS_ENABLE_QPOWER = 6,
+ };
+ 
+ struct wmi_sta_powersave_param_cmd {
+--- a/drivers/net/wireless/ath/ath10k/mac.c	2026-12-05 14:22:54.927968822 +0100
++++ b/drivers/net/wireless/ath/ath10k/mac.c	2026-12-05 14:22:54.947323212 +0100
+@@ -1946,6 +1946,15 @@
+ 	return num;
+ }
+ 
++/* T545: WCN3990 firmware advertises WMI_SERVICE_QPOWER and keeps QPower on unless told otherwise:
++ * then it only wakes at beacons (TX and RX delayed ~1 beacon interval) even with psmode disabled.
++ * 0 = disable QPower (default), 1 = enable, -1 = do not send (upstream behaviour).
++ * Takes effect at the next PS change (e.g. iw dev wlan0 set power_save off/on).
++ */
++static int ath10k_qpower;
++module_param_named(qpower, ath10k_qpower, int, 0644);
++MODULE_PARM_DESC(qpower, "QPower: 0 off, 1 on, -1 firmware default");
++
+ static int ath10k_mac_vif_setup_ps(struct ath10k_vif *arvif)
+ {
+ 	struct ath10k *ar = arvif->ar;
+@@ -1964,6 +1973,17 @@
+ 
+ 	enable_ps = arvif->ps;
+ 
++	if (ath10k_qpower >= 0 && test_bit(WMI_SERVICE_QPOWER, ar->wmi.svc_map)) {
++		ret = ath10k_wmi_set_sta_ps_param(ar, arvif->vdev_id,
++						  WMI_STA_PS_ENABLE_QPOWER,
++						  ath10k_qpower);
++		if (ret)
++			ath10k_warn(ar, "failed to set qpower %d for vdev %d: %d\n",
++				    ath10k_qpower, arvif->vdev_id, ret);
++		ath10k_dbg(ar, ATH10K_DBG_MAC, "mac vdev %d qpower %d\n",
++			   arvif->vdev_id, ath10k_qpower);
++	}
++
+ 	if (enable_ps && ath10k_mac_num_vifs_started(ar) > 1 &&
+ 	    !test_bit(ATH10K_FW_FEATURE_MULTI_VIF_PS_SUPPORT,
+ 		      ar->running_fw->fw_file.fw_features)) {

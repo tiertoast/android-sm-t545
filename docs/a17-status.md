@@ -108,3 +108,15 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
   anche quando ath10k chiede `WMI_STA_PS_MODE_DISABLED`. Da verificare con i log WMI di ath10k (serve `ATH10K_DEBUG`,
   ma il margine nella regione kernel è ~1,5 KB: va liberato spazio togliendo altro dalla config).
 - Da verificare anche [I]: board data Samsung caricata a freddo (al boot) invece che a caldo, via `t545-setup.sh`.
+
+### Log driver (kernel `AP_A17_boot_wifilog.tar`, ATH10K_DEBUG) — causa trovata [V]/[I]
+- `iw set power_save off` → ath10k manda `WMI psmode disable` [V], ma il ritardo resta.
+- Log HTT di un ping (1 s di intervallo): invio → `tx completion` (status ACK) dopo **~102 ms** in metà dei casi, e
+  risposta ricevuta **~103 ms** dopo in altri: entrambi i versi aspettano un intervallo di beacon [V].
+- Il firmware dichiara `WMI_SERVICE_QPOWER` (power save Qualcomm a PS-Poll) [V]; ath10k mainline non lo configura mai [V].
+  Lo stock Samsung usa `gEnablePowerSaveOffload=2` (power save in firmware con QPower) e qcacld lo spegne/accende
+  insieme al power save [D, codice qcacld].
+- Ipotesi [I]: QPower resta attivo con `psmode disable` → il chip si sveglia solo ai beacon.
+- Patch nostra `kernel/patches-t545/0101-ath10k-wcn3990-qpower-param.patch`: manda `WMI_STA_PS_ENABLE_QPOWER`
+  (id 6) a ogni cambio di power save; parametro `ath10k_core.qpower` (0 off predefinito, 1 on, -1 come upstream).
+  Kernel di prova `AP_A17_boot_qpower.tar` (sha256 `8aaf0437…`).

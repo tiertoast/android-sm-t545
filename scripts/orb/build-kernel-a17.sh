@@ -15,6 +15,8 @@ git cat-file -e f82d19cf0dc95063d6f7fb557099cd6fa6eadcd0 || { echo "base kernel 
 # Patch applicate senza commit (come la release: versione "-gf82d19cf0dc9-dirty", stessa vermagic dei moduli vendor)
 git reset -q --hard f82d19cf0dc95063d6f7fb557099cd6fa6eadcd0; git clean -qfd
 for p in "$SRC"/kernel/patches/00{01..24}-*.patch; do git apply "$p"; done
+# patch nostre (kernel/patches-t545 del repo), dopo quelle di klarnet2009
+for p in "$REPO"/kernel/patches-t545/*.patch; do [ -e "$p" ] && git apply "$p" && echo "patch nostra: $(basename "$p")"; done
 cp "$SRC/kernel/config/t545.config" .config
 if [ "$MODE" = debug-wifi ]; then
   # solo debugfs di ath10k. NON togliere IKCONFIG: Android 17 (VINTF) blocca system_server senza /proc/config.gz
