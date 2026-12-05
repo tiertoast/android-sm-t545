@@ -2,7 +2,7 @@
 
 Progetto sperimentale per portare Android 16/17 sul **Samsung Galaxy Tab Active Pro LTE (SM-T545, `gtactivexl`, SDM670)**.
 
-**Stato:** Milestone 1 raggiunta (2026-12-05): **Android 16 GSI avviato** sul kernel compilato da noi — vedi [docs/bringup-status.md](docs/bringup-status.md).
+**Stato:** Android 17 (release a17-n52r di klarnet2009) avviato in SELinux enforcing (2026-12-05) — vedi [docs/a17-status.md](docs/a17-status.md). Prossimo: build da sorgente con app Google.
 
 ## Documenti
 | File | Contenuto |
@@ -15,6 +15,7 @@ Progetto sperimentale per portare Android 16/17 sul **Samsung Galaxy Tab Active 
 | [docs/flash-plan.md](docs/flash-plan.md) | Piano del primo flash: root/backup, primo avvio GSI, anti-bootloop |
 | [docs/bringup-status.md](docs/bringup-status.md) | Stato hardware Android 16 GSI, analisi SELinux |
 | [docs/a17-plan.md](docs/a17-plan.md) | Milestone 2: Android 17 (release di prova e build da sorgente) |
+| [docs/a17-status.md](docs/a17-status.md) | Stato hardware Android 17 (release a17-n52r) |
 
 ## Diagnostica
 ```bash
