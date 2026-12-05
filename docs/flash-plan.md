@@ -106,7 +106,8 @@ e il kernel contiene file che differiscono solo per quello (es. `xt_DSCP.c` / `x
 |---|---|---|
 | `AP_A16GSI_permissive.tar` | boot (permissive) + vbmeta flags=3 + system GSI | **Flash 2** |
 | `AP_product_vuota.tar` | `product` ext4 vuoto (64 MB) | solo se il GSI va in bootloop per colpa delle app/overlay Samsung in `product` |
-| `AP_boot_enforcing.tar` | boot SELinux enforcing | dopo, quando i denial saranno risolti |
+| `AP_boot_enforcing.tar` | boot SELinux enforcing | test enforcing (Flash 3) |
+| `AP_boot_permissive.tar` | solo boot permissive (64 MiB) | ritorno rapido dal test enforcing |
 
 ### 2.2 ⚡ Flash 2
 1. Download mode; Odin come amministratore, porta USB-C posteriore. Solo slot **AP** = `AP_A16GSI_permissive.tar`.
@@ -155,3 +156,11 @@ personali finché non è ricostruita da sorgente. Da decidere dopo la Fase 2.
 | `scripts/backup-partitions.sh` | ✅ sintassi verificata, da eseguire dopo la Fase 1 |
 | `scripts/make-ap-nopersist.sh` | ✅ eseguito: `firmware/patched/AP_nopersist.tar` (sha256 `359be74d…7809e`), senza persist/userdata |
 | `scripts/orb/build-kernel.sh` | ✅ build kernel + boot.img nella VM OrbStack sul Mac |
+
+## Flash 3 — test SELinux enforcing (preparato 2026-12-05)
+- Solo partizione `boot`: system, vendor e dati restano intatti, **nessun factory reset**.
+- `AP_boot_enforcing.tar` (boot sha256 `47d4444b…`): stessa cmdline del permissive senza `androidboot.selinux=permissive` [V].
+- Odin: solo slot AP, Auto Reboot sì, Re-Partition no.
+- Esito atteso: avvio normale, `getenforce` = `Enforcing`; poi raccolta denial e prova delle funzioni.
+- Se non avvia (bootloop oltre ~5 min): Power+VolGiù 7 s fino allo spegnimento, poi Power+VolGiù+VolSu con cavo collegato →
+  Download mode → `AP_boot_permissive.tar` (boot sha256 `988bf252…`).
