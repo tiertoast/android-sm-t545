@@ -32,3 +32,17 @@ Solo 40, tutti di componenti del port, nessuno critico:
 - `vendor_init` → `getattr` su `/mnt/vendor/t545cache`; `e2fs` (`make_f2fs`) → `search` su `sysfs_devices_block`.
 
 `dmesg` non leggibile da `shell` in enforcing (atteso). Log: `diagnostics/a17-n52r-20261205/` (git-ignored).
+
+## Wi-Fi lento (segnalato dall'utente, 2026-12-05)
+Stessa rete 5 GHz, stesso test (download 25 MB da Cloudflare, ping al router):
+
+| | Mac | Tablet A17 |
+|---|---|---|
+| Download | ~46 MB/s | **~2,1-2,4 MB/s** |
+| Ping router, ogni 0,2 s | 3,8 ms medi | **72-83 ms** medi (min 1,7, max 211) |
+| Ping router, ogni 1 s | — | **147 ms** medi (max 300) |
+
+[V] Driver mainline `ath10k_snoc` (WCN3990), 802.11ac a 5220 MHz, RSSI -64, Rx link 433 Mb/s, Tx link non riportato (-1).
+[I] La latenza che **peggiora quando il traffico è più rado** è la firma del risparmio energetico Wi-Fi (power save):
+la radio dorme tra un beacon e l'altro. Verifica: `cmd wifi force-low-latency-mode enabled` (richiede root: da `shell`
+dà `SecurityException`) e confronto delle misure. `iw` non è presente nell'immagine.
