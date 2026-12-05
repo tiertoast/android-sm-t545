@@ -120,3 +120,15 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
 - Patch nostra `kernel/patches-t545/0101-ath10k-wcn3990-qpower-param.patch`: manda `WMI_STA_PS_ENABLE_QPOWER`
   (id 6) a ogni cambio di power save; parametro `ath10k_core.qpower` (0 off predefinito, 1 on, -1 come upstream).
   Kernel di prova `AP_A17_boot_qpower.tar` (sha256 `8aaf0437…`).
+
+### Prova QPower (kernel `AP_A17_boot_qpower.tar`, 2026-12-05) — esclusa [V]
+- Il comando `WMI_STA_PS_ENABLE_QPOWER` parte senza errori (log `mac vdev 0 qpower 0`), ma ping e velocità non cambiano:
+  QPower off+PS off 2,4–2,7 MB/s con gradini 0/103/206 ms; QPower on 2,1–2,3 MB/s. Patch lasciata con default -1
+  (comportamento upstream) e parametro `ath10k_core.qpower` per prove future.
+- Interrupt WLAN_CE (campionati da `/sys/kernel/irq/N/per_cpu_count`): a riposo arrivano **a raffiche ogni ~102 ms**
+  (= beacon) e attorno a un ping non ce n'è uno a +5 ms: il pacchetto arriva al processore in ritardo perché è il
+  **firmware/modem** a consegnarlo solo al risveglio periodico, non il driver Linux a leggerlo tardi [V, risoluzione 10 ms].
+- Nessun errore A-MSDU/`rx_confused` durante i download [V].
+- Ipotesi successive [I]: il Q6 del modem (che esegue il firmware WLAN) va in power collapse tra un beacon e l'altro
+  per mancanza di un voto (CX/XO/interconnect) che il driver downstream `icnss` faceva; serve un confronto con il
+  kernel Samsung (GSI A16 con kernel 4.9) sullo stesso router per avere un riferimento hardware.

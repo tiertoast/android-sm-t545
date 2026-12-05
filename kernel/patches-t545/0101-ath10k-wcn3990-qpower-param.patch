@@ -19,12 +19,12 @@
  
 +/* T545: WCN3990 firmware advertises WMI_SERVICE_QPOWER and keeps QPower on unless told otherwise:
 + * then it only wakes at beacons (TX and RX delayed ~1 beacon interval) even with psmode disabled.
-+ * 0 = disable QPower (default), 1 = enable, -1 = do not send (upstream behaviour).
++ * 0 = disable QPower, 1 = enable, -1 = do not send (upstream behaviour, default: QPower off made no difference on T545).
 + * Takes effect at the next PS change (e.g. iw dev wlan0 set power_save off/on).
 + */
-+static int ath10k_qpower;
++static int ath10k_qpower = -1;
 +module_param_named(qpower, ath10k_qpower, int, 0644);
-+MODULE_PARM_DESC(qpower, "QPower: 0 off, 1 on, -1 firmware default");
++MODULE_PARM_DESC(qpower, "QPower: 0 off, 1 on, -1 firmware default (default)");
 +
  static int ath10k_mac_vif_setup_ps(struct ath10k_vif *arvif)
  {
