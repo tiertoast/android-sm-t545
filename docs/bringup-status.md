@@ -22,13 +22,13 @@ Legenda: ✅ verificato via adb · 👆 da verificare a mano · ⚠️ funziona 
 | Torcia | ✅ | verificata dall'utente |
 | USB / adb | ✅ | adb attivo (richiede autorizzazione RSA) |
 | LTE / SIM | ❓ | non testato |
-| SELinux enforcing | 👆 | denial analizzati (sotto): nessuno sembra bloccare l'avvio; da provare `AP_boot_enforcing.tar` |
+| SELinux enforcing | ❌ | Flash 3 (2026-12-05): bootloop, motivo `reboot,netbpfload-missing`. Tornati a permissive senza perdita di dati |
 
 Log del primo avvio: `diagnostics/flash2-20261205/` (git-ignored).
 
 ## Prossimi passi
 1. ✅ Prove manuali base (touch, audio, Wi-Fi, torcia, fotocamera). Restano: S Pen, jack cuffie, BT con un dispositivo, LTE.
-2. ✅ Denial SELinux raccolti e analizzati → prossimo: flash di prova di `AP_boot_enforcing.tar` (reversibile).
+2. ✅ Denial raccolti; ❌ test enforcing fallito (vedi sotto). Enforcing richiede sepolicy lato system → build propria (M2).
 3. ✅ `qca_cld3_wlan.ko`: non è un problema (driver già nel kernel).
 4. Valutare Android 17 (release klarnet2009 o build da sorgente) — Milestone 2.
 
@@ -51,3 +51,20 @@ la verifica richiede il flash di `AP_boot_enforcing.tar` (solo `boot`, ritorno c
 `extract-ikconfig` sul boot stock vs `out/.config`: rimossi solo UH/RKP/KDP/DEFEX/FIVE/PROCA/ICD,
 `MODULE_SIG_FORCE`, opzioni di debug (`DEBUG_INFO`, `QCOM_RTB`, `SCHEDSTATS`, evtlog); aggiunti `BLK_CGROUP`,
 `CGROUP_WRITEBACK`, LZ4 (necessari ad Android 12+). Nessuna differenza nei driver hardware.
+
+## Flash 3 — test enforcing fallito (2026-12-05)
+- `AP_boot_enforcing.tar` → `PASS`, poi riavvii continui. Ritorno con `AP_boot_permissive.tar`: avvio normale, dati intatti.
+- [V] `ro.boot.bootreason` = `reboot,netbpfload-missing`. È init/`bpfloader` che riavvia il sistema quando non riesce
+  ad avviare `/apex/com.android.tethering/bin/netbpfload` (succede verso i 40 s di avvio).
+- [V] In permissive lo stesso passaggio riesce (`NetBpfLoad v0.47 … kver:40900e3`, mappe create, `bpf.progs_loaded=1`).
+- [V] I denial dei primi ~12 s (prima di `logd.auditd`) non vengono registrati; `pstore` conteneva solo i primi 6 s
+  dell'ultimo tentativo (spegnimento forzato) → la regola esatta negata **non è ancora nota**.
+- [V] klarnet2009 dichiara l'enforcing su **LineageOS 23 con regole SELinux proprie per vendor Android 11** (fuori dal suo repo);
+  la GSI ponces "vanilla" non le ha. [I] Serve una sepolicy lato system → si ottiene con una build nostra (Milestone 2).
+- Per catturare il log completo: lasciare che il tentativo enforcing si riavvii **da solo**, entrare in Download mode durante
+  quel riavvio, tornare a permissive e leggere `/sys/fs/pstore/console-ramoops-0` (leggibile da adb, gruppo `log`).
+
+## Problema noto da klarnet2009 (da verificare qui)
+[D] Con kernel 4.9 Android 16 non crea `local_net_access_map` (BPF LPM_TRIE) → `system_server` va in crash a ogni
+**disinstallazione/aggiornamento di app** (riavvio "morbido" dell'interfaccia). Soluzione dichiarata: `android16/bpf_localnet_stub.c`
+nel sorgente kernel, da installare nell'immagine system.
