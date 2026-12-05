@@ -1,0 +1,59 @@
+# Build Android 17 da sorgente (avviata 2026-12-05)
+
+Legenda: **[V]** verificato da noi · **[D]** dichiarato · **[I]** ipotesi.
+
+## Corrispondenza sorgenti ↔ release a17-n52r
+| Elemento | Esito |
+|---|---|
+| Base kernel | `gitlab.com/sdm670-mainline/linux` tag `sdm670-v6.19.10` = commit `f82d19cf0dc9`, lo stesso che compare nella stringa di versione del kernel della release (`6.19.10-t545-poc-gf82d19cf0dc9-dirty`) [V] |
+| Configurazione kernel | `kernel/config/t545.config` **identica** a `/proc/config.gz` del kernel in esecuzione (0 differenze nelle righe `CONFIG_`) [V] |
+| Compilatore release | Android clang 20 (r547379); noi usiamo clang 18 di Ubuntu [V] → binari non identici, funzioni uguali [I] |
+| Immagine boot | formato "stage-1": `boot.img` stock-compatibile con dentro uno stub (128 KiB) che carica kernel + DTB + initramfs propri [V] |
+
+## Immagine boot: file mancanti nel repository [V]
+`boot/stage1/build_stage1_a17.sh` usa file **non pubblicati**:
+`t545-usb.dtsi`, `t545-emmc.dtsi`, `t545-memory.dtsi`, `t545-disable.k.dtsi`, `t545-gcc-static.dtsi`,
+`t545-mic.dtsi`, `t545-headset.dtsi`, `t545-misc.dtsi`, `t545-venus.dtsi`, `t545-otg.dtsi` (inclusi dal DTS),
+`stage0/stage0.ld`, `stage0/gen_font.py`, `stage0/ok_dtb0.dtb`, `stage0/cmdline_ok.txt`, busybox, `km/` dell'initramfs.
+
+Ricostruibili da noi:
+- `ok_dtb0.dtb` e `cmdline_ok.txt`: dal `boot.img` (stock o release) [V estratti].
+- DTB della scheda e initramfs: estratti dal `boot.img` della release (`firmware/a17-n52r/unpacked/`, git-ignored) [V].
+- `stage0.ld`: da riscrivere (lo stub deve stare all'inizio del payload) [I].
+- File `.dtsi`: si possono ricavare decompilando il DTB della release, ma vanno riscritti a mano [I].
+→ Da chiedere all'autore (issue) prima di reinventarli.
+
+## Nota di sicurezza [V]
+L'initramfs della release contiene `km/adb_keys` (una chiave pubblica adb dell'autore), che uno script rc copierebbe in
+`/data/misc/adb/adb_keys`. Sul nostro tablet quel file contiene **solo la chiave del nostro Mac**: la chiave dell'autore
+non è attiva. Nella nostra build va comunque rimossa.
+
+## Kernel
+Script: `scripts/orb/build-kernel-a17.sh` (VM OrbStack `t545-build`, clang 18, patch 0001-0024, 18 moduli).
+Modalità `debug-wifi`: aggiunge `ATH10K_DEBUG`, `ATH10K_DEBUGFS`, `CFG80211_DEBUGFS`, `MAC80211_DEBUGFS`.
+
+### Risultato (2026-12-05) [V]
+- Patch 0001-0024 applicate **senza commit** (come l'autore) → versione identica alla release:
+  `6.19.10-t545-poc-gf82d19cf0dc9-dirty` (vermagic dei moduli uguale; `MODVERSIONS` e firma moduli disattivati).
+- `Image` + 18/18 moduli out-of-tree compilati senza errori con clang 18 (circa 4 min la prima volta, 35 s dopo).
+- Kbuild non accetta percorsi con spazi in `M=`: i moduli vengono copiati nella VM prima di compilarli.
+
+## Boot di prova con il nostro kernel ("kernel swap") [V]
+`scripts/a17_kernel_swap.py` sostituisce **solo il kernel** nel `boot.img` della release: stub stage-1, DTB della scheda,
+initramfs e `dtb0` stock restano quelli della release (così non servono i file mancanti).
+- Lo stub ha gli offset compilati dentro → il nuovo `Image` deve stare nella regione della release (53 002 240 byte)
+  con `image_size` ≤ 54 919 168. Viene completato con zeri.
+- Autotest: rimettendo il kernel della release si ottiene un payload identico byte per byte.
+- `mkbootimg` AOSP con i parametri dello script dell'autore ricostruisce il `boot.img` della release identico
+  tranne i 20 byte dell'`id` SHA-1 (non verificato dal bootloader sbloccato) [V].
+- Kernel debug Wi-Fi (`ATH10K_DEBUG`, `ATH10K_DEBUGFS`) era 129 KiB troppo grande → tolto `IKCONFIG`
+  (`/proc/config.gz`): 53 000 704 byte, entra.
+
+| File (`firmware/odin-flash5/`) | Contenuto |
+|---|---|
+| `AP_A17_boot_nostrokernel.tar` | boot release con il nostro kernel, stessa config |
+| `AP_A17_boot_wifidebug.tar` | idem + debugfs ath10k |
+| `AP_A17_boot_release.tar` | boot originale della release (ritorno) |
+
+Rischi: solo partizione `boot`; `/data` e sistema intatti. Se non avvia, dopo 3 tentativi la release entra in modalità
+di emergenza (schermo nero) → Download mode (Vol Giù + Vol Su 60-90 s) → `AP_A17_boot_release.tar`.
