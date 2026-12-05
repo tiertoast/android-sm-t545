@@ -80,3 +80,9 @@ Serve per: app Google (MindTheGapps `cinnamonbun`), chiavi nostre, rimozione `ad
   dell'autore, aggiunge MindTheGapps `cinnamonbun` (`vendor/gapps/arm64/arm64-vendor.mk`; APK dentro il repo).
 - `scripts/wsl/build-los24.sh`: `T545_RELEASE=true`, `userdebug`, `m systemimage vendorimage`, AP tar con il boot
   "kernel swap". Primo passo con **test-keys**; chiavi nostre (incluse quelle APEX) in un secondo momento.
+
+### Kernel con log del driver Wi-Fi (2026-12-05)
+`EXTRA_CFG='-e ATH10K_DEBUG -d NFS_FS -d HIBERNATION' build-kernel-a17.sh <repo> debug-wifi`: NFS e ibernazione
+(inutili su Android) tolti per fare spazio. Image 50 846 208 B (regione 53 002 240), IKCONFIG mantenuto.
+Boot = `a17_kernel_swap.py` con `payload-bdf.bin` → `AP_A17_boot_wifilog.tar` (sha256 `9815c772…`).
+Log attivati a runtime: `echo <maschera> > /sys/module/ath10k_core/parameters/debug_mask` (dmesg, livello debug).
