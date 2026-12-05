@@ -43,6 +43,24 @@ Stessa rete 5 GHz, stesso test (download 25 MB da Cloudflare, ping al router):
 | Ping router, ogni 1 s | — | **147 ms** medi (max 300) |
 
 [V] Driver mainline `ath10k_snoc` (WCN3990), 802.11ac a 5220 MHz, RSSI -64, Rx link 433 Mb/s, Tx link non riportato (-1).
-[I] La latenza che **peggiora quando il traffico è più rado** è la firma del risparmio energetico Wi-Fi (power save):
-la radio dorme tra un beacon e l'altro. Verifica: `cmd wifi force-low-latency-mode enabled` (richiede root: da `shell`
-dà `SecurityException`) e confronto delle misure. `iw` non è presente nell'immagine.
+Firmware [V]: `firmware-5.bin` ath10k + `WLAN.HL.2.0.1.c12-00006` (build 2019-03-14), `board_id 0xff`, file `cal`.
+
+### Prove con adb root (tutte ripristinate al termine) [V]
+| Prova | Ping router (medio) | Download |
+|---|---|---|
+| Normale | 84 ms | 2,5 MB/s |
+| `cmd wifi force-low-latency-mode enabled` | 88 ms | 2,5 MB/s |
+| `iw dev wlan0 set power_save off` (verificato `off` prima e dopo) | 78 ms | 2,6 MB/s |
+| cpuidle profondo disattivato (solo WFI) | 100 ms | 2,5 MB/s |
+| Bluetooth spento | 100 ms | 2,3 MB/s |
+
+→ **Esclusi**: power save lato host, stati di idle della CPU, coesistenza Bluetooth.
+
+Ritardo per pacchetto, con power save spento: `205 206 104 4 3 3 4 97 206 205 103 4 2 3 2` ms. Anche Mac → tablet
+mostra lo stesso andamento (fino a 820 ms). Ritardi **multipli di ~100 ms (intervallo beacon)** che si ripetono a
+cicli di ~1,6 s: i pacchetti restano fermi e vengono rilasciati a blocchi.
+[I] Cause candidate: (1) il firmware WCN3990 entra comunque in risparmio energetico o va fuori canale periodicamente
+(es. scansioni/roaming del firmware; `chan info: invalid frequency 0` ogni ~20-40 s nel dmesg); (2) interrogazioni
+periodiche delle statistiche di collegamento da parte del framework che bloccano la coda di trasmissione;
+(3) dati di calibrazione/board non adatti (`board_id 0xff`). Da approfondire nella build propria (debugfs ath10k
+disattivato in questo kernel: `kconfig debug 0 debugfs 0`), e da segnalare a klarnet2009.
