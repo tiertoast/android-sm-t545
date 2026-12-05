@@ -6,7 +6,8 @@ payload = stub stage-1 (128 KiB) | Image (regione KSZ) | DTB scheda | initramfs.
 Gli offset sono compilati dentro lo stub, quindi il nuovo Image deve stare nella stessa
 regione (viene riempito di zeri fino a KSZ) e avere image_size <= quello della release.
 
-Uso: a17_kernel_swap.py <boot_release.img> <Image_nuovo> <boot_out.img>
+Uso: a17_kernel_swap.py <boot_release.img> <Image_nuovo> <boot_out.img> [payload_alternativo.bin]
+(il payload alternativo, es. con initramfs modificato, sostituisce quello della release prima dello scambio del kernel)
 """
 import gzip
 import hashlib
@@ -18,7 +19,7 @@ STUB = 0x20000
 PAGE = 4096
 
 
-def main(src, kimg, out):
+def main(src, kimg, out, alt_payload=None):
     b = open(src, 'rb').read()
     assert b[:8] == b'ANDROID!'
     ksz_hdr, = struct.unpack_from('<I', b, 8)
@@ -34,6 +35,10 @@ def main(src, kimg, out):
     payload = d.decompress(b[PAGE:PAGE + ksz_hdr])
     dtb0 = d.unused_data
     assert dtb0[:4] == b'\xd0\x0d\xfe\xed'
+    if alt_payload:
+        alt = open(alt_payload, 'rb').read()
+        assert len(alt) == len(payload) and alt[:STUB] == payload[:STUB], 'payload alternativo incompatibile'
+        payload = alt
 
     # fine della regione kernel = primo DTB allineato a pagina dopo lo stub
     p = STUB
@@ -74,4 +79,4 @@ def main(src, kimg, out):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

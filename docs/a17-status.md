@@ -64,3 +64,15 @@ cicli di ~1,6 s: i pacchetti restano fermi e vengono rilasciati a blocchi.
 periodiche delle statistiche di collegamento da parte del framework che bloccano la coda di trasmissione;
 (3) dati di calibrazione/board non adatti (`board_id 0xff`). Da approfondire nella build propria (debugfs ath10k
 disattivato in questo kernel: `kconfig debug 0 debugfs 0`), e da segnalare a klarnet2009.
+
+### Kernel nostro con debugfs ath10k (2026-12-05, `AP_A17_boot_wifidebug2.tar`) [V]
+- Avvio regolare (SELinux enforcing). `fw_stats`: su ~205 MPDU in coda **235 "Excessive retries"** e 67 scartati per
+  troppi tentativi → il problema è la **trasmissione**. ANI e power save non cambiano nulla.
+- `/dev/t545fw/ath10k/WCN3990/hw1.0/board.bin` → `/vendor/firmware_mnt/image/bdwlan.bin` (`9bdf7859…`), cioè la board
+  data **generica Qualcomm** della partizione modem (creato da `t545-modem.sh`).
+- Lo stock Samsung usa invece la **sua** board data: `/vendor/firmware/wlan/qca_cld/bdwlan.bin` (`5c4057ba…`), diversa,
+  più `WCNSS_qcom_cfg.ini` con `gSetTxChainmask1x1=1`, `gSetRxChainmask1x1=1`, `TxPower2g=10`, `TxPower5g=10` (ignorato da ath10k).
+- Ricaricare la board data a caldo (`simulate_fw_crash assert`) **non si può**: il firmware Wi-Fi gira nel modem, il
+  riavvio del modem fallisce (`port failed halt`) e resetta il SoC → riavvio del tablet. Nessun danno.
+- Prova: `scripts/orb/a17-initramfs-bdf.sh` mette la board data Samsung nell'initramfs e la fa usare da `t545-modem.sh`
+  (toglie anche la chiave adb dell'autore e 42 file `*.before_*`): `AP_A17_boot_wifidebug_bdfsamsung.tar`.
