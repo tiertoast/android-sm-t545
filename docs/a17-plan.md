@@ -39,3 +39,18 @@ Scopo: misurare cosa funziona davvero su **questo** tablet prima di investire se
 - LineageOS 24 + Mesa + libcamera: **PC Windows con WSL2 x86_64**, ~300+ GB, 32 GB RAM con swap.
 - Lavoro: rendere portabili le ricette (percorsi `/build2/...`), generare chiavi nostre, confrontare il risultato
   con la release (stessa lista file / stesse funzioni).
+
+## App Google (requisito dell'utente)
+- La release `a17-n52r` **non** ha app Google [D] e non si possono aggiungere dopo: `system` è EROFS (sola lettura,
+  compresso) e per questo tablet non esiste una recovery custom per installare pacchetti zip [I].
+- MindTheGapps ha un ramo Android 17 (`cinnamonbun`) in `MindTheGapps/vendor_gapps`, aggiornato il 2026-11-27 [V].
+  → Le app Google si ottengono **integrandole nella nostra build LineageOS 24** (2b).
+- [I] Con bootloader sbloccato Play Integrity non passa: Play Store funziona (eventuale registrazione del dispositivo
+  come "non certificato"), alcune app bancarie/streaming potrebbero rifiutarsi.
+
+## Flash 4 — release a17-n52r (preparato 2026-12-05)
+- Download verificato: 5/5 file `OK` con `SHA256SUMS` [V]. AP tar: `boot.img` (ANDROID!, 64 MiB), `system.img.ext4`
+  (sparse, 1,19 GiB espansa ≤ 4704 MiB), `vendor.img.ext4` (sparse, 136 MiB ≤ 896 MiB); wipe tar: solo
+  `userdata.img.ext4` (1 MiB di zeri) [V].
+- Odin, **una sola sessione**: AP = `T545_A17N52R_AP.tar`, USERDATA = `T545_A17_userdata_wipe.tar`, Auto Reboot sì.
+- Ritorno: firmware stock completo da `firmware/odin-rescue/` (BL, AP_nopersist, CP, CSC), poi se serve GSI.
