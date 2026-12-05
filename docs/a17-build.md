@@ -65,3 +65,16 @@ Serve per: app Google (MindTheGapps `cinnamonbun`), chiavi nostre, rimozione `ad
 3. Device tree e patch da `android/a17/`, MindTheGapps in `vendor/gapps`, blob estratti dal nostro tablet.
 4. Mesa 26.2.5 e libcamera v0.7.2 (ricette in `build-recipes/`); chiavi in `vendor/lineage-priv/keys/` (mai su git).
 5. `m systemimage vendorimage` → AP tar con `boot` "kernel swap" finché mancano i file dello stage-1.
+
+## Preparazione LineageOS 24 (2026-12-05)
+- WSL2 sul PC: Ubuntu 24.04, 16 CPU, 22 GB RAM + 32 GB swap, disco virtuale su C: (SSD, 572 GB reali liberi).
+  Download sorgenti `lineage-24.0` avviato con `scripts/wsl/setup-los24.sh` [V].
+- File vendor (`vendor/samsung/gtactivexl`): `scripts/a17_populate_vendor.py` legge `device.mk` e copia i file dalla
+  vendor della release (estratta con `fsck.erofs`), i 18 `.ko` dalla nostra build kernel. Passo 1: 41 copie + 5 cartelle,
+  85 file, nessun mancante [V]. Le cartelle `find-copy-subdir-files` (camera/sensori/impronta) usano elenchi presunti [I]:
+  dopo la prima build si confronta `vendor-files.txt` con la vendor della release (passo 2).
+  Mesa, libcamera, rmtfs/tqftpserv/hexagonrpcd per ora sono i **prebuilt della release** [D], da ricompilare in seguito.
+- `scripts/wsl/prepare-los24.sh`: device tree + patch (commit del port fissato `f2c65235a45a`), toglie `adb_keys`
+  dell'autore, aggiunge MindTheGapps `cinnamonbun` (`vendor/gapps/arm64/arm64-vendor.mk`; APK dentro il repo).
+- `scripts/wsl/build-los24.sh`: `T545_RELEASE=true`, `userdebug`, `m systemimage vendorimage`, AP tar con il boot
+  "kernel swap". Primo passo con **test-keys**; chiavi nostre (incluse quelle APEX) in un secondo momento.
