@@ -132,3 +132,13 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
 - Ipotesi successive [I]: il Q6 del modem (che esegue il firmware WLAN) va in power collapse tra un beacon e l'altro
   per mancanza di un voto (CX/XO/interconnect) che il driver downstream `icnss` faceva; serve un confronto con il
   kernel Samsung (GSI A16 con kernel 4.9) sullo stesso router per avere un riferimento hardware.
+
+## Da fare in futuro (rimandati, 2026-12-05)
+- **Wi-Fi lento**: ripartire dall'ipotesi "Q6 del modem in power collapse tra i beacon" (sezioni sopra). Serve prima un
+  riferimento: misura con kernel Samsung (GSI A16 / stock) sullo stesso router.
+- **Schermate di avvio** (richiesta utente):
+  1. schermata del bootloader sbloccato in cui bisogna premere per proseguire;
+  2. schermata "Samsung Galaxy…" con le frasi rosse sulla sicurezza al centro.
+  Da studiare [I]: grafica in `up_param` (immagini jpg del bootloader) e/o firma `SEANDROIDENFORCE` in coda al boot.img
+  (assente sia nella release sia nei nostri boot.img [V]). `up_param` è una partizione del bootloader: niente modifiche
+  senza analisi, backup verificato e conferma esplicita.
