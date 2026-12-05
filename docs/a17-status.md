@@ -76,3 +76,24 @@ disattivato in questo kernel: `kconfig debug 0 debugfs 0`), e da segnalare a kla
   riavvio del modem fallisce (`port failed halt`) e resetta il SoC → riavvio del tablet. Nessun danno.
 - Prova: `scripts/orb/a17-initramfs-bdf.sh` mette la board data Samsung nell'initramfs e la fa usare da `t545-modem.sh`
   (toglie anche la chiave adb dell'autore e 42 file `*.before_*`): `AP_A17_boot_wifidebug_bdfsamsung.tar`.
+
+### Esito prova board data Samsung + antenne (2026-12-05) [V]
+- Il flash di `AP_A17_boot_wifidebug_bdfsamsung.tar` non ha effetto sul Wi-Fi: in Android 17 il link `board.bin` lo crea
+  `/vendor/bin/t545-setup.sh modem` (riga 38, → `/vendor/firmware/apnhlos/image/bdwlan.bin`), non `t545-modem.sh`
+  dell'initramfs (quello vale per la GSI A16). Lo script initramfs-bdf resta utile solo per togliere la chiave adb.
+- Prova a caldo **riuscita senza riavvio**: copiata la board data Samsung in `/dev/t545fw/.../board.bin`
+  (tmpfs, contesto `t545_fw_file`), poi `unbind`/`bind` di `ath10k_snoc` (18800000.wifi) e Wi-Fi spento/acceso da
+  `cmd wifi`. Il modem non si resetta (a differenza di `simulate_fw_crash`). Tutto si annulla al riavvio.
+
+| Configurazione (5 GHz ch44 80 MHz, -68/-74 dBm) | download | ping gateway medio | Excessive retries fw |
+|---|---|---|---|
+| board generica, 2 antenne (riferimento) | 2,1–2,3 MB/s | 84 ms, 5% persi | molto alti |
+| board Samsung, 2 antenne | 2,1–2,3 MB/s | 80 ms | +15 500 in ~70 s |
+| board Samsung, 1 antenna (`iw phy set antenna 1 1`, come `gSetTxChainmask1x1`) | 2,2 MB/s | 93 ms | +10 700 |
+| idem + `power_save off` | 2,4–2,5 MB/s | 72 ms | +9 700 |
+| board Samsung, 1 antenna, 2,4 GHz ch6 | 1,3–1,5 MB/s | 85 ms | +13 100 |
+
+Conclusione: **né la board data, né il numero di catene, né il power save spiegano la lentezza.** Il ping al gateway
+resta a gradini di ~100 ms (= intervallo beacon) e il firmware conta migliaia di ritrasmissioni, mentre mac80211
+vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainline ↔ firmware
+`WLAN.HL.2.0.1.c12-00006` (2019) sul percorso TX/HTT, o gestione delle code/credit nel modem. Da segnalare all'autore.
