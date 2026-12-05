@@ -1,0 +1,41 @@
+# --- Mai pubblicare: binari, firmware, blob proprietari, dump con identificativi ---
+firmware/
+*.img
+*.img.lz4
+*.img.ext4
+*.tar
+*.tar.md5
+*.tar.xz
+*.zip
+*.lz4
+*.bin
+*.mbn
+*.pit
+*.ko
+*.apk
+*.apex
+
+# Output grezzo della diagnostica (contiene seriali, MAC, ecc.)
+diagnostics/*
+!diagnostics/.gitkeep
+!diagnostics/README.md
+!diagnostics/summary-*.md
+
+# Blob proprietari estratti dal dispositivo
+vendor/*
+!vendor/.gitkeep
+!vendor/README.md
+
+# Sorgenti esterni clonati (si gestiscono fuori repo o come submodule)
+kernel/src/
+kernel/out/
+external/
+
+# Chiavi
+*.pem
+*.pk8
+*.x509.pem
+lineage-priv/
+
+# macOS
+.DS_Store
