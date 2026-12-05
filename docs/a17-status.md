@@ -97,3 +97,14 @@ Conclusione: **né la board data, né il numero di catene, né il power save spi
 resta a gradini di ~100 ms (= intervallo beacon) e il firmware conta migliaia di ritrasmissioni, mentre mac80211
 vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainline ↔ firmware
 `WLAN.HL.2.0.1.c12-00006` (2019) sul percorso TX/HTT, o gestione delle code/credit nel modem. Da segnalare all'autore.
+
+### Indagine latenza (2026-12-05, dopo) [V salvo dove indicato]
+- Il ritardo c'è **in entrambi i versi**: ping tablet→router e Mac→tablet a gradini di ~103/206 ms (il Mac→router: 3–10 ms).
+- Le risposte arrivano su una griglia di ~100 ms (= intervallo beacon 102,4 ms), con schema periodico regolare.
+- Non cambia con: potenza TX 10 dBm, rate fissi (VHT MCS 0–4, legacy 6–24), 1 antenna, `power_save off`,
+  modalità aereo (niente SIM: LTE non c'entra), nessuna scansione in corso (`iw event` vuoto).
+- Regolatore 3.3 V ch0 (ldo19) a 3,0 V: stesso valore che sceglierebbe lo stock (`qcom,vdd-3.3-ch0-config` 3,0–3,312 V).
+- Ipotesi principale [I]: il firmware WCN3990 resta in power save verso l'AP (l'AP trattiene i frame fino al beacon)
+  anche quando ath10k chiede `WMI_STA_PS_MODE_DISABLED`. Da verificare con i log WMI di ath10k (serve `ATH10K_DEBUG`,
+  ma il margine nella regione kernel è ~1,5 KB: va liberato spazio togliendo altro dalla config).
+- Da verificare anche [I]: board data Samsung caricata a freddo (al boot) invece che a caldo, via `t545-setup.sh`.
