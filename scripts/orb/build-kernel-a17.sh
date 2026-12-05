@@ -17,8 +17,8 @@ git reset -q --hard f82d19cf0dc95063d6f7fb557099cd6fa6eadcd0; git clean -qfd
 for p in "$SRC"/kernel/patches/00{01..24}-*.patch; do git apply "$p"; done
 cp "$SRC/kernel/config/t545.config" .config
 if [ "$MODE" = debug-wifi ]; then
-  # solo debug ath10k; IKCONFIG tolto per restare nella regione kernel fissa dello stub stage-1 della release
-  scripts/config -e ATH10K_DEBUG -e ATH10K_DEBUGFS -d IKCONFIG -d IKCONFIG_PROC
+  # solo debugfs di ath10k. NON togliere IKCONFIG: Android 17 (VINTF) blocca system_server senza /proc/config.gz
+  scripts/config -e ATH10K_DEBUGFS ${EXTRA_CFG:-}
 fi
 export ARCH=arm64 LLVM=-18
 make olddefconfig >/dev/null

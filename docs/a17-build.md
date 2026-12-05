@@ -30,7 +30,7 @@ non è attiva. Nella nostra build va comunque rimossa.
 
 ## Kernel
 Script: `scripts/orb/build-kernel-a17.sh` (VM OrbStack `t545-build`, clang 18, patch 0001-0024, 18 moduli).
-Modalità `debug-wifi`: aggiunge `ATH10K_DEBUG`, `ATH10K_DEBUGFS` e toglie `IKCONFIG` (vedi sotto).
+Modalità `debug-wifi`: aggiunge solo `ATH10K_DEBUGFS` (vedi sotto).
 
 ### Risultato (2026-12-05) [V]
 - Patch 0001-0024 applicate **senza commit** (come l'autore) → versione identica alla release:
@@ -46,13 +46,15 @@ initramfs e `dtb0` stock restano quelli della release (così non servono i file 
 - Autotest: rimettendo il kernel della release si ottiene un payload identico byte per byte.
 - `mkbootimg` AOSP con i parametri dello script dell'autore ricostruisce il `boot.img` della release identico
   tranne i 20 byte dell'`id` SHA-1 (non verificato dal bootloader sbloccato) [V].
-- Kernel debug Wi-Fi (`ATH10K_DEBUG`, `ATH10K_DEBUGFS`) era 129 KiB troppo grande → tolto `IKCONFIG`
-  (`/proc/config.gz`): 53 000 704 byte, entra.
+- Kernel debug Wi-Fi: con `ATH10K_DEBUG` + debugfs cfg80211/mac80211 era 129 KiB troppo grande. Togliere `IKCONFIG`
+  **non funziona** [V, Flash 5 del 2026-12-05]: Android 17 si blocca in avvio, `system_server` termina con
+  `Kernel configs could not be fetched. b/151092221` (il controllo VINTF legge `/proc/config.gz`). Il tablet resta sul logo.
+  Soluzione: solo `ATH10K_DEBUGFS`, `IKCONFIG` attivo → 53 000 704 byte, entra (`AP_A17_boot_wifidebug2.tar`).
 
 | File (`firmware/odin-flash5/`) | Contenuto |
 |---|---|
 | `AP_A17_boot_nostrokernel.tar` | boot release con il nostro kernel, stessa config |
-| `AP_A17_boot_wifidebug.tar` | idem + debugfs ath10k |
+| `AP_A17_boot_wifidebug2.tar` | idem + debugfs ath10k (il primo `wifidebug` senza IKCONFIG non avvia) |
 | `AP_A17_boot_release.tar` | boot originale della release (ritorno) |
 
 Rischi: solo partizione `boot`; `/data` e sistema intatti. Se non avvia, dopo 3 tentativi la release entra in modalità
