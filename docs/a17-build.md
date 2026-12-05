@@ -30,7 +30,7 @@ non è attiva. Nella nostra build va comunque rimossa.
 
 ## Kernel
 Script: `scripts/orb/build-kernel-a17.sh` (VM OrbStack `t545-build`, clang 18, patch 0001-0024, 18 moduli).
-Modalità `debug-wifi`: aggiunge `ATH10K_DEBUG`, `ATH10K_DEBUGFS`, `CFG80211_DEBUGFS`, `MAC80211_DEBUGFS`.
+Modalità `debug-wifi`: aggiunge `ATH10K_DEBUG`, `ATH10K_DEBUGFS` e toglie `IKCONFIG` (vedi sotto).
 
 ### Risultato (2026-12-05) [V]
 - Patch 0001-0024 applicate **senza commit** (come l'autore) → versione identica alla release:
@@ -57,3 +57,11 @@ initramfs e `dtb0` stock restano quelli della release (così non servono i file 
 
 Rischi: solo partizione `boot`; `/data` e sistema intatti. Se non avvia, dopo 3 tentativi la release entra in modalità
 di emergenza (schermo nero) → Download mode (Vol Giù + Vol Su 60-90 s) → `AP_A17_boot_release.tar`.
+
+## Prossimo: LineageOS 24 sul PC Windows (WSL2) [I]
+Serve per: app Google (MindTheGapps `cinnamonbun`), chiavi nostre, rimozione `adb_keys` dell'autore, correzioni sepolicy.
+1. WSL2 Ubuntu 24.04, disco virtuale sullo SSD da 1 TB (≥ 400 GB liberi), `.wslconfig` con ~24 GB RAM + 32 GB swap.
+2. `repo init` LineageOS 24 + `repo sync` (~150 GB di sorgenti, molte ore di download).
+3. Device tree e patch da `android/a17/`, MindTheGapps in `vendor/gapps`, blob estratti dal nostro tablet.
+4. Mesa 26.2.5 e libcamera v0.7.2 (ricette in `build-recipes/`); chiavi in `vendor/lineage-priv/keys/` (mai su git).
+5. `m systemimage vendorimage` → AP tar con `boot` "kernel swap" finché mancano i file dello stage-1.
