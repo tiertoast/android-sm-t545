@@ -10,7 +10,15 @@ OUT=~/t545/out; mkdir -p "$OUT"
 LOG="$OUT/build-$(date +%Y%m%d-%H%M).log"
 cd "$TOP"
 
-export T545_RELEASE=true                       # niente adb_keys/rc di debug dell'autore, adb spento fino all'attivazione
+# T545_DEBUG=1: build di diagnosi (adb attivo dal boot con la sola chiave in rootdir/etc/adb_keys, log su /cache)
+if [ "${T545_DEBUG:-0}" = 1 ]; then
+  export T545_RELEASE=false; SUFFIX=_debug
+  K="$TOP/device/samsung/gtactivexl/rootdir/etc/adb_keys"
+  [ -s "$K" ] || { echo "manca $K (chiave pubblica adb del Mac)"; exit 1; }
+  echo "Build di DIAGNOSI, chiavi adb ammesse:"; awk '{print "  ", $2}' "$K"
+else
+  export T545_RELEASE=true; SUFFIX=              # niente adb_keys/rc di debug, adb spento fino all'attivazione
+fi
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
 # ccache spento: in WSL dava "ccache: error: Not a directory" sui primi oggetti host; alla prima build non serve.
 # Per riattivarlo: T545_CCACHE=1 bash build-los24.sh ...
@@ -40,7 +48,7 @@ if [ -n "$BOOT" ]; then
     if [ "$(od -An -tx1 -N4 "$P/$p.img" | tr -d ' ')" = 3aff26ed ]; then cp "$P/$p.img" "$p.img.ext4"
     else "$TOP/out/host/linux-x86/bin/img2simg" "$P/$p.img" "$p.img.ext4"; fi
   done
-  tar --format=ustar -cf "$OUT/T545_A17_nostra_AP.tar" boot.img system.img.ext4 vendor.img.ext4
-  sha256sum "$OUT/T545_A17_nostra_AP.tar"
+  tar --format=ustar -cf "$OUT/T545_A17_nostra${SUFFIX}_AP.tar" boot.img system.img.ext4 vendor.img.ext4
+  sha256sum "$OUT/T545_A17_nostra${SUFFIX}_AP.tar"
 fi
 echo "FATTO"
