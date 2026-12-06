@@ -12,7 +12,9 @@ cd "$TOP"
 
 export T545_RELEASE=true                       # niente adb_keys/rc di debug dell'autore, adb spento fino all'attivazione
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
-export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache
+# ccache spento: in WSL dava "ccache: error: Not a directory" sui primi oggetti host; alla prima build non serve.
+# Per riattivarlo: T545_CCACHE=1 bash build-los24.sh ...
+if [ "${T545_CCACHE:-0}" = 1 ]; then export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache; else unset USE_CCACHE CCACHE_EXEC; fi
 JOBS=$(( $(nproc) < 12 ? $(nproc) : 12 ))     # ~2 GB di RAM per job
 
 echo "Log completo: $LOG"
