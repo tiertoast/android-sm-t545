@@ -1,0 +1,2 @@
+# SM-T545 PMIC resin = volume down; WAKE filtered by Settings > Buttons (volume wake)
+key 114   VOLUME_DOWN       WAKE

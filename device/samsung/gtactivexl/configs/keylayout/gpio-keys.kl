@@ -1,0 +1,6 @@
+# SM-T545 gpio-keys: WAKE on every key, Lineage then filters each one with its Settings > Buttons toggle
+key 115   VOLUME_UP         WAKE
+key 158   BACK              WAKE
+key 172   HOME              WAKE
+key 580   APP_SWITCH        WAKE
+key 583   ASSIST            WAKE
