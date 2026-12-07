@@ -100,3 +100,7 @@ Log attivati a runtime: `echo <maschera> > /sys/module/ath10k_core/parameters/de
   Gli altri 3 file della differenza (`etc/boringssl_self_test.{no_zygote,zygote32}.rc`, `firmware_mnt/image`) sono link
   simbolici, non contati da `vendor-files.txt` (`find -type f`).
 - Correzione: elenchi `SUBDIRS` aggiornati nello script. Che il gatekeeper fosse l'unico blocco del boot è [I] fino alla prova.
+- Esito [V] (2026-12-07, build di diagnosi con i 15 blob): `sys.boot_completed=1` in circa 1 minuto, crash buffer vuoto,
+  gatekeeper/keymint/impronta/sensori/GNSS/NFC/camera/audio/wpa_supplicant in esecuzione, 15 sensori registrati
+  (accelerometro, giroscopio, magnetometro, luce, prossimità, pressione, virtuali Qualcomm). GMS, GSF e Play Store installati.
+  SELinux enforcing, verified boot orange (bootloader sbloccato).
