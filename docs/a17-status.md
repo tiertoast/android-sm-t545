@@ -169,3 +169,18 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
   al boot (SoftSharedSecret), il PIN viene rifiutato fino al riavvio. Prove future sul gatekeeper: solo con riavvio completo.
 - Separato [V]: la connessione USB al Mac cade da sola più volte (tablet acceso, nessun riavvio); da indagare
   (`t545-usb-recover`, runtime PM USB).
+
+### Causa trovata: chiamate SMC sovrapposte (2026-12-07) [V]
+- kprobe su `__scm_smc_call` (qcom_scm) e `qsee_smc_raw` (t545-qseecom): l'unico INCOMPLETE della prova (irq_retries=56)
+  arriva 4 ms dopo una SMC del kworker GPU (`svc=6 cmd=1` is_call_available + `svc=12 cmd=27`
+  `qcom_scm_set_gpu_smmu_aperture`) partita su un'altra CPU mentre la chiamata securefp era in corso; quella SMC GPU dura
+  2,7 ms invece di 0,2 (TZ occupato).
+- Stock 4.9: tutte le SCM (qseecom compreso) sotto un unico `scm_lock` globale. Mainline: `qcom_scm_lock` in
+  `qcom_scm-smc.c`, ma t545-qseecom usa solo il suo `scm_lock` privato → SMC sovrapposte.
+- Prova a caldo con il modulo che prende `qcom_scm_lock` (indirizzo da kallsyms): 0 INCOMPLETE in ~200 s di sblocchi,
+  8 SMC GPU arrivate durante una chiamata securefp hanno atteso (max 145 ms). La prova a caldo però manda in confusione
+  biometria/keyguard (lockout continuo, PIN rifiutato) → riavvio. Le prove sui servizi di sicurezza si fanno solo da build.
+- Correzione definitiva: `kernel/patches-t545/0102-qcom-scm-export-smc-lock-for-t545-qseecom.patch` (esporta
+  `qcom_scm_smc_lock/unlock`) + `kernel/patches-t545/modules/0202-t545-qseecom-share-qcom-scm-lock.patch`.
+  Il modulo richiede il kernel con 0102: `boot.img` e vendor vanno flashati insieme.
+  Boot: `boot-a17-scmlock.img` (sha256 `d10d8857…`), modulo `t545-qseecom.ko` (sha256 `5129971c…`).

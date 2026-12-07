@@ -1,0 +1,41 @@
+diff --git a/drivers/firmware/qcom/qcom_scm-smc.c b/drivers/firmware/qcom/qcom_scm-smc.c
+index 574930729..05470a577 100644
+--- a/drivers/firmware/qcom/qcom_scm-smc.c
++++ b/drivers/firmware/qcom/qcom_scm-smc.c
+@@ -26,6 +26,23 @@ struct arm_smccc_args {
+ 
+ static DEFINE_MUTEX(qcom_scm_lock);
+ 
++/*
++ * SM-T545: t545-qseecom issues QSEE SMCs directly. Stock 4.9 serialized every SCM call (qseecom
++ * included) with one global scm_lock; let the out-of-tree module take the same lock as the
++ * standard calls below, so TZ never sees a QSEE call overlapping e.g. the GPU aperture call.
++ */
++void qcom_scm_smc_lock(void)
++{
++	mutex_lock(&qcom_scm_lock);
++}
++EXPORT_SYMBOL_GPL(qcom_scm_smc_lock);
++
++void qcom_scm_smc_unlock(void)
++{
++	mutex_unlock(&qcom_scm_lock);
++}
++EXPORT_SYMBOL_GPL(qcom_scm_smc_unlock);
++
+ #define QCOM_SCM_EBUSY_WAIT_MS 30
+ #define QCOM_SCM_EBUSY_MAX_RETRY 20
+ 
+diff --git a/include/linux/firmware/qcom/qcom_scm.h b/include/linux/firmware/qcom/qcom_scm.h
+index a55ca7712..d0c140fe3 100644
+--- a/include/linux/firmware/qcom/qcom_scm.h
++++ b/include/linux/firmware/qcom/qcom_scm.h
+@@ -60,6 +60,8 @@ enum qcom_scm_ice_cipher {
+ #define QCOM_SCM_PERM_RWX (QCOM_SCM_PERM_RW | QCOM_SCM_PERM_EXEC)
+ 
+ bool qcom_scm_is_available(void);
++void qcom_scm_smc_lock(void);
++void qcom_scm_smc_unlock(void);
+ 
+ int qcom_scm_set_cold_boot_addr(void *entry);
+ int qcom_scm_set_warm_boot_addr(void *entry);
