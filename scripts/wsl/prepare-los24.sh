@@ -43,6 +43,19 @@ echo "== MindTheGapps ($GAPPS_BRANCH) -> vendor/gapps"
 [ -d "$TOP/vendor/gapps/.git" ] || git clone -q --depth 1 -b "$GAPPS_BRANCH" https://github.com/MindTheGapps/vendor_gapps.git "$TOP/vendor/gapps"
 git -C "$TOP/vendor/gapps" log --oneline -1
 
+echo "== Stile Pixel da PixelOS (font, suoni, launcher; niente GMS) -> vendor/pixel"
+pixel() {  # pixel <nome> <commit verificato>
+  local d="$TOP/vendor/pixel/$1" url="https://gitlab.com/PixelOS-AOSP/proprietary_vendor_pixel_$1.git"
+  [ -d "$d/.git" ] || git clone -q --depth 1 -b seventeen "$url" "$d"
+  if [ "$(git -C "$d" rev-parse HEAD)" != "$2" ]; then
+    git -C "$d" fetch -q --depth 1 origin "$2" && git -C "$d" checkout -q "$2" || { echo "  ERRORE: $1 non trovo il commit $2"; exit 1; }
+  fi
+  echo "  $1 @ ${2:0:12}"
+}
+pixel gsans    704c1ad882d640d7052dbd59d40b79162d339bf5
+pixel sounds   7e322bfc120005918bd6d2800f46ed31ad8c3b74
+pixel launcher 67ed56a43d89158436bb249e8e5633afdfc845a0
+
 echo "== Patch ai repository LineageOS"
 apply() {  # apply <repo relativo> <file patch>  -> applica solo se pulita, altrimenti segnala
   local repo="$TOP/$1" p="$2"

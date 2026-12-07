@@ -104,3 +104,21 @@ Log attivati a runtime: `echo <maschera> > /sys/module/ath10k_core/parameters/de
   gatekeeper/keymint/impronta/sensori/GNSS/NFC/camera/audio/wpa_supplicant in esecuzione, 15 sensori registrati
   (accelerometro, giroscopio, magnetometro, luce, prossimità, pressione, virtuali Qualcomm). GMS, GSF e Play Store installati.
   SELinux enforcing, verified boot orange (bootloader sbloccato).
+
+## Stile Pixel da PixelOS, senza GMS (2026-12-07)
+Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{gsans,sounds,launcher}`, ramo `seventeen`).
+`prepare-los24.sh` li scarica in `vendor/pixel/` a commit fissati; `device/samsung/gtactivexl/t545-pixel.mk` sceglie i pezzi.
+- Commit: gsans `704c1ad8`, sounds `7e322bfc`, launcher `67ed56a4` [V].
+- Font Google Sans: `fonts_customization.xml`, i font su `product` e un overlay `config_*FontFamily` [V letto].
+- Suoni Pixel: suonerie, notifiche e sveglie predefinite, più il selettore suonerie Google (`SoundPickerPrebuilt`, app non privilegiata) [V letto].
+- Pixel Launcher versione tablet (`NexusLauncherReleaseTablet`): sostituisce Trebuchet e diventa anche la schermata Recenti (overlay `config_recentsComponentName`) [V letto].
+  - Il file dichiara di essere estratto dall'OTA `rango-ota-cp2a.260605.012` (Pixel Tablet) [D]; la stessa versione cp2a della nostra base.
+  - Lo sha1 del file corrisponde a quello fissato in `proprietary-files_tablet.txt` [V].
+  - Certificato `O=Google Inc., CN=nexuslauncher`, sha256 `a86bdb05…a574d0` [V letto dall'APK]. Non confrontato con una fonte esterna: APKMirror e APKPure bloccano la lettura automatica.
+- Esclusi:
+  - l'app Meteo, perché è privilegiata e non ha un elenco di permessi;
+  - i products `*.mk` di PixelOS, perché richiedono `WITH_GMS=true`.
+- Permessi privilegiati del launcher: l'elenco del repo launcher è incompleto rispetto ai permessi chiesti.
+  - Usiamo l'elenco completo che Google installa sui Pixel (`privapp-permissions-google-se.xml` del repo gms-17), copiato in `configs/permissions/`.
+  - Con l'applicazione obbligatoria dei permessi privilegiati, un permesso mancante blocca l'avvio [I].
+- Funzioni che chiedono Android System Intelligence (`com.google.android.as`), cioè "At a glance" e la ricerca: probabilmente non funzionano, perché MindTheGapps non la include [I].

@@ -6,3 +6,6 @@
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/keylayout/gpio-keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio-keys.kl \
     device/samsung/gtactivexl/configs/keylayout/pm8941_resin.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/pm8941_resin.kl
+
+# Stile Pixel (font, suoni, launcher) da PixelOS, senza GMS
+$(call inherit-product, device/samsung/gtactivexl/t545-pixel.mk)
