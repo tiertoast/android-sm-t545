@@ -1,0 +1,25 @@
+--- a/t545-qseecom/t545-qseecom.c
++++ b/t545-qseecom/t545-qseecom.c
+@@ -707,11 +707,18 @@
+ 		pr_info("TA (app_id=%u) listener loop: res=%llu type=0x%llx data=0x%llx irq_retries=%u\n",
+ 			app_id, resp->result, resp->resp_type, resp->data, resp->irq_retries);
+ 
+-		if (!was_blocked && resp->resp_type != QSEOS_LISTENER_ID) {
+-			pr_err("TA (app_id=%u) non-listener INCOMPLETE: res=%llu type=0x%llx data=0x%llx irq_retries=%u\n",
++		/*
++		 * T545 (nostra): stock qseecom.c (__qseecom_process_incomplete_cmd) never
++		 * abandons an INCOMPLETE TA call: it takes resp->data as the listener id
++		 * whatever resp_type is and, when no such listener exists, still answers
++		 * TZ with QSEOS_LISTENER_DATA_RSP_COMMAND + QSEOS_RESULT_FAILURE.
++		 * Returning -EIO here left the TA blocked inside TZ; the next fingerprint
++		 * call (securefp, cmd 0x6) was followed by a silent SoC reset.
++		 * Fall through to the "listener not registered" path instead.
++		 */
++		if (!was_blocked && resp->resp_type != QSEOS_LISTENER_ID)
++			pr_err("TA (app_id=%u) non-listener INCOMPLETE: res=%llu type=0x%llx data=0x%llx irq_retries=%u, answering TZ with FAILURE\n",
+ 			       app_id, resp->result, resp->resp_type, resp->data, resp->irq_retries);
+-			return -EIO;
+-		}
+ 
+ 		mutex_lock(&qstate.listener_lock);
+ 		l = find_listener_locked(lstnr_id);

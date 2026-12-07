@@ -142,3 +142,30 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
   Da studiare [I]: grafica in `up_param` (immagini jpg del bootloader) e/o firma `SEANDROIDENFORCE` in coda al boot.img
   (assente sia nella release sia nei nostri boot.img [V]). `up_param` è una partizione del bootloader: niente modifiche
   senza analisi, backup verificato e conferma esplicita.
+
+## Riavvio improvviso durante lo sblocco con impronta (2026-12-07)
+
+- Sintomo [V]: durante lo sblocco il tablet si resetta senza panic; stage1 mostra "previous boot did not end in a clean
+  reboot". Console ramoops: nessun errore del kernel prima del reset. pmsg ramoops (logcat del boot precedente): ultime
+  righe = autenticazione impronta (`bauth_TLC_Communicator: Call FP cmd 0x6`, `onAcquired(7, 9002)`).
+- Indizio [V]: ~5 min prima, `t545-qseecom: TA (app_id=17) non-listener INCOMPLETE: res=1 type=0x0 data=0x0`.
+- Codice [V]: `qsee_handle_listener_loop()` di `t545-qseecom.c` restituisce `-EIO` su INCOMPLETE con `resp_type` diverso
+  da `QSEOS_LISTENER_ID`, senza rispondere a TZ. Il qseecom stock 4.9 (`__qseecom_process_incomplete_cmd`) usa sempre
+  `resp->data` come id listener e, se il listener non esiste, risponde comunque a TZ con
+  `QSEOS_LISTENER_DATA_RSP_COMMAND` + `QSEOS_RESULT_FAILURE`.
+- Ipotesi [I]: la TA resta bloccata in TrustZone; la chiamata impronta successiva blocca il secure world e il watchdog
+  APSS (`17980000.watchdog`, alimentato dal kthread `watchdogd`) o TZ resettano il SoC.
+- Correzione: `kernel/patches-t545/modules/0201-t545-qseecom-answer-non-listener-incomplete.patch` (comportamento stock).
+  Da provare: sblocchi ripetuti con impronta; nel log deve comparire "answering TZ with FAILURE" e nessun reset.
+- Prova dal vivo della patch 0201 (modulo sostituito a caldo, 2026-12-07) [V]: il caso si ripete spesso (app_id 17 e 21,
+  irq_retries 12 e 7, sempre > 0). TZ **rifiuta** la risposta listener id 0 (`SMC failed ... cmd=3 a0=-2`, EINVAL_ARG):
+  INCOMPLETE con type=0/data=0 non è una richiesta di listener. La patch 0201 non risolve; esito pratico uguale a prima.
+- Osservazioni per la prossima analisi [V]: il loop SMC su `QCOM_SCM_INTERRUPTED` è identico a `__scm_call_armv8_64` stock;
+  in tutti i casi visti `irq_retries > 0`; l'HAL impronta carica/scarica la TA securefp a ogni operazione (app_id crescenti).
+  Da confrontare: serializzazione stock (`app_access_lock` globale per tutta l'operazione, `app_block_wq`) vs
+  `app_lock`/`scm_lock` del modulo nostro; gestione stock di load/unload concorrente con una send in corso.
+- Patch 0201 disattivata (`.patch.off`): TZ la rifiuta, non va nelle build finché il caso non è capito.
+- Effetto collaterale della prova a caldo [V]: riavviare `vendor.gatekeeper-t545` da solo perde la SharedSecret concordata
+  al boot (SoftSharedSecret), il PIN viene rifiutato fino al riavvio. Prove future sul gatekeeper: solo con riavvio completo.
+- Separato [V]: la connessione USB al Mac cade da sola più volte (tablet acceso, nessun riavvio); da indagare
+  (`t545-usb-recover`, runtime PM USB).

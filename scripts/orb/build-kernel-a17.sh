@@ -9,6 +9,8 @@ W=~/t545/a17; L=$W/linux; OUT="$REPO/kernel/out/a17"
 mkdir -p "$W" "$OUT"
 # Kbuild non accetta spazi nei percorsi (M=...): copia dei moduli in un percorso senza spazi
 rm -rf "$W/modules"; cp -r "$SRC/kernel/modules" "$W/modules"
+# patch nostre ai moduli out-of-tree (kernel/patches-t545/modules, percorsi relativi a kernel/modules)
+for p in "$REPO"/kernel/patches-t545/modules/*.patch; do [ -e "$p" ] && patch -s -d "$W/modules" -p1 < "$p" && echo "patch nostra (moduli): $(basename "$p")"; done
 [ -d "$L" ] || git clone -q --depth 1 --branch sdm670-v6.19.10 https://gitlab.com/sdm670-mainline/linux.git "$L"
 cd "$L"
 git cat-file -e f82d19cf0dc95063d6f7fb557099cd6fa6eadcd0 || { echo "base kernel inattesa"; exit 1; }
