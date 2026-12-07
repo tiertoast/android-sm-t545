@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- SM-T545 hardware keys (gpio-keys: home, back, recents, Active key = assistant; volume rocker).
+     Without home in config_deviceHardwareWakeKeys Lineage's PhoneWindowManager ignores the home key with the screen off
+     (mWakeOnHomeKeyPress = HOME_WAKE_SCREEN && wake-key mask). Per-key wake toggles then appear in Settings > Buttons;
+     defaults: home wakes, the others do not. -->
+<resources>
+    <!-- 1 home + 2 back + 8 assistant + 16 app switch + 64 volume -->
+    <integer name="config_deviceHardwareKeys">91</integer>
+    <integer name="config_deviceHardwareWakeKeys">91</integer>
+</resources>

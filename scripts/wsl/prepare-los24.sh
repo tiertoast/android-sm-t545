@@ -23,6 +23,9 @@ mkdir -p "$TOP/device/samsung"
 rsync -a --delete "$A17/device/samsung/gtactivexl/" "$TOP/device/samsung/gtactivexl/"
 # chiave adb dell'autore: non la vogliamo nella nostra build
 rm -f "$TOP/device/samsung/gtactivexl/rootdir/etc/adb_keys"
+# modifiche nostre al device tree (device/samsung/gtactivexl del nostro repo), copiate sopra quello di klarnet2009
+NOSTRO="$(cd "$(dirname "$0")" && pwd)/device/samsung/gtactivexl"
+[ -d "$NOSTRO" ] && rsync -a "$NOSTRO/" "$TOP/device/samsung/gtactivexl/" && echo "  + device tree nostro: $(find "$NOSTRO" -type f | wc -l) file"
 # app Google
 grep -q 'vendor/gapps' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
   printf '\n# MindTheGapps (Android 17)\n$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)\n' \
