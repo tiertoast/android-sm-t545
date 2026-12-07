@@ -86,3 +86,17 @@ Serve per: app Google (MindTheGapps `cinnamonbun`), chiavi nostre, rimozione `ad
 (inutili su Android) tolti per fare spazio. Image 50 846 208 B (regione 53 002 240), IKCONFIG mantenuto.
 Boot = `a17_kernel_swap.py` con `payload-bdf.bin` → `AP_A17_boot_wifilog.tar` (sha256 `9815c772…`).
 Log attivati a runtime: `echo <maschera> > /sys/module/ath10k_core/parameters/debug_mask` (dmesg, livello debug).
+
+## Prima build nostra: boot bloccato sul logo, blob vendor mancanti (2026-12-06)
+
+- Sintomo [V]: logo LineageOS per oltre 20 minuti. Con la build di diagnosi (`T545_DEBUG=1`) adb funziona e il crash buffer
+  mostra `android.hardware.gatekeeper-service.t545` in crash ogni 5 s con `Check failed: gatekeeper->init()`.
+- Causa [V]: `a17_populate_vendor.py` (passo 1) elencava solo 3 file per `fp/lib64`; mancava `hw/gatekeeper.mdfpp.so`.
+  Il confronto passo 2 (vendor della release estratta vs `vendor-files.txt` della nostra build) dà 15 blob mancanti:
+  - gatekeeper/impronta: `hw/gatekeeper.mdfpp.so`, `libcrv300.so`, `libbauthserver.so`, `libbauthtzcommon.so`,
+    `libsynaFpSensorTestNwd.so`, `libegis_fp_normal_sensor_test.so`, `libqfp_sensortest.so`;
+  - sensori (dipendenze di `sensors.ssc.so`): `libssc.so`, `libssc_default_listener.so`, `libqmi_cci.so`,
+    `libqmi_common_so.so`, `libqmi_encdec.so`, `libdiag.so`, `libsdsprpc.so`, `vendor.qti.hardware.dsp@1.0.so`.
+  Gli altri 3 file della differenza (`etc/boringssl_self_test.{no_zygote,zygote32}.rc`, `firmware_mnt/image`) sono link
+  simbolici, non contati da `vendor-files.txt` (`find -type f`).
+- Correzione: elenchi `SUBDIRS` aggiornati nello script. Che il gatekeeper fosse l'unico blocco del boot è [I] fino alla prova.

@@ -26,9 +26,18 @@ SUBDIRS = {
     'sensors/lib64': ['lib64/sensors.ssc.so', 'lib64/sensors.grip.so', 'lib64/libsnsapi.so',
                       'lib64/libsns_device_mode_stub.so', 'lib64/libsns_fastRPC_util.so',
                       'lib64/libsns_low_lat_stream_stub.so', 'lib64/libsnsdiaglog.so', 'lib64/libsensorslog.so',
-                      'lib64/libhexagonrpc.so'],
+                      'lib64/libhexagonrpc.so',
+                      # dipendenze di sensors.ssc.so (mancavano nella prima build, trovate col confronto del passo 2)
+                      'lib64/libssc.so', 'lib64/libssc_default_listener.so', 'lib64/libqmi_cci.so',
+                      'lib64/libqmi_common_so.so', 'lib64/libqmi_encdec.so', 'lib64/libdiag.so', 'lib64/libsdsprpc.so',
+                      'lib64/vendor.qti.hardware.dsp@1.0.so'],
     'sensors/etc/sensors': ['etc/sensors/'],
-    'fp/lib64': ['lib64/libQSEEComAPI.so', 'lib64/libgf_in_system_lib.so', 'lib64/hw/fingerprint.goodix.so'],
+    'fp/lib64': ['lib64/libQSEEComAPI.so', 'lib64/libgf_in_system_lib.so', 'lib64/hw/fingerprint.goodix.so',
+                 # gatekeeper Samsung (senza: android.hardware.gatekeeper-service.t545 va in crash e il boot non finisce)
+                 'lib64/hw/gatekeeper.mdfpp.so', 'lib64/libcrv300.so',
+                 # dipendenze di fingerprint.goodix.so
+                 'lib64/libbauthserver.so', 'lib64/libbauthtzcommon.so', 'lib64/libsynaFpSensorTestNwd.so',
+                 'lib64/libegis_fp_normal_sensor_test.so', 'lib64/libqfp_sensortest.so'],
 }
 
 
