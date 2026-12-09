@@ -19,6 +19,14 @@ if [ "${T545_DEBUG:-0}" = 1 ]; then
 else
   export T545_RELEASE=true; SUFFIX=              # niente adb_keys/rc di debug, adb spento fino all'attivazione
 fi
+# Controlli prima di partire: le nostre modifiche devono essere agganciate al prodotto
+MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
+[ -f "$TOP/device/samsung/gtactivexl/t545-nostro.mk" ] || { echo "manca device/samsung/gtactivexl/t545-nostro.mk: estrai device-nostro.tar.gz"; exit 1; }
+grep -q 't545-nostro.mk' "$MK" || { printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' >> "$MK"; echo "aggiunto t545-nostro.mk a lineage_gtactivexl.mk"; }
+if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-nostro.mk"; then
+  for r in gsans sounds launcher; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "manca vendor/pixel/$r: lancia pixel-los24.sh"; exit 1; }; done
+fi
+echo "Modifiche nostre agganciate: $(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK") (deve essere 1)"
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
 # ccache spento: in WSL dava "ccache: error: Not a directory" sui primi oggetti host; alla prima build non serve.
 # Per riattivarlo: T545_CCACHE=1 bash build-los24.sh ...
