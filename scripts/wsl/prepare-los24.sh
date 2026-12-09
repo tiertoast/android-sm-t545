@@ -52,7 +52,6 @@ pixel() {  # pixel <nome> <commit verificato>
   fi
   echo "  $1 @ ${2:0:12}"
 }
-pixel gsans    704c1ad882d640d7052dbd59d40b79162d339bf5
 pixel sounds   7e322bfc120005918bd6d2800f46ed31ad8c3b74
 pixel launcher 67ed56a43d89158436bb249e8e5633afdfc845a0
 

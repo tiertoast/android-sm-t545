@@ -122,3 +122,8 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - Usiamo l'elenco completo che Google installa sui Pixel (`privapp-permissions-google-se.xml` del repo gms-17), copiato in `configs/permissions/`.
   - Con l'applicazione obbligatoria dei permessi privilegiati, un permesso mancante blocca l'avvio [I].
 - Funzioni che chiedono Android System Intelligence (`com.google.android.as`), cioè "At a glance" e la ricerca: probabilmente non funzionano, perché MindTheGapps non la include [I].
+- **Correzione 2026-12-09 [V]:** la prima build ha fallito con `overriding commands for target .../product/etc/fonts_customization.xml`.
+  - LineageOS 24 installa già quel file (modulo soong) e ha già Google Sans Flex: l'overlay `org.lineageos.overlay.font.googlesansflex` è attivo sul tablet.
+  - Tolto quindi gsans.
+  - Dei suoni teniamo solo suonerie, notifiche e sveglie: i suoni `media/audio/ui` hanno gli stessi nomi di quelli AOSP e rischiano lo stesso conflitto [I].
+- **Nota [V]:** la build precedente aveva ignorato del tutto `t545-nostro.mk`, perché mancava la riga `inherit-product` in `lineage_gtactivexl.mk`. Ora la aggiunge `build-los24.sh`.

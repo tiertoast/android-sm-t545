@@ -1,19 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-# Stile Pixel preso da PixelOS (gitlab.com/PixelOS-AOSP, ramo seventeen), senza GMS.
-# I repository vengono scaricati da prepare-los24.sh in vendor/pixel/{gsans,sounds,launcher}.
+# Stile Pixel preso da PixelOS (suoni e launcher) (gitlab.com/PixelOS-AOSP, ramo seventeen), senza GMS.
+# I repository vengono scaricati da prepare-los24.sh in vendor/pixel/{sounds,launcher}.
 # I loro products/*.mk richiedono WITH_GMS=true: qui scegliamo i pezzi a mano.
 
-# Font Google Sans (fonts_customization.xml + overlay config_*FontFamily)
-$(call inherit-product, vendor/pixel/gsans/common/common-vendor.mk)
-PRODUCT_PACKAGE_OVERLAYS += vendor/pixel/gsans/overlay
+# Font: niente gsans di PixelOS. LineageOS 24 ha già Google Sans Flex (overlay font.googlesansflex attivo)
+# e installa già il suo fonts_customization.xml: la copia di PixelOS fa fallire la build (target doppio).
 
-# Suoni Pixel + selettore suonerie Google
-$(call inherit-product, vendor/pixel/sounds/common/common-vendor.mk)
+# Suoni Pixel: solo suonerie, notifiche e sveglie (nomi diversi da AOSP) + selettore suonerie Google.
+# Niente media/audio/ui: stessi nomi dei suoni di sistema AOSP, stesso conflitto del font.
+T545_PIXEL_SND := vendor/pixel/sounds/common/proprietary/product/media/audio
+PRODUCT_SOONG_NAMESPACES += vendor/pixel/sounds/common
+PRODUCT_COPY_FILES += $(foreach d,alarms notifications ringtones,$(foreach f,$(notdir $(wildcard $(T545_PIXEL_SND)/$(d)/*.ogg)),$(T545_PIXEL_SND)/$(d)/$(f):$(TARGET_COPY_OUT_PRODUCT)/media/audio/$(d)/$(f)))
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.config.ringtone=Your_new_adventure.ogg \
     ro.config.notification_sound=Eureka.ogg \
     ro.config.alarm_alert=Fresh_start.ogg
 PRODUCT_PACKAGES += \
+    SoundPickerPrebuilt_33000242 \
     FrameworkPixelSounds \
     SettingsPixelSounds
 
