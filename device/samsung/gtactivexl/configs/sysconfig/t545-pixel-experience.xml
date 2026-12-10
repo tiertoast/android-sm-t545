@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Funzioni "Pixel experience" (come PixelOS gms-17, pixel_experience_2017..2025.xml): Android System Intelligence le usa per
+     abilitare le funzioni Pixel come le schede di At a Glance. Solo i flag, niente servizi Pixel aggiuntivi. -->
+<config>
+    <feature name="com.google.android.feature.PIXEL_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2017_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2018_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2019_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2019_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2020_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2020_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2021_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2021_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2022_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2022_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2023_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2023_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2024_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2024_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2025_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2025_MIDYEAR_EXPERIENCE" />
+</config>

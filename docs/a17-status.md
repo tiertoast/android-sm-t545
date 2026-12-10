@@ -280,3 +280,18 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
 - **Prossimi passi:**
   - se si ripete, rileggere subito `0-00` e `0-02` 0x8C0..0x8CA e annotare cosa stava facendo il tablet (carica sì/no, app, schermo);
   - candidati da verificare: limiti/modi dei regolatori PM660L nel DT mainline (BoB, LAB/IBB/WLED del display, buck dei core) rispetto a Samsung.
+
+### Schermata di blocco solo in verticale (2026-12-11) [V]
+- `config_enableLockScreenRotation` è già true per sw600dp (framework, sw686dp a 280 dpi) e `lockscreen.rot_override` non basta.
+- Il SystemUI di Lineage (`NotificationShadeWindowControllerImpl.shouldEnableKeyguardScreenRotation`) richiede anche l'impostazione Lineage `lockscreen_rotation`, il cui default (`config_lockScreenRotationEnabledByDefault`) è false. Risultato: finestra NotificationShade con `or=SCREEN_ORIENTATION_NOSENSOR`.
+- **Prova dal vivo:** `content insert --uri content://lineagesettings/system --bind name:s:lockscreen_rotation --bind value:s:1`, poi `or=SCREEN_ORIENTATION_USER` e schermata di blocco in orizzontale.
+- **Build:** overlay lineage-sdk con `config_lockScreenRotationEnabledByDefault=true`.
+
+### At a Glance mostra solo la data (2026-12-11) [V]/[I]
+- **Verificato [V]:**
+  - la data in alto è `bc_smartspace_view` del Pixel Launcher (At a Glance); la sessione smartspace con ASI funziona, ma arriva solo `date_card_*`;
+  - il widget "Riepilogo" dell'app Google invece funziona;
+  - ad ASI mancavano posizione e notifiche (concesse a mano) e Private Compute Services (installato dal Play Store); dopo il riavvio arriva ancora solo la data;
+  - i dex di ASI controllano `com.google.android.feature.PIXEL_EXPERIENCE` e `PIXEL_2024_EXPERIENCE`, assenti nel sistema (`pm list features`).
+- **Build [I]:** `configs/sysconfig/t545-pixel-experience.xml` in product/etc/sysconfig, con PIXEL_EXPERIENCE e PIXEL_2017..2025(_MIDYEAR) come PixelOS. Sono solo flag, niente servizi in più.
+- **Da fare:** permessi di default per ASI (posizione) come i `default-permissions` Google.

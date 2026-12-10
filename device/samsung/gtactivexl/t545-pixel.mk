@@ -75,3 +75,8 @@ PRODUCT_COPY_FILES += \
 # LineageOS la usa al posto della sua tramite la variabile ufficiale TARGET_BOOTANIMATION (prebuilt_file del
 # genrule gen-bootanimation.zip in vendor/lineage/bootanimation): stesso modulo, nessun file doppio.
 TARGET_BOOTANIMATION := device/samsung/gtactivexl/bootanimation/bootanimation.zip
+
+# Flag "Pixel experience" (solo dichiarazioni di funzione, come i pixel_experience_20xx.xml di PixelOS): senza, ASI manda
+# ad At a Glance solo la scheda della data (niente meteo/eventi) [I].
+PRODUCT_COPY_FILES += \
+    device/samsung/gtactivexl/configs/sysconfig/t545-pixel-experience.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/t545-pixel-experience.xml
