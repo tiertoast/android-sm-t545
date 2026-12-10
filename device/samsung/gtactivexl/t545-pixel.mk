@@ -11,10 +11,8 @@
 T545_PIXEL_SND := vendor/pixel/sounds/common/proprietary/product/media/audio
 PRODUCT_SOONG_NAMESPACES += vendor/pixel/sounds/common
 PRODUCT_COPY_FILES += $(foreach d,alarms notifications ringtones,$(foreach f,$(notdir $(wildcard $(T545_PIXEL_SND)/$(d)/*.ogg)),$(T545_PIXEL_SND)/$(d)/$(f):$(TARGET_COPY_OUT_PRODUCT)/media/audio/$(d)/$(f)))
-PRODUCT_PRODUCT_PROPERTIES += \
-    ro.config.ringtone=Your_new_adventure.ogg \
-    ro.config.notification_sound=Eureka.ogg \
-    ro.config.alarm_alert=Fresh_start.ogg
+# Niente ro.config.ringtone/notification_sound/alarm_alert: LineageOS li imposta già e Android 17
+# blocca la build sulle proprietà doppie. I suoni Pixel si scelgono da Impostazioni > Suoni.
 PRODUCT_PACKAGES += \
     SoundPickerPrebuilt_33000242 \
     FrameworkPixelSounds \

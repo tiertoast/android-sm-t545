@@ -127,3 +127,6 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - Tolto quindi gsans.
   - Dei suoni teniamo solo suonerie, notifiche e sveglie: i suoni `media/audio/ui` hanno gli stessi nomi di quelli AOSP e rischiano lo stesso conflitto [I].
 - **Nota [V]:** la build precedente aveva ignorato del tutto `t545-nostro.mk`, perché mancava la riga `inherit-product` in `lineage_gtactivexl.mk`. Ora la aggiunge `build-los24.sh`.
+- **Seconda correzione 2026-12-09 [V]:** `gen_build_prop: found duplicate sysprop assignments` su `ro.config.ringtone`, `ro.config.notification_sound` e `ro.config.alarm_alert`.
+  - LineageOS li imposta già (Orion, Argon, Hassium), quindi abbiamo tolto i nostri.
+  - I suoni Pixel restano installati e si scelgono a mano.
