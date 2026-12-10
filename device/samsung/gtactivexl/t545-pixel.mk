@@ -39,7 +39,8 @@ PRODUCT_PACKAGES += \
     WeatherPixelPrebuilt_10006113
 PRODUCT_COPY_FILES += \
     vendor/pixel/launcher/common/proprietary/product/etc/default-permissions/default-permissions_pixelweather.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions_pixelweather.xml \
-    device/samsung/gtactivexl/configs/permissions/privapp-permissions-t545-pixel-product.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-t545-pixel-product.xml
+    device/samsung/gtactivexl/configs/permissions/privapp-permissions-t545-pixel-product.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-t545-pixel-product.xml \
+    device/samsung/gtactivexl/configs/permissions/default-permissions-t545-asi.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-asi.xml
 
 # "Sfondo e stile" Pixel (personalizzazione schermata di blocco, colori, sfondi) + orologi Pixel.
 # Solo selettore, stub temi e sfondi Pixel: niente sfondi AI/emoji/live/Magic Portrait (pesanti, pensati per Tensor).

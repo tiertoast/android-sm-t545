@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Android System Intelligence: posizione (meteo di At a Glance) e notifiche concesse di default.
+     La schermata Autorizzazioni di ASI non mostra la posizione, quindi l'utente non potrebbe concederla a mano.
+     fixed="false": si può revocare da adb/impostazioni di sistema. -->
+<exceptions>
+    <exception package="com.google.android.as">
+        <permission name="android.permission.ACCESS_FINE_LOCATION" fixed="false" />
+        <permission name="android.permission.ACCESS_COARSE_LOCATION" fixed="false" />
+        <permission name="android.permission.ACCESS_BACKGROUND_LOCATION" fixed="false" />
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+    </exception>
+</exceptions>

@@ -294,4 +294,4 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - ad ASI mancavano posizione e notifiche (concesse a mano) e Private Compute Services (installato dal Play Store); dopo il riavvio arriva ancora solo la data;
   - i dex di ASI controllano `com.google.android.feature.PIXEL_EXPERIENCE` e `PIXEL_2024_EXPERIENCE`, assenti nel sistema (`pm list features`).
 - **Build [I]:** `configs/sysconfig/t545-pixel-experience.xml` in product/etc/sysconfig, con PIXEL_EXPERIENCE e PIXEL_2017..2025(_MIDYEAR) come PixelOS. Sono solo flag, niente servizi in più.
-- **Da fare:** permessi di default per ASI (posizione) come i `default-permissions` Google.
+- **Build:** `default-permissions-t545-asi.xml` (posizione + notifiche ad ASI, revocabili: Google non li mette nei suoi default-permissions, sui Pixel arrivano in altro modo).
