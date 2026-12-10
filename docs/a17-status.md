@@ -133,6 +133,16 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
   per mancanza di un voto (CX/XO/interconnect) che il driver downstream `icnss` faceva; serve un confronto con il
   kernel Samsung (GSI A16 con kernel 4.9) sullo stesso router per avere un riferimento hardware.
 
+### Ripresa indagine (2026-12-10, build con kernel 6.19 `#9`) [V salvo dove indicato]
+- **Router di casa (5 GHz, ch44, 80 MHz, -71 dBm):** ping al gateway 156 ms medi (min 2,5, max 818), sempre a gradini di ~100 ms.
+- **U-APSD esclusa:** in mainline `IEEE80211_DEFAULT_UAPSD_QUEUES` vale 0 e ath10k la usa solo se mac80211 la chiede.
+- **Clock RF escluso:** `rf_clk2` è acceso (contatore 1, consumatore `18800000.wifi`), come nei DT sdm845/sdm670 mainline. Il DT Samsung non vota nessun clock RF.
+- **Hotspot iPhone (2,4 GHz, HT20, -39 dBm), power save del tablet attivo:** ping 20 ms medi (min 6, max 45), **nessun gradino da 100 ms**.
+  → Il chip e il firmware possono andare veloci. Il problema compare solo con il router di casa.
+- Il router  è **Wi-Fi 6 (HE)**, annuncia **u-APSD** e 802.11k, e fa band steering tra 2,4 e 5 GHz. L'hotspot iPhone è HE ma senza u-APSD.
+- Ipotesi [I]: incompatibilità tra il firmware WCN3990 (2019, Wi-Fi 5) e questo router. Gli indizi sono le migliaia di "Excessive retries" e le conferme di trasmissione dopo ~102 ms già viste: il router riceve male o tardi le trasmissioni del tablet.
+- **Prove da fare sul router:** disattivare temporaneamente Wi-Fi 6 (802.11ax), WMM power save/U-APSD, band steering. Poi provare con un altro router o AP Wi-Fi 5.
+
 ## Da fare in futuro (rimandati, 2026-12-05)
 - **Wi-Fi lento**: ripartire dall'ipotesi "Q6 del modem in power collapse tra i beacon" (sezioni sopra). Serve prima un
   riferimento: misura con kernel Samsung (GSI A16 / stock) sullo stesso router.
