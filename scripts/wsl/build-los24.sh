@@ -24,7 +24,8 @@ MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 [ -f "$TOP/device/samsung/gtactivexl/t545-nostro.mk" ] || { echo "manca device/samsung/gtactivexl/t545-nostro.mk: estrai device-nostro.tar.gz"; exit 1; }
 grep -q 't545-nostro.mk' "$MK" || { printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' >> "$MK"; echo "aggiunto t545-nostro.mk a lineage_gtactivexl.mk"; }
 if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-nostro.mk"; then
-  for r in sounds launcher; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "manca vendor/pixel/$r: lancia pixel-los24.sh"; exit 1; }; done
+  for r in sounds launcher themepicker clocks; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "manca vendor/pixel/$r: lancia pixel-los24.sh"; exit 1; }; done
+  [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/DevicePersonalizationAiAiPrebuiltPixel2025.apk" ] || { echo "manca l'APK di ASI: lancia pixel-los24.sh"; exit 1; }
 fi
 echo "Modifiche nostre agganciate: $(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK") (deve essere 1)"
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build

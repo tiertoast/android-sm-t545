@@ -134,3 +134,18 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - Pixel Launcher (`NexusLauncherActivity`) è la home e gestisce le Recenti (`config_recentsComponentName`).
   - Installati: SoundPicker Google, suonerie Pixel in `/product/media/audio`, keylayout in `/vendor/usr/keylayout`, elenco permessi privilegiati del launcher.
   - Nessun crash e nessun errore dei permessi privilegiati all'avvio.
+
+## Stile Pixel, seconda parte: Sfondo e stile, orologi, At a Glance (2026-12-10)
+- **"Sfondo e stile":** repo `themepicker` @ `28a194eb` [V].
+  - Inclusi: `WallpaperPickerGoogleRelease` (sostituisce ThemePicker di Lineage), `PixelThemesStub2025`, `PixelWallpapers2025` e gli overlay Framework/PixelLauncher/Settings.
+  - Esclusi, perché pesanti o pensati per i chip Tensor: sfondi AI, emoji, live e Magic Portrait, più l'overlay SystemUI che punta a Magic Portrait.
+  - Tolto `PixelLauncherOverlay`: imposta il selettore sfondi di Lineage, in conflitto con l'overlay del themepicker.
+- **Orologi:** repo `clocks` @ `ac4dbf81`, 7 plugin SystemUI firmati con la nostra chiave platform, più `SystemUIResPixelClocks` (`config_pluginAllowlist`) [V letto].
+- **At a Glance:**
+  - Android System Intelligence, `DevicePersonalizationAiAiPrebuiltPixel2025` da gms-17 @ `7feb3322`: oggetto Git LFS `e3cc000b…`, 120 MB, scaricato da `pixel-los24.sh` con verifica sha256 [V].
+  - App Meteo Pixel dal repo launcher.
+- **Firme [V letto dagli APK]:** tutte `O=Google Inc.` (ASI `CN=Android` `3af39ab9…`, Meteo `7751c458…`, selettore `CN=wallpaper_picker` `c991989a…`).
+- **Permessi privilegiati:** elenchi completi di Google, dagli xml `privapp-permissions-google-{p,se}`.
+  - ASI ha 36 permessi, Meteo 3, selettore 9, divisi per partizione (product e system_ext).
+  - ASI chiede anche permessi fuori elenco (es. `DUMP`), come il launcher. Il launcher si avvia comunque con l'applicazione obbligatoria attiva [V], quindi il rischio è basso [I].
+- **Spazio:** la partizione system è da 4,6 GiB (`BOARD_SYSTEMIMAGE_PARTITION_SIZE`); oggi l'immagine EROFS occupa 1,6 GiB. Si aggiungono circa 280 MB.

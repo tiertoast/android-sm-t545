@@ -212,3 +212,5 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
 - **Patch `0103-usb-gadget-hold-wakeup-while-configured.patch`:** in `udc/core.c` un wakeup source `usb_gadget_configured` resta attivo solo finché l'host ha configurato il gadget.
   - Un caricatore da muro non arriva mai a CONFIGURED; un host sospeso passa a SUSPENDED e rilascia.
   - Kernel di prova `firmware/odin-flash6/AP_A17_boot_usbwake.tar`, con solo boot.img. Ripristino: `AP_A17_boot_ripristino_scmlock.tar`.
+- **Esito [V] (kernel `#10 Dec 10 21:20`):** il wakeup source `usb_gadget_configured` è attivo col Mac collegato. Con lo schermo spento (`mWakefulness=Asleep`) per oltre un minuto ci sono 0 `PM: suspend entry` e adb resta sempre collegato.
+  - Da verificare: col cavo staccato la sospensione deve tornare. Basta controllare `dmesg | grep "suspend entry"` al ricollegamento.
