@@ -295,3 +295,11 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - i dex di ASI controllano `com.google.android.feature.PIXEL_EXPERIENCE` e `PIXEL_2024_EXPERIENCE`, assenti nel sistema (`pm list features`).
 - **Build [I]:** `configs/sysconfig/t545-pixel-experience.xml` in product/etc/sysconfig, con PIXEL_EXPERIENCE e PIXEL_2017..2025(_MIDYEAR) come PixelOS. Sono solo flag, niente servizi in più.
 - **Build:** `default-permissions-t545-asi.xml` (posizione + notifiche ad ASI, revocabili: Google non li mette nei suoi default-permissions, sui Pixel arrivano in altro modo).
+- **Analisi successiva (2026-12-11) [V]/[I]:**
+  - Linux non pilota quasi niente di PM660L: nel DT ci sono solo gpio@c000 (SID2) e il codec analogico (SID3). WLED, LAB/IBB, flash e BoB restano nella configurazione del bootloader/RPMh.
+  - Rail PM660L: S1 = mx.lvl, S2 = gfx.lvl, S3 = cx.lvl, più BoB 3,312 V (Samsung).
+  - GPU mainline al massimo a 430 MHz, come i livelli bassi Samsung; CPU 1,708 / 1,997 GHz, come lo stock. Nessun overclock evidente.
+  - Causa non determinabile da un solo evento [I].
+- **Strumenti per il prossimo evento:**
+  - patch `0106-power-qcom-pon-t545-log-poweroff-reason.patch`: a ogni avvio stampa in dmesg i registri PON 0xC0..0xCA di PM660 (SID0) e PM660L (SID2), con il motivo decodificato. Esempio: `t545 PMIC SID2: ultimo spegnimento per FAULT: GP_FAULT1`. Kernel #14 = usbphy + 0106 (`AP_A17_boot_pon.tar`);
+  - logcat persistente attivato sul tablet: `persist.logd.logpersistd=logcatd`, dimensione 64, tutti i buffer, in /data/misc/logd. Per spegnerlo: `setprop persist.logd.logpersistd ""`.
