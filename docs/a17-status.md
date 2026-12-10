@@ -243,3 +243,11 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
 - **Prova 2 [I]:** patch `0104-usb-dwc3-t545-disable-gadget-lpm.patch`, che imposta `usb2_gadget_lpm_disable` solo su gtactivexl. DTB invariato.
   - Kernel #12: `AP_A17_boot_usblpm.tar`, che include anche la 0103 (wakeup).
   - Da verificare: DCFG bit 22 = 0 ed `exec-out` da 8 MB completo.
+- **Esito prova 2 [V]:**
+  - Kernel #12 avvia; DCFG = 0x008c0810, cioè LPM effettivamente spento.
+  - Ma `exec-out` si blocca ancora, a 40 KB: **LPM non è la causa.** La 0104 resta, perché è innocua e coerente con l'erratum Samsung.
+- **Ipotesi 3, segnale elettrico HS [I]:**
+  - Il DT Samsung della scheda (`sdm670-sec-gtactivexl-eif-r01`, qusb-phy-init-seq) usa IMP_CTRL1 0x1e e TUNE1 0x67, cioè pre-enfasi livello 3 a mezza larghezza.
+  - Il mainline usa TUNE1 0x30 (nessuna pre-enfasi) e IMP_CTRL1 0. L'HSTX_TRIM resta quello del fuse in entrambi.
+  - Il sintomo è coerente: solo le IN lunghe (TX del tablet) falliscono, e il Mac non riceve handshake ("device not responding").
+  - Patch `0105-phy-qusb2-t545-board-hs-tuning.patch`: override via `of_machine_is_compatible`. Kernel `AP_A17_boot_usbphy.tar`.

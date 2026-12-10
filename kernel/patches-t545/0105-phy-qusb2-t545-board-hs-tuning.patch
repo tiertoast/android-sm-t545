@@ -1,0 +1,31 @@
+--- a/drivers/phy/qualcomm/phy-qcom-qusb2.c
++++ b/drivers/phy/qualcomm/phy-qcom-qusb2.c
+@@ -1093,6 +1093,28 @@
+ 		or->hsdisc_trim.override = true;
+ 	}
+ 
++	/*
++	 * SM-T545: taratura HS della scheda presa dal DT Samsung (sdm670-sec-gtactivexl-eif-r01, qusb-phy-init-seq:
++	 * IMP_CTRL1 0x1e, TUNE1 0x67 = pre-enfasi livello 3 a mezza larghezza). Con i valori generici (TUNE1 0x30, niente
++	 * pre-enfasi) i trasferimenti IN lunghi verso l'host si bloccano (Mac: "device not responding").
++	 * Il DTB della release non si può modificare (lo stub stage-1 lo patcha a offset fissi), quindi si fa qui.
++	 * L'HSTX_TRIM resta quello del fuse (nvmem), come in Samsung.
++	 */
++	if (of_machine_is_compatible("samsung,gtactivexl")) {
++		if (!or->imp_res_offset.override) {
++			or->imp_res_offset.value = 0x1e;
++			or->imp_res_offset.override = true;
++		}
++		if (!or->preemphasis.override) {
++			or->preemphasis.value = QUSB2_V2_PREEMPHASIS_15_PERCENT;
++			or->preemphasis.override = true;
++		}
++		if (!or->preemphasis_width.override) {
++			or->preemphasis_width.value = QUSB2_V2_PREEMPHASIS_WIDTH_HALF_BIT;
++			or->preemphasis_width.override = true;
++		}
++	}
++
+ 	dev_set_drvdata(dev, qphy);
+ 
+ 	/*
