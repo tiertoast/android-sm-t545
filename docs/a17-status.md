@@ -251,3 +251,9 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - Il mainline usa TUNE1 0x30 (nessuna pre-enfasi) e IMP_CTRL1 0. L'HSTX_TRIM resta quello del fuse in entrambi.
   - Il sintomo è coerente: solo le IN lunghe (TX del tablet) falliscono, e il Mac non riceve handshake ("device not responding").
   - Patch `0105-phy-qusb2-t545-board-hs-tuning.patch`: override via `of_machine_is_compatible`. Kernel `AP_A17_boot_usbphy.tar`.
+- **Esito prova 3 [V]: RISOLTO** con il kernel #13 (`AP_A17_boot_usbphy.tar`: 0103 + 0104 + 0105).
+  - `exec-out` da 8 MB completato 3 volte su 3.
+  - `adb pull` di framework.jar (44,7 MB) a 35,4 MB/s, con sha256 identico tra Mac e tablet.
+  - **Causa:** taratura HS del PHY QUSB2 generica del mainline (niente pre-enfasi, impedenza 0) invece di quella della scheda Samsung.
+  - Questo kernel diventa la base per la build ROM (`boot-a17-usbphy.img`).
+- **App Google [V]:** le versioni installate dal Play Store di Calcolatrice, Orologio e Calendar hanno lo stesso certificato dei prebuilt PixelOS integrati (calc 90e8b84c…, clock/calendar f0fd6c5b…). Il Play Store le aggiornerà come app di sistema.
