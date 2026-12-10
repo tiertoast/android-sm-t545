@@ -257,3 +257,26 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - **Causa:** taratura HS del PHY QUSB2 generica del mainline (niente pre-enfasi, impedenza 0) invece di quella della scheda Samsung.
   - Questo kernel diventa la base per la build ROM (`boot-a17-usbphy.img`).
 - **App Google [V]:** le versioni installate dal Play Store di Calcolatrice, Orologio e Calendar hanno lo stesso certificato dei prebuilt PixelOS integrati (calc 90e8b84c…, clock/calendar f0fd6c5b…). Il Play Store le aggiornerà come app di sistema.
+
+## Build ROM 2026-12-10 (kernel #13, densità 280, animazione nostra) [V]
+- Funzionano:
+  - animazione di avvio in `/product/media/bootanimation.zip` (600x600, nostra);
+  - Calcolatrice e Orologio Google da system/product, mentre Calendar è già aggiornata dal Play Store in /data;
+  - ASI, Meteo, Sfondo e stile, Pixel Launcher come HOME;
+  - ExactCalculator, DeskClock ed Etar assenti; nessun errore privapp;
+  - `ro.sf.lcd_density=280`, override `wm density` tolto.
+
+### Spegnimento improvviso (2026-12-11 ~00:00, Play Store in uso) [V]/[I]
+- **Nessuna traccia software:** niente tombstone, crash di system_server o watchdog in dropbox. Il ramoops dell'avvio successivo ha solo le righe dello stub, quindi c'è stato un avvio a freddo.
+- **Registri PON del PMIC** (regmap debugfs, letti subito dopo la riaccensione):
+
+  | PMIC | Registri | Significato |
+  |---|---|---|
+  | PM660 (SID0) | PON_REASON1 0x80 (accensione col tasto), OFF_REASON 0x40 (sequenza di FAULT), FAULT_REASON2 0x08 | **FAULT_N**: guasto esterno, segnalato da un altro PMIC |
+  | PM660L (SID2) | OFF_REASON 0x40, FAULT_REASON1 0x02 | **GP_FAULT1** |
+
+- **Lettura:** è una protezione hardware dell'alimentazione su PM660L, non un crash di Android o del kernel.
+- **Significato di GP_FAULT1 [I]:** non documentato pubblicamente. Un log pm8998 lo associa a una protezione da sovracorrente (OCP) di un regolatore. Il governor CPU è schedutil, non performance.
+- **Prossimi passi:**
+  - se si ripete, rileggere subito `0-00` e `0-02` 0x8C0..0x8CA e annotare cosa stava facendo il tablet (carica sì/no, app, schermo);
+  - candidati da verificare: limiti/modi dei regolatori PM660L nel DT mainline (BoB, LAB/IBB/WLED del display, buck dei core) rispetto a Samsung.
