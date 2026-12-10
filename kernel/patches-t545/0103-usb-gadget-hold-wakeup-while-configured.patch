@@ -1,0 +1,54 @@
+diff --git a/drivers/usb/gadget/udc/core.c b/drivers/usb/gadget/udc/core.c
+index 8dbe79bdc..07fe780fa 100644
+--- a/drivers/usb/gadget/udc/core.c
++++ b/drivers/usb/gadget/udc/core.c
+@@ -17,6 +17,7 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/sched/task_stack.h>
+ #include <linux/workqueue.h>
++#include <linux/pm_wakeup.h>
+ 
+ #include <linux/usb/ch9.h>
+ #include <linux/usb/gadget.h>
+@@ -1114,11 +1115,32 @@ EXPORT_SYMBOL_GPL(usb_gadget_check_config);
+ 
+ /* ------------------------------------------------------------------------- */
+ 
++/*
++ * SM-T545: keep the system awake while a host has configured the gadget, as the downstream
++ * dwc3-msm driver did. Without it Android's autosuspend (s2idle) runs as soon as the screen is
++ * off, dwc3 suspends and the host sees the device disappear (adb drops). Wall chargers never
++ * reach CONFIGURED, and a suspended host (SUSPENDED state) releases the hold.
++ */
++static struct wakeup_source *usb_gadget_configured_ws;
++
++static void usb_gadget_update_wakeup(struct usb_gadget *gadget)
++{
++	if (!usb_gadget_configured_ws)
++		usb_gadget_configured_ws = wakeup_source_register(NULL, "usb_gadget_configured");
++	if (!usb_gadget_configured_ws)
++		return;
++	if (READ_ONCE(gadget->state) == USB_STATE_CONFIGURED && !gadget->teardown)
++		__pm_stay_awake(usb_gadget_configured_ws);
++	else
++		__pm_relax(usb_gadget_configured_ws);
++}
++
+ static void usb_gadget_state_work(struct work_struct *work)
+ {
+ 	struct usb_gadget *gadget = work_to_gadget(work);
+ 	struct usb_udc *udc = gadget->udc;
+ 
++	usb_gadget_update_wakeup(gadget);
+ 	if (udc)
+ 		sysfs_notify(&udc->dev.kobj, NULL, "state");
+ }
+@@ -1548,6 +1570,8 @@ void usb_del_gadget(struct usb_gadget *gadget)
+ 		return;
+ 
+ 	dev_vdbg(gadget->dev.parent, "unregistering gadget\n");
++	if (usb_gadget_configured_ws)
++		__pm_relax(usb_gadget_configured_ws);
+ 
+ 	mutex_lock(&udc_lock);
+ 	list_del(&udc->list);

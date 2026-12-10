@@ -202,3 +202,13 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
 - **Sblocchi registrati con successo:** almeno 11, tra 06:40 e 06:41. Gli altri sono fuori dal log: la USB è caduta allo spegnimento dello schermo e il buffer di logcat si è riempito.
 - **Unici errori:** tre `code 5` (CANCELED), quando il PIN ha annullato l'autenticazione in corso. È un comportamento normale.
 - **Esito:** la causa (SMC sovrapposte) è confermata dal fatto che con il lock condiviso il riavvio non si presenta. Da tenere d'occhio nell'uso quotidiano.
+
+## USB che si scollega a schermo spento (2026-12-10)
+- **Causa [V]:** a schermo spento Android manda il tablet in sospensione s2idle (`PM: suspend entry (s2idle)` ogni ~0,4 s) anche col cavo collegato al Mac.
+  - dwc3 si sospende (`dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`) e il Mac vede sparire il dispositivo.
+  - Il driver downstream `dwc3-msm` tiene un wakeup source finché c'è una sessione USB; mainline no.
+  - `t545-usb-recover` (klarnet2009) recupera solo le connessioni bloccate, non impedisce la sospensione.
+  - `/sys/power/wake_lock` non c'è (`CONFIG_PM_WAKELOCKS` spento), quindi niente soluzione lato userspace.
+- **Patch `0103-usb-gadget-hold-wakeup-while-configured.patch`:** in `udc/core.c` un wakeup source `usb_gadget_configured` resta attivo solo finché l'host ha configurato il gadget.
+  - Un caricatore da muro non arriva mai a CONFIGURED; un host sospeso passa a SUSPENDED e rilascia.
+  - Kernel di prova `firmware/odin-flash6/AP_A17_boot_usbwake.tar`, con solo boot.img. Ripristino: `AP_A17_boot_ripristino_scmlock.tar`.
