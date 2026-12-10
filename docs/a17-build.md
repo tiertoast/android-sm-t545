@@ -130,3 +130,7 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
 - **Seconda correzione 2026-12-09 [V]:** `gen_build_prop: found duplicate sysprop assignments` su `ro.config.ringtone`, `ro.config.notification_sound` e `ro.config.alarm_alert`.
   - LineageOS li imposta già (Orion, Argon, Hassium), quindi abbiamo tolto i nostri.
   - I suoni Pixel restano installati e si scelgono a mano.
+- **Esito sul tablet (2026-12-10) [V]:**
+  - Pixel Launcher (`NexusLauncherActivity`) è la home e gestisce le Recenti (`config_recentsComponentName`).
+  - Installati: SoundPicker Google, suonerie Pixel in `/product/media/audio`, keylayout in `/vendor/usr/keylayout`, elenco permessi privilegiati del launcher.
+  - Nessun crash e nessun errore dei permessi privilegiati all'avvio.

@@ -184,3 +184,11 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
   `qcom_scm_smc_lock/unlock`) + `kernel/patches-t545/modules/0202-t545-qseecom-share-qcom-scm-lock.patch`.
   Il modulo richiede il kernel con 0102: `boot.img` e vendor vanno flashati insieme.
   Boot: `boot-a17-scmlock.img` (sha256 `d10d8857…`), modulo `t545-qseecom.ko` (sha256 `5129971c…`).
+
+### Prova della correzione nella build (2026-12-10) [V]
+Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `5129971c` (patch 0202). L'utente ha fatto circa 20 blocchi/sblocchi con l'impronta, anche ravvicinati.
+- **Nessun riavvio:** stesso `boot_id` prima e dopo la prova.
+- **Nessun `INCOMPLETE`** nei log.
+- **Sblocchi registrati con successo:** almeno 11, tra 06:40 e 06:41. Gli altri sono fuori dal log: la USB è caduta allo spegnimento dello schermo e il buffer di logcat si è riempito.
+- **Unici errori:** tre `code 5` (CANCELED), quando il PIN ha annullato l'autenticazione in corso. È un comportamento normale.
+- **Esito:** la causa (SMC sovrapposte) è confermata dal fatto che con il lock condiviso il riavvio non si presenta. Da tenere d'occhio nell'uso quotidiano.
