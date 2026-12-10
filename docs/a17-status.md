@@ -144,8 +144,8 @@ vede `tx retries 0 / tx failed 0`. Ipotesi rimaste [I]: interazione driver mainl
 - **Prove da fare sul router:** disattivare temporaneamente Wi-Fi 6 (802.11ax), WMM power save/U-APSD, band steering. Poi provare con un altro router o AP Wi-Fi 5.
 
 ## Da fare in futuro (rimandati, 2026-12-05)
-- **Wi-Fi lento**: ripartire dall'ipotesi "Q6 del modem in power collapse tra i beacon" (sezioni sopra). Serve prima un
-  riferimento: misura con kernel Samsung (GSI A16 / stock) sullo stesso router.
+- **Wi-Fi lento**: **messo da parte su decisione dell'utente (2026-12-10).** Sull'hotspot iPhone il Wi-Fi va bene; la lentezza
+  compare solo col router di casa (Wi-Fi 6). Da riaprire solo se ricapita con altre reti (ufficio, fuori casa).
 - **Schermate di avvio** (richiesta utente):
   1. schermata del bootloader sbloccato in cui bisogna premere per proseguire;
   2. schermata "Samsung Galaxy…" con le frasi rosse sulla sicurezza al centro.
