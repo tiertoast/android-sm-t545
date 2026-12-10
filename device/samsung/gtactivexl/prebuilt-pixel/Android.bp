@@ -13,3 +13,45 @@ android_app_import {
     privileged: true,
     product_specific: true,
 }
+
+// App Google al posto di quelle di LineageOS (stessi moduli e overrides del repo gms-17 di PixelOS).
+// Gli APK li scarica pixel-los24.sh, verificandone lo sha256. Si aggiornano dal Play Store (firma Google).
+android_app_import {
+    name: "CalculatorGooglePrebuilt_85006267",
+    apk: "CalculatorGooglePrebuilt_85006267.apk",
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    overrides: ["ExactCalculator"],
+    preprocessed: true,
+    presigned: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    product_specific: true,
+}
+
+android_app_import {
+    name: "PrebuiltDeskClockGoogle_76042511",
+    apk: "PrebuiltDeskClockGoogle_76042511.apk",
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    overrides: ["DeskClock"],
+    preprocessed: true,
+    presigned: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    privileged: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "CalendarGooglePrebuilt",
+    apk: "CalendarGooglePrebuilt.apk",
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    overrides: ["Calendar2", "Calendar", "Etar"],
+    preprocessed: true,
+    presigned: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    product_specific: true,
+}

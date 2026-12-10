@@ -61,3 +61,12 @@ PRODUCT_COPY_FILES += \
 # Orologi: plugin di SystemUI firmati con la nostra chiave platform + overlay con l'elenco dei plugin ammessi
 $(call inherit-product, vendor/pixel/clocks/common/common-vendor.mk)
 PRODUCT_PACKAGES += SystemUIResPixelClocks
+
+# App Google al posto di Calcolatrice, Orologio ed Etar di LineageOS (overrides nell'Android.bp di prebuilt-pixel).
+# Si aggiornano dal Play Store. Gmail/Keep/Documenti restano solo dal Play Store.
+PRODUCT_PACKAGES += \
+    CalculatorGooglePrebuilt_85006267 \
+    PrebuiltDeskClockGoogle_76042511 \
+    CalendarGooglePrebuilt
+PRODUCT_COPY_FILES += \
+    device/samsung/gtactivexl/configs/permissions/default-permissions-t545-deskclock.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-deskclock.xml

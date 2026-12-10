@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android System Intelligence e Meteo Pixel (partizione product): elenchi completi da privapp-permissions-google-p.xml di PixelOS gms-17 (seventeen 7feb3322). -->
+<!-- Android System Intelligence, Meteo e Orologio Google (partizione product): elenchi completi da privapp-permissions-google-p.xml di PixelOS gms-17 (seventeen 7feb3322). -->
 <permissions>
     <privapp-permissions package="com.google.android.as">
         <permission name="android.permission.ACCESS_CONTEXT_HUB"/>
@@ -43,5 +43,10 @@
         <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"/>
         <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"/>
         <permission name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE"/>
+    </privapp-permissions>
+    <privapp-permissions package="com.google.android.deskclock">
+        <permission name="android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND"/>
+        <permission name="android.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS"/>
+        <permission name="android.permission.QUERY_USERS"/>
     </privapp-permissions>
 </permissions>

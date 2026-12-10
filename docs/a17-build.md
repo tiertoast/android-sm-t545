@@ -149,3 +149,13 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - ASI ha 36 permessi, Meteo 3, selettore 9, divisi per partizione (product e system_ext).
   - ASI chiede anche permessi fuori elenco (es. `DUMP`), come il launcher. Il launcher si avvia comunque con l'applicazione obbligatoria attiva [V], quindi il rischio è basso [I].
 - **Spazio:** la partizione system è da 4,6 GiB (`BOARD_SYSTEMIMAGE_PARTITION_SIZE`); oggi l'immagine EROFS occupa 1,6 GiB. Si aggiungono circa 280 MB.
+
+## App Google di base e densità (2026-12-10)
+- **App Google al posto di quelle di LineageOS**, dal repo gms-17 @ `7feb3322`: file normali, non LFS, scaricati da `pixel-los24.sh` con sha256 fissato [V].
+  - Calcolatrice (`afc22ea6…`, cert `CN=calculator_google`): `overrides` ExactCalculator.
+  - Orologio (`71db2982…`, privilegiata, 3 permessi da `privapp-permissions-google-p.xml` più le notifiche): `overrides` DeskClock.
+  - Calendar (`251af16a…`): `overrides` Etar.
+  - Firme Google [V]; si aggiornano dal Play Store.
+  - Se il tablet ha già la versione Play installata, diventa l'aggiornamento della versione di sistema. Serve la stessa firma: [I] probabile, non verificato perché il tablet era scollegato.
+- **Densità:** `build-los24.sh` imposta `ro.sf.lcd_density` (240 di klarnet) da `T545_DENSITY`. Scala anche `lock_icon_padding` dell'overlay SystemUI: 26 px a 240, 30 px a 280.
+- **Animazione di avvio Pixel:** non c'è nei repository di PixelOS. Sta solo nelle immagini di fabbrica dei Pixel (product). Rimandata insieme alle schermate di avvio.

@@ -25,9 +25,17 @@ MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 grep -q 't545-nostro.mk' "$MK" || { printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' >> "$MK"; echo "aggiunto t545-nostro.mk a lineage_gtactivexl.mk"; }
 if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-nostro.mk"; then
   for r in sounds launcher themepicker clocks; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "manca vendor/pixel/$r: lancia pixel-los24.sh"; exit 1; }; done
-  [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/DevicePersonalizationAiAiPrebuiltPixel2025.apk" ] || { echo "manca l'APK di ASI: lancia pixel-los24.sh"; exit 1; }
+  for a in DevicePersonalizationAiAiPrebuiltPixel2025 CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
+    [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/$a.apk" ] || { echo "manca $a.apk: lancia pixel-los24.sh"; exit 1; }; done
 fi
 echo "Modifiche nostre agganciate: $(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK") (deve essere 1)"
+# Densità dello schermo (dimensione di icone e testi). Quella di klarnet2009 è 240; T545_DENSITY=nnn per cambiarla.
+# Il padding dell'icona lucchetto (overlay T545SystemUI, in px) va scalato con la densità.
+DENSITY=${T545_DENSITY:-240}
+DMK="$TOP/device/samsung/gtactivexl/device.mk"; LOCK="$TOP/device/samsung/gtactivexl/overlay-rro/T545SystemUIOverlay/res/values/dimens.xml"
+sed -i -E "s/ro\.sf\.lcd_density=[0-9]+/ro.sf.lcd_density=$DENSITY/" "$DMK"
+sed -i -E "s#<dimen name=\"lock_icon_padding\">[0-9]+px</dimen>#<dimen name=\"lock_icon_padding\">$(( (26 * DENSITY + 120) / 240 ))px</dimen>#" "$LOCK"
+echo "Densità: $(grep -o 'ro.sf.lcd_density=[0-9]*' "$DMK"), $(grep -o 'lock_icon_padding">[0-9]*px' "$LOCK")"
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
 # ccache spento: in WSL dava "ccache: error: Not a directory" sui primi oggetti host; alla prima build non serve.
 # Per riattivarlo: T545_CCACHE=1 bash build-los24.sh ...

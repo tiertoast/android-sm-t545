@@ -34,4 +34,18 @@ if ! echo "$ASI_OID  $ASI" | sha256sum -c --status 2>/dev/null; then
   mv "$ASI.tmp" "$ASI"
 fi
 echo "OK ASI ${ASI_OID:0:12} ($(du -h "$ASI" | cut -f1))"
+# App Google (file normali nel repo gms-17 @ 7feb3322, non LFS): nome sha256
+GMS_RAW=https://gitlab.com/PixelOS-AOSP/proprietary_vendor_pixel_gms-17/-/raw/7feb3322ac4a0849f32d8b95e565e73cf6774a20/common/proprietary/product
+gapp() {  # gapp <percorso nel repo> <sha256>
+  local f="$(dirname "$ASI")/$(basename "$1")"
+  if ! echo "$2  $f" | sha256sum -c --status 2>/dev/null; then
+    curl -fsSL -o "$f.tmp" "$GMS_RAW/$1"
+    echo "$2  $f.tmp" | sha256sum -c --status || { rm -f "$f.tmp"; echo "ERRORE: sha256 di $(basename "$1") non corrisponde"; exit 1; }
+    mv "$f.tmp" "$f"
+  fi
+  echo "OK $(basename "$1" .apk)"
+}
+gapp app/CalculatorGooglePrebuilt_85006267/CalculatorGooglePrebuilt_85006267.apk afc22ea6b606b4c798d1a0798c881b5a93792a973b6b2342255e08efbb90c8e3
+gapp priv-app/PrebuiltDeskClockGoogle_76042511/PrebuiltDeskClockGoogle_76042511.apk 71db29821f0e7276d7e23adfd634c61672fbb0ad3997735d08a6210cc7e99d5a
+gapp app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk 251af16a978bfcdcbf5e76dc5a848c253904eb9ba51bbb6462374e9f0ededce0
 sha1sum "$TOP/vendor/pixel/launcher/common/proprietary/system_ext/priv-app/NexusLauncherRelease/NexusLauncherReleaseTablet.apk"
