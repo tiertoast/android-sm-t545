@@ -223,3 +223,10 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - `a17_kernel_swap.py --dtb` sostituisce il DTB nel payload; lo spazio è 86 016 byte e il nuovo DTB ne occupa 84 932.
   - Kernel di prova: `AP_A17_boot_usbfifo.tar`.
   - **Attenzione:** il boot.img usa il DTB *della release*, non quello compilato dal sorgente. Il DTB compilato da noi differisce in bootargs, nodo goodix-fp e phandle, quindi le modifiche DT vanno fatte con fdtput sul DTB della release. La patch `0104` sul .dts tiene il sorgente allineato ma da sola non entra nel boot.img.
+- **Esito [V]: NON avvia.**
+  - Con `AP_A17_boot_usbfifo.tar` lo stub salta in Linux, poi più nulla: il ramoops della console resta vuoto, quindi il blocco avviene prima di qualsiasi messaggio.
+  - Il caricatore conta i fallimenti: run 3, poi schermo nero di emergenza; l'initramfs al boot #4 va in Download mode.
+  - Ripristinato `AP_A17_boot_usbwake.tar` (kernel #10): avvio regolare.
+  - Patch `0104` rimossa. Causa del blocco non ancora capita [I]: forse lo stub modifica il DTB a offset fissi (seriale), oppure `tx-fifo-resize` blocca dwc3.
+  - Il problema dei trasferimenti grandi resta [V]: `exec-out` si ferma a 86 KB anche dopo un avvio pulito.
+  - Prossimo passo: capire che cosa fa lo stub al DTB prima di ritentare, una proprietà alla volta.
