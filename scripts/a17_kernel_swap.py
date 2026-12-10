@@ -6,7 +6,9 @@ payload = stub stage-1 (128 KiB) | Image (regione KSZ) | DTB scheda | initramfs.
 Gli offset sono compilati dentro lo stub, quindi il nuovo Image deve stare nella stessa
 regione (viene riempito di zeri fino a KSZ) e avere image_size <= quello della release.
 
-Uso: a17_kernel_swap.py <boot_release.img> <Image_nuovo> <boot_out.img> [payload_alternativo.bin]
+Uso: a17_kernel_swap.py <boot_release.img> <Image_nuovo> <boot_out.img> [payload_alternativo.bin] [--dtb scheda.dtb]
+(--dtb sostituisce il DTB scheda del payload, es. quello della release modificato con fdtput: deve stare nello
+spazio tra il DTB originale e l'initramfs)
 (il payload alternativo, es. con initramfs modificato, sostituisce quello della release prima dello scambio del kernel)
 """
 import gzip
@@ -19,7 +21,7 @@ STUB = 0x20000
 PAGE = 4096
 
 
-def main(src, kimg, out, alt_payload=None):
+def main(src, kimg, out, alt_payload=None, dtb=None):
     b = open(src, 'rb').read()
     assert b[:8] == b'ANDROID!'
     ksz_hdr, = struct.unpack_from('<I', b, 8)
@@ -56,7 +58,18 @@ def main(src, kimg, out, alt_payload=None):
     assert new_isz <= old_isz, 'image_size troppo grande: %d > %d' % (new_isz, old_isz)
     assert new[8:16] == old[8:16], 'text_offset diverso'
 
-    payload2 = payload[:STUB] + new + b'\0' * (len(old) - len(new)) + payload[p:]
+    tail = payload[p:]
+    if dtb:
+        nd = open(dtb, 'rb').read()
+        assert nd[:4] == b'\xd0\x0d\xfe\xed', 'non è un DTB'
+        osz, = struct.unpack_from('>I', tail, 4)
+        q = osz
+        while tail[q] == 0:
+            q += 1
+        assert len(nd) <= q, 'DTB troppo grande: %d > %d' % (len(nd), q)
+        tail = nd + b'\0' * (q - len(nd)) + tail[q:]
+        print('dtb: %d -> %d byte (spazio %d)' % (osz, len(nd), q))
+    payload2 = payload[:STUB] + new + b'\0' * (len(old) - len(new)) + tail
     assert len(payload2) == len(payload)
     kernel = gzip.compress(payload2, compresslevel=9, mtime=0) + dtb0
 
@@ -79,4 +92,8 @@ def main(src, kimg, out, alt_payload=None):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    args = sys.argv[1:]
+    dtb = None
+    if '--dtb' in args:
+        i = args.index('--dtb'); dtb = args[i + 1]; del args[i:i + 2]
+    main(*args[:4], dtb=dtb)

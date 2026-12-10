@@ -214,3 +214,12 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - Kernel di prova `firmware/odin-flash6/AP_A17_boot_usbwake.tar`, con solo boot.img. Ripristino: `AP_A17_boot_ripristino_scmlock.tar`.
 - **Esito [V] (kernel `#10 Dec 10 21:20`):** il wakeup source `usb_gadget_configured` è attivo col Mac collegato. Con lo schermo spento (`mWakefulness=Asleep`) per oltre un minuto ci sono 0 `PM: suspend entry` e adb resta sempre collegato.
   - Da verificare: col cavo staccato la sospensione deve tornare. Basta controllare `dmesg | grep "suspend entry"` al ricollegamento.
+
+### Trasferimenti USB grandi che si bloccano (2026-12-10) [V]/[I]
+- **Sintomo [V]:** `adb pull` e `adb exec-out` si fermano dopo ~180 KB. adbd registra `UsbFfs: connection terminated: read N failed with error Broken pipe`, cioè l'host resetta l'endpoint. Poi l'adb del Mac non vede più il tablet finché non si riavvia il server (`adb kill-server`). Comandi brevi e logcat funzionano. Il collegamento è high-speed (USB 2).
+- **Confronto col DT Samsung [V]:** il nodo `dwc3@a600000` downstream ha `tx-fifo-resize`, `snps,has-lpm-erratum`, `snps,hird-threshold` e `qcom,dwc-usb3-msm-tx-fifo-size`. Il nostro ha solo `dis_u2_susphy`/`dis_enblslpm`.
+- **Prova:**
+  - Al DTB scheda della release abbiamo aggiunto `tx-fifo-resize` e `snps,usb2-gadget-lpm-disable` con `scripts/orb/a17-dtb-usb.sh` (fdtput, diff = solo 2 righe).
+  - `a17_kernel_swap.py --dtb` sostituisce il DTB nel payload; lo spazio è 86 016 byte e il nuovo DTB ne occupa 84 932.
+  - Kernel di prova: `AP_A17_boot_usbfifo.tar`.
+  - **Attenzione:** il boot.img usa il DTB *della release*, non quello compilato dal sorgente. Il DTB compilato da noi differisce in bootargs, nodo goodix-fp e phandle, quindi le modifiche DT vanno fatte con fdtput sul DTB della release. La patch `0104` sul .dts tiene il sorgente allineato ma da sola non entra nel boot.img.
