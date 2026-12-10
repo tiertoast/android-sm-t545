@@ -19,7 +19,15 @@ if [ "${T545_DEBUG:-0}" = 1 ]; then
 else
   export T545_RELEASE=true; SUFFIX=              # niente adb_keys/rc di debug, adb spento fino all'attivazione
 fi
-# Controlli prima di partire: le nostre modifiche devono essere agganciate al prodotto
+# Controlli prima di partire (meglio fermarsi subito che dopo ore di compilazione)
+if [ -n "$BOOT" ]; then
+  [ -s "$BOOT" ] || { echo "manca il boot.img: $BOOT"; exit 1; }
+  [ "$(head -c 8 "$BOOT")" = "ANDROID!" ] || { echo "$BOOT non è un boot.img Android"; exit 1; }
+  echo "boot.img: $BOOT ($(sha256sum "$BOOT" | cut -c1-16))"
+else
+  echo "ATTENZIONE: nessun boot.img, verranno prodotte solo le immagini (niente AP tar)"
+fi
+# Le nostre modifiche devono essere agganciate al prodotto
 MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 [ -f "$TOP/device/samsung/gtactivexl/t545-nostro.mk" ] || { echo "manca device/samsung/gtactivexl/t545-nostro.mk: estrai device-nostro.tar.gz"; exit 1; }
 grep -q 't545-nostro.mk' "$MK" || { printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' >> "$MK"; echo "aggiunto t545-nostro.mk a lineage_gtactivexl.mk"; }
@@ -28,7 +36,14 @@ if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-nostro.mk"; then
   for a in DevicePersonalizationAiAiPrebuiltPixel2025 CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
     [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/$a.apk" ] || { echo "manca $a.apk: lancia pixel-los24.sh"; exit 1; }; done
 fi
-echo "Modifiche nostre agganciate: $(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK") (deve essere 1)"
+if grep -q '^TARGET_BOOTANIMATION' "$TOP/device/samsung/gtactivexl/t545-pixel.mk" 2>/dev/null; then
+  BA="$TOP/device/samsung/gtactivexl/bootanimation/bootanimation.zip"
+  [ -s "$BA" ] || { echo "manca $BA: estrai device-nostro.tar.gz"; exit 1; }
+  python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.read("desc.txt"); assert all(i.compress_type==0 for i in z.infolist())' "$BA" \
+    || { echo "$BA non valido (serve zip senza compressione con desc.txt)"; exit 1; }
+fi
+N=$(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK"); echo "Modifiche nostre agganciate: $N (deve essere 1)"
+[ "$N" = 1 ] || { echo "t545-nostro.mk agganciato $N volte in $MK: lascia una sola riga inherit-product"; exit 1; }
 # Densità dello schermo (dimensione di icone e testi). Quella di klarnet2009 è 240; T545_DENSITY=nnn per cambiarla.
 # Il padding dell'icona lucchetto (overlay T545SystemUI, in px) va scalato con la densità.
 DENSITY=${T545_DENSITY:-240}
@@ -36,6 +51,8 @@ DMK="$TOP/device/samsung/gtactivexl/device.mk"; LOCK="$TOP/device/samsung/gtacti
 sed -i -E "s/ro\.sf\.lcd_density=[0-9]+/ro.sf.lcd_density=$DENSITY/" "$DMK"
 sed -i -E "s#<dimen name=\"lock_icon_padding\">[0-9]+px</dimen>#<dimen name=\"lock_icon_padding\">$(( (26 * DENSITY + 120) / 240 ))px</dimen>#" "$LOCK"
 echo "Densità: $(grep -o 'ro.sf.lcd_density=[0-9]*' "$DMK"), $(grep -o 'lock_icon_padding">[0-9]*px' "$LOCK")"
+grep -q "ro.sf.lcd_density=$DENSITY" "$DMK" || { echo "densità non applicata in $DMK"; exit 1; }
+grep -q "lock_icon_padding\">$(( (26 * DENSITY + 120) / 240 ))px" "$LOCK" || { echo "padding lucchetto non applicato in $LOCK"; exit 1; }
 export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
 # ccache spento: in WSL dava "ccache: error: Not a directory" sui primi oggetti host; alla prima build non serve.
 # Per riattivarlo: T545_CCACHE=1 bash build-los24.sh ...

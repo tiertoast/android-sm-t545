@@ -70,3 +70,8 @@ PRODUCT_PACKAGES += \
     CalendarGooglePrebuilt
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/permissions/default-permissions-t545-deskclock.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-deskclock.xml
+
+# Animazione di avvio nostra (originale: quattro punti nei colori Google), generata da scripts/bootanim/gen-bootanimation.py.
+# LineageOS la usa al posto della sua tramite la variabile ufficiale TARGET_BOOTANIMATION (prebuilt_file del
+# genrule gen-bootanimation.zip in vendor/lineage/bootanimation): stesso modulo, nessun file doppio.
+TARGET_BOOTANIMATION := device/samsung/gtactivexl/bootanimation/bootanimation.zip

@@ -159,3 +159,24 @@ Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - Se il tablet ha già la versione Play installata, diventa l'aggiornamento della versione di sistema. Serve la stessa firma: [I] probabile, non verificato perché il tablet era scollegato.
 - **Densità:** `build-los24.sh` imposta `ro.sf.lcd_density` (240 di klarnet) da `T545_DENSITY`. Scala anche `lock_icon_padding` dell'overlay SystemUI: 26 px a 240, 30 px a 280.
 - **Animazione di avvio Pixel:** non c'è nei repository di PixelOS. Sta solo nelle immagini di fabbrica dei Pixel (product). Rimandata insieme alle schermate di avvio.
+
+## Prossima build ROM (2026-12-10): contenuto e controlli
+- **Kernel:** `boot-a17-usbphy.img` (#13), con le patch 0103 (USB tiene sveglio il tablet quando è collegato), 0104 (LPM gadget spento) e 0105 (taratura PHY HS della scheda).
+- **Stile Pixel:**
+  - launcher tablet, suoni, Sfondo e stile, orologi, At a Glance (ASI + Meteo);
+  - Calcolatrice, Orologio e Calendar Google al posto di ExactCalculator, DeskClock ed Etar.
+- **Densità:** `T545_DENSITY=280`. Il padding del lucchetto viene scalato a 30 px.
+- **Animazione di avvio nostra:**
+  - originale, generata da `scripts/bootanim/gen-bootanimation.py` (600x600, 60 fps, 138 frame, zip senza compressione); anteprima in `docs/bootanimation-anteprima.gif`;
+  - LineageOS la usa al posto della sua tramite `TARGET_BOOTANIMATION` (variabile ufficiale, `prebuilt_file` del genrule `gen-bootanimation.zip`): nessun target doppio.
+  - **Se la build fallisse su `gen-bootanimation.zip`:** togliere la riga `TARGET_BOOTANIMATION` da `t545-pixel.mk`, si torna all'animazione Lineage.
+- **Controlli nuovi in `build-los24.sh`, prima di compilare:**
+  - il boot.img esiste ed è un boot Android;
+  - lo zip dell'animazione è valido e senza compressione;
+  - `t545-nostro.mk` è agganciato esattamente 1 volta;
+  - densità e padding sono stati davvero applicati.
+- **Revisione [V]:**
+  - nessuna destinazione PRODUCT_COPY_FILES e nessun pacchetto doppio nei nostri .mk;
+  - TARGET_COPY_OUT_PRODUCT = system/product, quindi bastano system e vendor;
+  - gli overrides delle app Google sono gli stessi di PixelOS.
+- **Dopo il flash:** `adb shell wm density reset`, perché la densità forzata a mano (280) non serve più.
