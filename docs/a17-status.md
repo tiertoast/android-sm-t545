@@ -230,3 +230,16 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - Patch `0104` rimossa. Causa del blocco non ancora capita [I]: forse lo stub modifica il DTB a offset fissi (seriale), oppure `tx-fifo-resize` blocca dwc3.
   - Il problema dei trasferimenti grandi resta [V]: `exec-out` si ferma a 86 KB anche dopo un avvio pulito.
   - Prossimo passo: capire che cosa fa lo stub al DTB prima di ritentare, una proprietà alla volta.
+- **Perché la prova DTB non avviava [V]:**
+  - Lo stub stage-1 di klarnet (`boot/stage1/stage1.c` + `groups.h`) scrive nel DTB a **offset fissi**: status dei gruppi (`goff[]`), `PROT_OFF`, `BISECT_OFF` e numero di serie.
+  - fdtput, aggiungendo proprietà, sposta quegli offset, quindi lo stub corrompe il DTB.
+  - **Regola:** il DTB della release non si modifica. Le impostazioni si forzano nel codice del kernel (`of_machine_is_compatible("samsung,gtactivexl")`).
+- **Diagnosi [V]**, con la traccia dwc3 (tracefs) e il log adb del Mac:
+  - Le IN bulk da 16 KB si completano regolarmente (~44 MB/s), poi il controller smette di servire le richieste IN in coda subito dopo un pacchetto OUT da 24 byte.
+  - 50 ms dopo il Mac fa reset/clear-halt e il suo log dice `usb_read failed with status: device not responding`. Succede anche con `ADB_LIBUSB=1`, quindi non dipende dal backend adb.
+  - FIFO non sospette: ep1in 3104 byte.
+  - DCFG = 0x00cc0810, cioè LPMCAP attivo: il dispositivo dichiara LPM USB2 e i Mac usano L1.
+  - Il DT Samsung segnala `snps,has-lpm-erratum` su questo core.
+- **Prova 2 [I]:** patch `0104-usb-dwc3-t545-disable-gadget-lpm.patch`, che imposta `usb2_gadget_lpm_disable` solo su gtactivexl. DTB invariato.
+  - Kernel #12: `AP_A17_boot_usblpm.tar`, che include anche la 0103 (wakeup).
+  - Da verificare: DCFG bit 22 = 0 ed `exec-out` da 8 MB completo.
