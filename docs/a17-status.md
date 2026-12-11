@@ -305,3 +305,6 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
   - logcat persistente attivato sul tablet: `persist.logd.logpersistd=logcatd`, dimensione 64, tutti i buffer, in /data/misc/logd. Per spegnerlo: `setprop persist.logd.logpersistd ""`.
 
 - Revisione generale del kernel (11/12/2026): rapporto completo con priorità in `docs/a17-kernel-review.md` (conclusione in fondo). Urgenti: carica a 4,35 V invece di 4,22 V, nessuna sospensione a cavo staccato, nessuna protezione termica in carica.
+- Gruppo A della revisione (11/12/2026), dettagli in `docs/a17-kernel-review.md` ("Stato del gruppo A"):
+  - kernel #15 = #14 + patch 0107–0110 (caricatore 4,22 V e temperatura, fuel gauge, sospensione a cavo staccato, luminosità Samsung) e tre opzioni di config: `AP_A17_boot_gruppoA.tar` (solo boot), non ancora flashato;
+  - ROM: `device-nostro.tar.gz` e `prepare-los24.sh` nuovi (orologio RTC, thread RT, fstab senza nobarrier, noise gate), per la prossima build su WSL con `bash build-los24.sh boot-a17-gruppoA.img`.

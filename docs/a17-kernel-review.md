@@ -418,6 +418,24 @@ Il thermal HAL t545 espone CPU, GPU, batteria e "skin" (= batteria):
 10. Config del kernel: `THERMAL_EMERGENCY_POWEROFF_DELAY_MS`, `HARDENED_USERCOPY`, `INIT_ON_ALLOC` (punti 7, 8).
 11. Già pronte: kernel #14 (registro degli spegnimenti), schermata di blocco ruotabile, At a Glance.
 
+#### Stato del gruppo A (11/12/2026)
+
+Kernel #15 compilato (patch 0101–0110, opzioni sopra): `Image` 53 000 704 byte nella regione di 53 002 240, `image_size`
+54 919 168 = quello della release (il boot #14 aveva 54 853 632: lo swap va fatto sul boot della release, che ha stub, DTB,
+initramfs e dtb0 identici a #14 [V]). `firmware/odin-flash7/AP_A17_boot_gruppoA.tar`, sha256 `4d06b1db…`. Da provare
+sul tablet [I]: nessuna delle modifiche è ancora stata avviata.
+
+| # | Dove | Cosa |
+|---|---|---|
+| 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
+| 3, 8 | kernel `0108-power-sm5705-fg-t545-health-status-charge-counter.patch` | `HEALTH` OVERHEAT/COLD con le soglie stock, `STATUS` FULL o NOT_CHARGING dal caricatore, `CHARGE_COUNTER`. |
+| 2 | kernel `0109-usb-dwc3-t545-vbus-off-on-detach.patch` | Ruolo `none` con dwc3 già periferica → `usb_udc_vbus_handler(gadget, false)`; ruolo `device` → `true`. |
+| 4 | kernel `0110-drm-panel-t545-hx8279-samsung-pwm-table.patch` | Tabella `candela_map_table_revA`: livello 255 → PWM 202, 128 → 78. |
+| 10 | `scripts/orb/build-kernel-a17.sh` | `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=5000`, `HARDENED_USERCOPY`, `INIT_ON_ALLOC_DEFAULT_ON`. |
+| 5 | ROM: `t545-rtc.sh`, `init.t545.nostro.rc`, `sepolicy-nostro/` | Salva ogni 30 min "ora di sistema − RTC" in `/data/vendor/t545/rtc_offset` (solo se l'ora è plausibile, dopo nov. 2023) e all'avvio (`post-fs-data`) porta l'orologio avanti a RTC + offset. Dominio SELinux `t545_rtc` con solo `sys_time`. |
+| 6 | ROM: `init.t545.nostro.system_ext.rc` | `sched_util_clamp_min_rt_default 0` dal dominio `init` (a `vendor_init` AOSP non permette di scrivere `proc_sched`). |
+| 7, 9 | ROM: `prepare-los24.sh` | `sed` su `fstab.qcom` (via `fsync_mode=nobarrier`) e su `t545-setup.sh adsp` (noise gate 63/2/6 su SpkL e SpkR). Provato due volte con GNU sed su una copia: idempotente, `sh -n` ok. |
+
 ### B. Verifiche dopo il flash
 
 - A cavo staccato compare `PM: suspend entry` e il consumo a riposo scende. Una sveglia sveglia il tablet (punto 39).
