@@ -245,12 +245,64 @@ Non c'è una partizione metadata, quindi niente cifratura dei metadati né check
 
 Touch e display funzionano, ma non ho confrontato le loro sequenze di accensione con lo stock riga per riga. È a bassa priorità finché non danno problemi.
 
+## Quinto giro: PMIC, display e touch (11/12/2026, sul tablet)
+
+### 28. Retroilluminazione oltre il massimo Samsung [V]
+
+**Samsung** (`dsi_panel_HX8279_TV101WUM_WUXGA_video.dtsi`, `candela_map_table_revA`, `tft_pwm_tx_cmds`):
+- La scala è 0–306 e passa per una tabella prima di arrivare al registro PWM `0xB8` del pannello.
+- Livello 252 (massimo normale) corrisponde a PWM 199. Livello 296 (luce esterna, sopra 255) corrisponde a PWM 224, e 306 a circa 232.
+- Quindi **Samsung non scrive mai 255**.
+
+**Noi** (`panel-t545-hx8279.c`):
+- `max_brightness = 255` e scriviamo il valore così com'è in `0xB8`.
+- Al massimo il LED riceve PWM 255: circa +28 % sul massimo normale stock e oltre anche il massimo "esterni".
+- **Conseguenze:** più consumo e calore alla massima luminosità, e più stress sui LED.
+
+**Correzione:** nel driver, convertire con la tabella Samsung, che è quasi lineare (`pwm ≈ livello × 0,79`). In alternativa limitare a 232.
+
+### 29. Tensioni del pannello (ISL98608) [V]
+
+- Lo stock scrive `0x06=0x08` (VBST), `0x08=0x08` (VN −5,8 V) e `0x09=0x08` (VP +5,8 V) prima di ogni accensione.
+- Sul tablet, letti via `i2cget` sul bus 2 a schermo spento: `0x06/0x08/0x09` = `0x08`, cioè gli stessi valori.
+- I registri restano anche con EN basso, quindi non serve riscriverli. Nessuna azione.
+
+### 30. Tempi del pannello [V]
+
+- Porch, impulsi di sincronismo e 60 Hz sono identici allo stock: h 111/10/40, v 16/4/18, clock 159,9 MHz.
+- Sequenza di accensione:
+  - stock: reset `<1 10>`, LP11 prima dell'init, ISL abilitato 10 ms prima del reset;
+  - noi: 7 ms dopo VDD l'ISL, 10 ms, poi reset 10 ms + 20 ms.
+
+  È compatibile con lo stock.
+
+### 31. Accensione e reset dei PMIC (registri PON) [V]
+
+Letti via regmap debugfs. I valori sono quelli impostati dal bootloader Samsung, ed equivalenti allo stock.
+
+| Impostazione | PM660 (SID0) | PM660L (SID2) |
+|---|---|---|
+| Reset con pulsante di accensione o volume giù da soli | spento | spento |
+| Accensione + volume giù | arresto dopo circa 6,7 + 2 s; S3 su KPDPWR AND RESIN | — |
+| PS_HOLD | warm reset, abilitato | shutdown, non abilitato (segue il PM660) |
+| SMPL (ripartenza dopo un calo momentaneo) | attivo | spento, normale per il secondario |
+| Allarme di temperatura (`0x2400`) | acceso in hardware | acceso in hardware |
+
+L'allarme di temperatura è acceso in hardware ma Linux non lo legge (punto 4).
+
+Il blocco che ha dato `GP_FAULT1` non è identificabile. I regolatori di PM660L non sono leggibili da Linux, perché li possiede l'AOP/RPMh. Serve un nuovo episodio con il kernel #14.
+
+### 32. Touch [V funzionante]
+
+FTS1BA90 è a posto. Rail avdd 3,0–3,3 V e dvdd 1,8 V come lo stock, segue il pannello. Non ho trovato tarature del controller nel DT stock: le tiene il firmware del touch.
+
 ## Proposta per la prossima build
 
 **Nella prossima build** (solo codice e init, nessun DTB), aggiornata dopo il terzo giro:
 - **punto 18: BATREG a 4,22 V (il più urgente);**
 - **punto 20: rilascio del wakeup USB al distacco;**
 - punto 23: `sched_util_clamp_min_rt_default 0` (init rc);
+- punto 28: luminosità massima come Samsung (tabella PWM);
 - punto 24: togliere `fsync_mode=nobarrier` (fstab);
 - punti 1 e 2: patch al driver del caricatore;
 - punto 5: init rc;
