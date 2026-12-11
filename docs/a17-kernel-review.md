@@ -341,7 +341,110 @@ Ho riletto per intero `sm5705-chg-t545`, `sm5705-fg-t545`, `s2mm005-t545`, `t545
 
 Bluetooth acceso, NFC `mState=on`, impronta (HAL senza crash), due fotocamere (anteriore e posteriore), GPS (`vendor.gnss-t545`, provider gps attivo), scheda audio e mixer degli amplificatori.
 
-## Proposta per la prossima build
+## Settimo giro: orologio, memoria riservata, sicurezza, patch, termica Android (11/12/2026)
+
+### 38. L'orologio hardware segna il 1971 [V]
+
+- `rtc-pm8xxx` legge `1971-08-29`, e i nodi in `/dev` nascono con quella data.
+- L'RTC del PM660 non è scrivibile da Linux, e non abbiamo l'offset salvato che usano lo stock (`time_daemon`) e i kernel mainline (`nvmem` offset).
+- **Effetto:** a ogni avvio il tablet parte con la data sbagliata finché non si collega a internet (non c'è SIM). Possono comparire errori di certificato o di sincronizzazione nei primi secondi, e le date dei file sono sbagliate.
+
+**Correzione:** un piccolo servizio della ROM che salva l'offset tra RTC e ora vera e lo riapplica all'avvio. In alternativa l'offset `nvmem` di `rtc-pm8xxx` (DT, insieme al punto 4).
+
+### 39. Sveglie dalla sospensione: non verificabili oggi [I]
+
+- `alarmtimer` e l'IRQ `pm8xxx_rtc_alarm` sono registrati, ma il conteggio è 0: il tablet non è mai andato in sospensione (punto 20).
+- healthd scrive "read wakealarm fd failed" ogni 10 minuti, ma i suoi aggiornamenti arrivano lo stesso.
+
+**Da verificare dopo il fix del punto 20:** che una sveglia di Android svegli il tablet dalla sospensione.
+
+### 40. Memoria riservata [V]
+
+- Le aree riservate valgono 341 MB. MemTotal è 3,58 GB su 4.
+- **Recuperabili circa 43 MB:**
+  - `framebuffer-region` (35 MB, lo splash Samsung, inutile dopo l'avvio di DRM);
+  - `cdsp` (8 MB, il CDSP non viene avviato).
+- **Da lasciare:** mpss, adsp, tz, qseecom e le aree Samsung (`tima-rkp`, `sec-debug`) che bootloader e hypervisor possono usare.
+- Serve un DTB, quindi va con il punto 4. Guadagno piccolo.
+
+### 41. Sicurezza [V]
+
+**A posto:**
+- SELinux enforcing; negli ultimi log solo i rifiuti standard AOSP (`isolated_app` → `content_capture`).
+- `ro.adb.secure=1`, quindi adb richiede l'autorizzazione del PC.
+- Permessi dei nodi corretti: `qseecom`, `goodix_fp`, `pn547` e `fastrpc` sono accessibili solo a system, nfc e camera.
+- `kptr_restrict=2`, ASLR 2.
+
+**Da sistemare nella build finale:**
+- `perf_event_paranoid` vale -1, origine non trovata [I]. SELinux limita comunque perf per le app.
+- `dmesg_restrict` vale 0.
+- `init.t545.debug.rc` forza adb (root) all'avvio.
+
+### 42. Patch rilette per intero [V]
+
+| Patch | Esito |
+|---|---|
+| klarnet 0003 (GPI DMA) | Se un comando non riceve l'interrupt, legge lo stato dal registro e prosegue invece di dare `-EIO`. Funziona, ma un guasto reale del DMA verrebbe nascosto. Restano dump `t545dbg` (dev_err) solo in caso di timeout. |
+| klarnet 0007 (ashmem) | Lo shim risponde agli ioctl ashmem su tutti i file shmem/tmpfs, non solo sui memfd. `GET_PROT_MASK` dichiara RWX. Innocuo, come lo shim di Android common. |
+| klarnet 0008 (msm_gem) | Pulizia della cache corretta sui buffer CACHED. Costo di prestazioni solo su quei buffer. |
+| klarnet 0013 (fastrpc) | Risolve il doppio invio durante la sospensione. Un segnale normale interrompe ancora l'attesa e può ripetere la chiamata al DSP (caso raro). |
+| klarnet 0018 (audio) | Prefill e XRUN corretti. |
+| klarnet 0020 (GPU) | Valore coerente con SDM670. |
+| Nostre 0101–0106 | Nessun problema. 0104 (LPM) non era la causa del problema USB, ma è innocua. |
+| Nostra 0202 | Allineata allo stock. |
+
+### 43. Termica di Android [V]
+
+Il thermal HAL t545 espone CPU, GPU, batteria e "skin" (= batteria):
+- soglie CPU/GPU: 70, 80, 88, 95, 105 e 115 °C;
+- soglie batteria: 42, 45, 48, 52, 56 e 60 °C;
+- alla soglia di spegnimento (batteria a 60 °C) Android spegne il tablet.
+
+È una buona protezione di ultima istanza. Non sostituisce il punto 1: la carica continua anche a schermo spento e sotto i 60 °C.
+
+## Conclusione: elenco completo, in ordine di priorità
+
+### A. Prossima build (codice e init, nessun DTB, niente wipe)
+
+1. **Tensione di carica 4,22 V** (BATREG), più topoff 300 mA e IQ3 3,5 A come stock (punti 18, 19). Sicurezza della batteria.
+2. **Sospensione a cavo staccato:** al distacco, `usb_udc_vbus_handler(gadget, false)` (punto 20). Autonomia.
+3. **Protezione termica della carica:** stop oltre 50 °C e sotto 0 °C, corrente ridotta oltre 41 °C e sotto 15 °C, HEALTH OVERHEAT/COLD (punto 1).
+4. **Luminosità massima come Samsung:** tabella PWM, 255 → circa 201 (punto 28).
+5. **Ora all'avvio:** servizio che salva e riapplica l'offset dell'RTC (punto 38).
+6. `sched_util_clamp_min_rt_default 0` (punto 23).
+7. Togliere `fsync_mode=nobarrier` da `/data` (punto 24).
+8. `CHARGE_COUNTER` nel fuel gauge (punto 33).
+9. Noise gate degli amplificatori (punto 36).
+10. Config del kernel: `THERMAL_EMERGENCY_POWEROFF_DELAY_MS`, `HARDENED_USERCOPY`, `INIT_ON_ALLOC` (punti 7, 8).
+11. Già pronte: kernel #14 (registro degli spegnimenti), schermata di blocco ruotabile, At a Glance.
+
+### B. Verifiche dopo il flash
+
+- A cavo staccato compare `PM: suspend entry` e il consumo a riposo scende. Una sveglia sveglia il tablet (punto 39).
+- Carica completa: tensione finale 4,22 V, percentuale coerente (punto 33).
+- `dmesg | grep "t545 PMIC"` dopo ogni avvio. Se c'è un nuovo spegnimento, la causa (punto 31).
+
+### C. Lavoro separato sul DTB (stub da rigenerare con `groups.py`)
+
+- ADC e allarme termico dei PMIC, con zone termiche di batteria, caricatore e pelle (punto 4).
+- Sensore di Hall della cover (punto 35).
+- `rpmh-stats` per misurare la sospensione profonda (punto 22).
+- Recupero di circa 43 MB di RAM (punto 40).
+
+### D. Build finale (chiavi nostre e wipe)
+
+- Coda comandi eMMC e cifratura hardware ICE (punti 13, 14).
+- Partizione `/metadata` (punto 25).
+- Pulizia delle opzioni di debug, `dmesg_restrict`, `perf_event_paranoid`, rimozione di `init.t545.debug.rc` (punti 8, 41).
+
+### E. Da approfondire quando serve
+
+- Taratura DDR dell'eMMC: oggi nessun errore (punto 12).
+- Valori originali del boost degli amplificatori e firmware di protezione degli altoparlanti dal `vendor.img` stock (punto 15).
+- Sensori SAR, solo se si attiva l'LTE (punto 27).
+- Origine di `GP_FAULT1` sul PM660L, al prossimo episodio (punto 31).
+
+## Proposta per la prossima build (stesura precedente, superata dalla conclusione)
 
 **Nella prossima build** (solo codice e init, nessun DTB), aggiornata dopo il terzo giro:
 - **punto 18: BATREG a 4,22 V (il più urgente);**

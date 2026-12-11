@@ -303,3 +303,5 @@ Build di diagnosi con kernel `#9 Dec 7 11:35` (patch 0102) e `t545-qseecom.ko` `
 - **Strumenti per il prossimo evento:**
   - patch `0106-power-qcom-pon-t545-log-poweroff-reason.patch`: a ogni avvio stampa in dmesg i registri PON 0xC0..0xCA di PM660 (SID0) e PM660L (SID2), con il motivo decodificato. Esempio: `t545 PMIC SID2: ultimo spegnimento per FAULT: GP_FAULT1`. Kernel #14 = usbphy + 0106 (`AP_A17_boot_pon.tar`);
   - logcat persistente attivato sul tablet: `persist.logd.logpersistd=logcatd`, dimensione 64, tutti i buffer, in /data/misc/logd. Per spegnerlo: `setprop persist.logd.logpersistd ""`.
+
+- Revisione generale del kernel (11/12/2026): rapporto completo con priorità in `docs/a17-kernel-review.md` (conclusione in fondo). Urgenti: carica a 4,35 V invece di 4,22 V, nessuna sospensione a cavo staccato, nessuna protezione termica in carica.
