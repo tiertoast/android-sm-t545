@@ -204,11 +204,54 @@ Il punto 2 si riduce quindi a BATREG, più topoff e IQ3 per allinearsi allo stoc
 - **KASLR disattivato** ("lack of seed"): il bootloader non passa il seed. Solo sicurezza, nessun effetto pratico.
 - **Errori all'avvio innocui:** `DSI PLL lock failed` una volta a 0,9 s durante il passaggio dallo splash, e firmware GPU e ADSP caricati al secondo tentativo.
 
+## Quarto giro: prestazioni, consumi, memoria e driver minori (11/12/2026, sul tablet)
+
+### 23. I thread in tempo reale spingono la CPU al massimo [V]
+
+- `/proc/sys/kernel/sched_util_clamp_min_rt_default` vale 1024, il default Linux. Ogni thread RT (audio, parti di SurfaceFlinger) chiede quindi la frequenza massima ogni volta che gira.
+- I Pixel lo azzerano nel loro init.
+
+**Correzione (ROM, init rc):** `write /proc/sys/kernel/sched_util_clamp_min_rt_default 0`. Effetto atteso: meno consumo con audio e animazioni. Nessun rischio noto.
+
+### 24. `/data` con `fsync_mode=nobarrier` [V]
+
+- In `fstab.qcom` (ROM), `fsync` non forza lo svuotamento della cache dell'eMMC.
+- Anche Samsung stock lo usa [D: fstab Samsung tipici], quindi non è un errore di porting.
+- Però abbiamo già avuto uno spegnimento improvviso per fault del PMIC. Con `nobarrier` un'interruzione di corrente può perdere dati appena "salvati" dalle app.
+
+**Proposta:** togliere `fsync_mode=nobarrier`. Il costo è un po' di velocità nelle scritture con fsync. Non richiede wipe.
+
+### 25. `/metadata` è un tmpfs [V]
+
+Non c'è una partizione metadata, quindi niente cifratura dei metadati né checkpoint di f2fs (rollback degli aggiornamenti). Va deciso insieme alla build "finale" con wipe e chiavi nostre, come i punti 13 e 14.
+
+### 26. Controllati e a posto [V]
+
+- **Frequenze CPU:** il cluster piccolo non scende sotto 748,8 MHz e quello grande sotto 825,6 MHz. Il motivo è che l'Energy Model segna 300/576 e 300/652,8 MHz come "inefficienti": stessa tensione, quindi conviene finire prima e dormire. È il comportamento voluto dal mainline, non un errore.
+- **GPU:** 180–430 MHz con `simple_ondemand`, a riposo a 180 MHz.
+- **Interrupt a schermo spento:** circa 110 al secondo in tutto, nessuna tempesta.
+- **Stati di riposo:** il cluster CPU è spento l'82 % del tempo (`power-domain-cluster` S0). Nessun dispositivo in attesa (`devices_deferred` vuoto).
+- **Wi-Fi:** risparmio energetico attivo, `qpower` al default del firmware.
+- **RAM e memoria:** zram lz4 da 1,8 GB (rapporto circa 3:1), MGLRU attivo, swappiness 100 (Android), pressione su memoria e I/O a zero, eMMC con `mq-deadline`.
+- **Sensori:** accelerometro, giroscopio, magnetometro, luce/prossimità e pressione funzionano tramite l'ADSP.
+- **Ingressi:** touch, penna, tasti e jack cuffie sono registrati.
+
+### 27. Minori [V]
+
+- **Sensori SAR (SX9360, bus `i2c-gpio-sar0/1`) senza driver.** Servono a ridurre la potenza radio quando il corpo è vicino. Oggi non c'è SIM né RIL, quindi non contano. Diventano obbligatori se si attiva l'LTE.
+- **`sram@c3f0000` (rpmh-stats) senza driver:** è lo stesso problema del punto 22.
+
+### Non coperto
+
+Touch e display funzionano, ma non ho confrontato le loro sequenze di accensione con lo stock riga per riga. È a bassa priorità finché non danno problemi.
+
 ## Proposta per la prossima build
 
 **Nella prossima build** (solo codice e init, nessun DTB), aggiornata dopo il terzo giro:
 - **punto 18: BATREG a 4,22 V (il più urgente);**
 - **punto 20: rilascio del wakeup USB al distacco;**
+- punto 23: `sched_util_clamp_min_rt_default 0` (init rc);
+- punto 24: togliere `fsync_mode=nobarrier` (fstab);
 - punti 1 e 2: patch al driver del caricatore;
 - punto 5: init rc;
 - punti 7 e 8: config;
