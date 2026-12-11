@@ -1,0 +1,20 @@
+diff --git a/drivers/usb/dwc3/drd.c b/drivers/usb/dwc3/drd.c
+--- a/drivers/usb/dwc3/drd.c
++++ b/drivers/usb/dwc3/drd.c
+@@ -463,6 +463,16 @@
+ 			mode = DWC3_GCTL_PRTCAP_DEVICE;
+ 		break;
+ 	}
++
++	/*
++	 * SM-T545: on detach (role none) the default role is peripheral again, which the controller already is, so nothing
++	 * tells the gadget that VBUS went away: it stayed CONFIGURED and the "usb_gadget_configured" wakeup source held the
++	 * system awake on battery all night. Report VBUS to the UDC core like a VBUS-sensing glue would: none = off (soft
++	 * disconnect, NOTATTACHED), device = on. Only while the gadget side is up, so never across a host <-> device switch.
++	 */
++	if (of_machine_is_compatible("samsung,gtactivexl") && mode == DWC3_GCTL_PRTCAP_DEVICE &&
++	    dwc->current_dr_role == DWC3_GCTL_PRTCAP_DEVICE && dwc->gadget)
++		usb_udc_vbus_handler(dwc->gadget, role == USB_ROLE_DEVICE);
+ 
+ 	dwc3_pre_set_role(dwc, role);
+ 	dwc3_set_mode(dwc, mode);

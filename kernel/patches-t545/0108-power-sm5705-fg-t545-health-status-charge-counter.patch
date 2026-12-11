@@ -1,0 +1,128 @@
+diff --git a/drivers/power/supply/sm5705-fg-t545.c b/drivers/power/supply/sm5705-fg-t545.c
+--- a/drivers/power/supply/sm5705-fg-t545.c
++++ b/drivers/power/supply/sm5705-fg-t545.c
+@@ -3,9 +3,15 @@
+  * Silicon Mitus SM5705 fuel gauge of the Samsung Galaxy Tab Active Pro (SM-T545), read-only power_supply "battery".
+  * Register formats are the ones of Samsung's sm5705_fuelgauge driver (16 bit little-endian SMBus words); the gauge keeps
+  * its own calibration/learning data, nothing is written to it here.
++ *
++ * SM-T545 (nostra): health from the battery temperature with the stock thresholds (battery-common.dtsi:167-176: overheat
++ * >= 50.0 C until <= 45.0 C, cold <= 0.0 C until >= 5.0 C), status from the online sm5705-chg-t545 supply (full at the
++ * chip's top-off, not charging while the temperature keeps charging off) and CHARGE_COUNTER (SOC x CHARGE_FULL) for
++ * Android's BatteryStats.
+  */
+ 
+ #include <linux/i2c.h>
++#include <linux/math64.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/power_supply.h>
+@@ -23,8 +29,11 @@
+ struct sm5705_fg {
+ 	struct i2c_client *client;
+ 	struct power_supply *psy;
++	int health;
+ };
+ 
++static const char * const fg_chargers[] = { "sm5705-ac", "sm5705-usb" };
++
+ static int fg_word(struct sm5705_fg *fg, u8 reg)
+ {
+ 	return i2c_smbus_read_word_data(fg->client, reg);
+@@ -70,6 +79,41 @@
+ 	return (w & 0x8000) ? -t : t;
+ }
+ 
++static int fg_health(struct sm5705_fg *fg)
++{
++	int t = fg_temp_decic(fg), h = fg->health;
++
++	if (t < -2000)
++		return h;
++	if (t >= 500 || (h == POWER_SUPPLY_HEALTH_OVERHEAT && t > 450))
++		h = POWER_SUPPLY_HEALTH_OVERHEAT;
++	else if (t <= 0 || (h == POWER_SUPPLY_HEALTH_COLD && t < 50))
++		h = POWER_SUPPLY_HEALTH_COLD;
++	else
++		h = POWER_SUPPLY_HEALTH_GOOD;
++	fg->health = h;
++	return h;
++}
++
++/* status of the online charger supply, -ENODEV when none is online */
++static int fg_charger_status(void)
++{
++	union power_supply_propval v;
++	struct power_supply *c;
++	int i, ret = -ENODEV;
++
++	for (i = 0; i < ARRAY_SIZE(fg_chargers) && ret == -ENODEV; i++) {
++		c = power_supply_get_by_name(fg_chargers[i]);
++		if (!c)
++			continue;
++		if (!power_supply_get_property(c, POWER_SUPPLY_PROP_ONLINE, &v) && v.intval &&
++		    !power_supply_get_property(c, POWER_SUPPLY_PROP_STATUS, &v))
++			ret = v.intval;
++		power_supply_put(c);
++	}
++	return ret;
++}
++
+ static int fg_get_property(struct power_supply *psy, enum power_supply_property psp,
+ 			   union power_supply_propval *val)
+ {
+@@ -84,8 +128,14 @@
+ 		val->intval = POWER_SUPPLY_TECHNOLOGY_LION;
+ 		return 0;
+ 	case POWER_SUPPLY_PROP_HEALTH:
+-		val->intval = POWER_SUPPLY_HEALTH_GOOD;
++		val->intval = fg_health(fg);
+ 		return 0;
++	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
++		soc = fg_soc_permille(fg);
++		if (soc < 0)
++			return soc;
++		val->intval = (int)div_u64((u64)SM5705_DESIGN_CAPACITY_UAH * clamp(soc, 0, 1000), 1000);
++		return 0;
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL:
+ 		val->intval = SM5705_DESIGN_CAPACITY_UAH;
+@@ -127,12 +177,17 @@
+ 		soc = fg_soc_permille(fg);
+ 		/* plugged in = one of the sm5705-chg-t545 supplies is online; the charger runs then, even if a weak PC port leaves the net
+ 		 * current near zero (what the stock firmware reports as well) */
+-		if (power_supply_am_i_supplied(psy) <= 0)
++		if (power_supply_am_i_supplied(psy) <= 0) {
+ 			val->intval = ma > 30 ? POWER_SUPPLY_STATUS_CHARGING : POWER_SUPPLY_STATUS_DISCHARGING;
+-		else if (soc >= 990)
+-			val->intval = POWER_SUPPLY_STATUS_FULL;
+-		else
+-			val->intval = POWER_SUPPLY_STATUS_CHARGING;
++		} else {
++			ret = fg_charger_status();
++			if (ret == POWER_SUPPLY_STATUS_NOT_CHARGING || ret == POWER_SUPPLY_STATUS_FULL)
++				val->intval = ret;
++			else if (soc >= 990)
++				val->intval = POWER_SUPPLY_STATUS_FULL;
++			else
++				val->intval = POWER_SUPPLY_STATUS_CHARGING;
++		}
+ 		return 0;
+ 	default:
+ 		return -EINVAL;
+@@ -147,6 +202,7 @@
+ 	POWER_SUPPLY_PROP_CAPACITY,
+ 	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
+ 	POWER_SUPPLY_PROP_CHARGE_FULL,
++	POWER_SUPPLY_PROP_CHARGE_COUNTER,
+ 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+ 	POWER_SUPPLY_PROP_VOLTAGE_OCV,
+ 	POWER_SUPPLY_PROP_CURRENT_NOW,
+@@ -171,6 +227,7 @@
+ 	if (!fg)
+ 		return -ENOMEM;
+ 	fg->client = client;
++	fg->health = POWER_SUPPLY_HEALTH_GOOD;
+ 	cfg.drv_data = fg;
+ 	cfg.fwnode = dev_fwnode(&client->dev);
+ 

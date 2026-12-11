@@ -1,0 +1,334 @@
+diff --git a/drivers/power/supply/sm5705-chg-t545.c b/drivers/power/supply/sm5705-chg-t545.c
+--- a/drivers/power/supply/sm5705-chg-t545.c
++++ b/drivers/power/supply/sm5705-chg-t545.c
+@@ -19,11 +19,18 @@
+  * S2MM005 connector). Stock path: usb_notifier_qcom.c otg_accessory_power -> psy "otg" -> sm5705_charger_oper.c table; the
+  * PM660 "smb2-vbus" of the stock DT is unused there (CONFIG_QPNP_SMB2 is not set). Enable = MUIC by hand to the AP USB path,
+  * 5.1 V boost, 1.5 A limit, USB_OTG mode; refused while an external VBUS is present.
++ *
++ * SM-T545 (nostra): stock init at probe (sm5705_charger_initialize, sm5705_charger.c:1782-1800): float 4.22 V (the bootloader
++ * leaves 4.35 V), top-off 300 mA with the 45 min timer and auto-stop, AICL at 4.5 V, boost IQ3 limit 3.5 A, OVPSEL. Battery
++ * temperature policy of the stock DT (battery-common.dtsi:165-233) while VBUS is present: charging off (nCHGEN, gpio134, high)
++ * at >= 50.0 C until <= 45.0 C and at <= 0.0 C until >= 5.0 C; swelling at >= 41.0 C (until <= 39.0 C) and < 15.0 C (until
++ * >= 20.0 C): float 4.05 V, charge current at most 1575 mA (hot) / 1050 mA (cold).
+  */
+ #include <linux/bitfield.h>
+ #include <linux/delay.h>
+ #include <linux/devm-helpers.h>
+ #include <linux/gpio/consumer.h>
++#include <linux/gpio/machine.h>
+ #include <linux/i2c.h>
+ #include <linux/leds.h>
+ #include <linux/module.h>
+@@ -40,10 +47,24 @@
+ #define REG_CNTL		0x0c	/* [2:0] operation mode */
+ #define REG_VBUSCNTL		0x0d	/* VBUS input limit = (mA - 100) / 25 */
+ #define REG_CHGCNTL2		0x10	/* fast charge current from VBUS = (mA - 100) / 50 */
++#define REG_CHGCNTL4		0x12	/* [5:0] BATREG, bit 6 AUTOSTOP (sm5705_charger.c:76-128) */
++#define REG_CHGCNTL5		0x13	/* [3:0] TOPOFF = (mA - 100) / 25 (sm5705_charger.c:147-170) */
++#define REG_CHGCNTL8		0x16	/* [4:3] TOPOFF timer, 3 = 45 min (sm5705_charger.c:66-73) */
++#define CHGCNTL4_BATREG		0x3f
++#define CHGCNTL4_AUTOSTOP	BIT(6)
++#define CHGCNTL5_TOPOFF		0x0f
++#define CHGCNTL6_IQ3		0x03	/* boost input current limit, 2 = 3.5 A (sm5705.h:151-156, sm5705_charger.c:247-258) */
++#define IQ3_3500MA		0x02
++#define CHGCNTL7_AICLTH		0xc0	/* 0 = 4.5 V (sm5705_charger.c:187-212) */
++#define CHGCNTL7_AICLEN		BIT(5)
++#define CHGCNTL8_TOPOFF_TMR	0x18
++#define TOPOFF_TMR_45MIN	(3 << 3)
+ #define REG_CHGCNTL6		0x14	/* [3:2] OTG current limit (sm5705_charger_oper.c:33-38, :103-106) */
+ #define REG_CHGCNTL7		0x15	/* bit 2 OVPSEL: stock sets it at init (sm5705_charger.c:215-227, :1796) */
+ #define STATUS1_VBUSPOK		BIT(0)
+ #define STATUS1_VBUSOVP		BIT(2)
++#define STATUS2_TOPOFF		BIT(5)
++#define STATUS2_DONE		BIT(6)
+ #define STATUS3_OTGFAIL		BIT(2)
+ #define CHGCNTL6_OTG_MASK	0x0c
+ #define OTG_500MA		(0 << 2)
+@@ -124,6 +145,10 @@
+ #define PD_MAX_INPUT_MA		3000	/* max_input_current :416 */
+ #define MAX_CHARGE_MA		2900	/* max_charging_current :417 */
+ #define FLOAT_MV		4220	/* chg_float_voltage :215 */
++#define SWELL_FLOAT_MV		4050	/* swelling_drop_float_voltage :231 */
++#define SWELL_HOT_MA		1575	/* swelling_high_temp_current :229 */
++#define SWELL_COLD_MA		1050	/* swelling_low_temp_current :227 */
++#define TOPOFF_MA		300	/* sm5705_charger.c:1788 */
+ #define HV_TRIES		3
+ 
+ #define POLL_MS			2000
+@@ -139,7 +164,17 @@
+ 
+ enum { SRC_NONE, SRC_SDP, SRC_CDP, SRC_DCP };
+ enum { HV_OFF, HV_AFC_DETECT, HV_PD_WAIT, HV_AFC, HV_PD };
++enum { T_NORMAL, T_SWELL_COLD, T_SWELL_HOT, T_COLD, T_HOT };
++static const char * const temp_names[] = { "normal", "swelling (cold)", "swelling (hot)", "too cold", "too hot" };
+ 
++/* nCHGEN of the stock DT ("battery,chg_gpio_en" = tlmm 134); the release DTB of this port does not describe it */
++static struct gpiod_lookup_table nchgen_lookup = {
++	.table = {
++		GPIO_LOOKUP("3400000.pinctrl", 134, "nchgen", GPIO_ACTIVE_HIGH),
++		{ }
++	},
++};
++
+ /* stock current groups: TA 1800/2100 mA, CDP 1000/1000 mA, USB 500/500 mA */
+ static const struct { int input_ma, charge_ma; } src_ma[] = {
+ 	[SRC_NONE] = { 500, 500 },
+@@ -169,6 +204,9 @@
+ 	bool otg_on;
+ 	bool otg_holdoff;		/* skip one poll after the boost stops: our own VBUS is still decaying */
+ 	int muic_ctrl;			/* MUIC CTRL before OTG took the switch over */
++	struct gpio_desc *nchgen;	/* high = charging off, buck still on; NULL: SUSPEND mode instead */
++	int tstate;			/* T_* */
++	bool full;			/* top-off reached (STATUS2 TOPOFF or DONE) on this plug */
+ };
+ 
+ struct pd_state {
+@@ -201,7 +239,12 @@
+ {
+ 	if (chg->otg_on)
+ 		return chg_set_mode(chg, CNTL_MODE_USB_OTG);
+-	return chg_set_mode(chg, chg->torch_on && !vbus ? CNTL_MODE_FLASH_BOOST : CNTL_MODE_CHG_ON);
++	if (chg->torch_on && !vbus)
++		return chg_set_mode(chg, CNTL_MODE_FLASH_BOOST);
++	/* without nCHGEN the only way to stop charging is the buck itself (stock SEC_BAT_CHG_MODE_BUCK_OFF) */
++	if (vbus && !chg->nchgen && (chg->tstate == T_HOT || chg->tstate == T_COLD))
++		return chg_set_mode(chg, CNTL_MODE_SUSPEND);
++	return chg_set_mode(chg, CNTL_MODE_CHG_ON);
+ }
+ 
+ static int chg_set(struct sm5705_chg *chg, int input_ma, int charge_ma, int mv)
+@@ -210,6 +253,11 @@
+ 	int charge = clamp(charge_ma, 200, 3250);
+ 	int ret;
+ 
++	if (chg->tstate == T_SWELL_HOT)
++		charge = min(charge, SWELL_HOT_MA);
++	else if (chg->tstate == T_SWELL_COLD)
++		charge = min(charge, SWELL_COLD_MA);
++
+ 	ret = i2c_smbus_write_byte_data(chg->client, REG_VBUSCNTL, (input - 100) / 25);
+ 	if (!ret)
+ 		ret = i2c_smbus_write_byte_data(chg->client, REG_CHGCNTL2, (charge - 100) / 50);
+@@ -233,7 +281,7 @@
+ }
+ 
+ /* stock swelling window (battery dtsi :221-224): leave HV at >= 41.0 or < 15.0 C, enter only within 20.0..39.0 C */
+-static bool hv_temp_ok(struct sm5705_chg *chg)
++static int bat_temp(int *decic)
+ {
+ 	struct power_supply *bat = power_supply_get_by_name("battery");
+ 	union power_supply_propval t;
+@@ -243,13 +291,99 @@
+ 		ret = power_supply_get_property(bat, POWER_SUPPLY_PROP_TEMP, &t);
+ 		power_supply_put(bat);
+ 	}
+-	if (ret)
++	if (!ret)
++		*decic = t.intval;
++	return ret;
++}
++
++static bool hv_temp_ok(struct sm5705_chg *chg)
++{
++	int t;
++
++	if (bat_temp(&t))
+ 		return false;
+ 	if (chg->hv != HV_OFF)
+-		return t.intval >= 150 && t.intval < 410;
+-	return t.intval >= 200 && t.intval <= 390;
++		return t >= 150 && t < 410;
++	return t >= 200 && t <= 390;
++}
++
++/* stock thresholds with their recovery points (battery-common.dtsi:167-176, :221-226) */
++static int temp_state(int old, int t)
++{
++	if (t >= 500 || (old == T_HOT && t > 450))
++		return T_HOT;
++	if (t <= 0 || (old == T_COLD && t < 50))
++		return T_COLD;
++	if (t >= 410 || (old == T_SWELL_HOT && t > 390))
++		return T_SWELL_HOT;
++	if (t < 150 || (old == T_SWELL_COLD && t < 200))
++		return T_SWELL_COLD;
++	return T_NORMAL;
++}
++
++static int batreg_offset(int mv)
++{
++	return (mv - 4010) / 10 + 2;	/* _calc_BATREG_offset_to_float_mV, 4.01..4.62 V (sm5705_charger.c:87-104) */
++}
++
++/* float voltage, charging on/off and the current cap (chg_set) for chg->tstate */
++static void temp_apply(struct sm5705_chg *chg)
++{
++	bool off = chg->tstate == T_HOT || chg->tstate == T_COLD;
++	bool swell = chg->tstate == T_SWELL_HOT || chg->tstate == T_SWELL_COLD;
++
++	reg_update(chg->client, REG_CHGCNTL4, CHGCNTL4_BATREG, batreg_offset(swell ? SWELL_FLOAT_MV : FLOAT_MV));
++	if (chg->nchgen)
++		gpiod_set_value_cansleep(chg->nchgen, off);
++	if (chg->input_ma)
++		chg_set(chg, chg->input_ma, chg->charge_ma, chg->mv);
++	else
++		chg_apply_mode(chg, chg->src != SRC_NONE);
+ }
+ 
++/* end of charge by the chip (top-off current, then the 45 min timer and auto-stop); logs the gauge's raw SOC for its calibration */
++static bool full_poll(struct sm5705_chg *chg, bool vbus)
++{
++	struct power_supply *bat;
++	union power_supply_propval soc = { -1 }, uv = { 0 };
++	int st2 = vbus ? i2c_smbus_read_byte_data(chg->client, REG_STATUS2) : 0;
++	bool full = st2 > 0 && (st2 & (STATUS2_TOPOFF | STATUS2_DONE));
++
++	if (st2 < 0 || full == chg->full)
++		return false;
++	chg->full = full;
++	if (full) {
++		bat = power_supply_get_by_name("battery");
++		if (bat) {
++			power_supply_get_property(bat, POWER_SUPPLY_PROP_CAPACITY, &soc);
++			power_supply_get_property(bat, POWER_SUPPLY_PROP_VOLTAGE_NOW, &uv);
++			power_supply_put(bat);
++		}
++		dev_info(&chg->client->dev, "top-off reached (STATUS2 %02x): gauge SOC %d%%, %d mV\n", st2, soc.intval, uv.intval / 1000);
++	}
++	return true;
++}
++
++/* with VBUS: follow the battery temperature; without: back to normal (charging enabled for the next plug and the bootloader) */
++static bool temp_poll(struct sm5705_chg *chg, bool vbus)
++{
++	int t = 0, st = T_NORMAL;
++
++	if (vbus) {
++		if (bat_temp(&t))
++			return false;
++		st = temp_state(chg->tstate, t);
++	}
++	if (st == chg->tstate)
++		return false;
++	if (vbus)
++		dev_info(&chg->client->dev, "battery %d.%d C: charging %s -> %s\n", t / 10, abs(t % 10),
++			 temp_names[chg->tstate], temp_names[st]);
++	chg->tstate = st;
++	temp_apply(chg);
++	return true;
++}
++
+ /* VBUS in V from the MUIC ADC (muic_regmap_sm5705.c:728-800), -errno if it does not answer */
+ static int vbus_volts(struct sm5705_chg *chg)
+ {
+@@ -621,7 +755,7 @@
+ {
+ 	struct sm5705_chg *chg = container_of(work, struct sm5705_chg, work.work);
+ 	int st, src, old_src, hv, input_ma, mv;
+-	bool otg_failed = false, awake;
++	bool otg_failed = false, awake, tchanged;
+ 
+ 	mutex_lock(&chg->lock);
+ 	/* while the boost drives VBUS, VBUSPOK and the MUIC see our own 5 V: no source detection, no charging */
+@@ -658,6 +792,8 @@
+ 		else if (type > 0 || ++chg->bc12_polls >= BC12_POLLS)
+ 			src = SRC_SDP;
+ 	}
++	tchanged = temp_poll(chg, src != SRC_NONE);
++	tchanged |= full_poll(chg, src != SRC_NONE);
+ 	if (src != chg->src) {
+ 		chg->src = src;
+ 		if (chg_set(chg, src_ma[src].input_ma, src_ma[src].charge_ma, 5000))
+@@ -675,7 +811,7 @@
+ 		else
+ 			pm_relax(&chg->client->dev);
+ 	}
+-	if (old_src != chg->src || hv != chg->hv || input_ma != chg->input_ma || mv != chg->mv) {
++	if (old_src != chg->src || hv != chg->hv || input_ma != chg->input_ma || mv != chg->mv || tchanged) {
+ 		power_supply_changed(chg->usb);
+ 		power_supply_changed(chg->ac);
+ 	}
+@@ -779,6 +915,16 @@
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+ 		val->intval = online ? chg->charge_ma * 1000 : 0;
+ 		return 0;
++	case POWER_SUPPLY_PROP_STATUS:	/* read by sm5705-fg-t545 for the battery status */
++		val->intval = !online ? POWER_SUPPLY_STATUS_DISCHARGING :
++			      chg->tstate == T_HOT || chg->tstate == T_COLD ? POWER_SUPPLY_STATUS_NOT_CHARGING :
++			      chg->full ? POWER_SUPPLY_STATUS_FULL : POWER_SUPPLY_STATUS_CHARGING;
++		return 0;
++	case POWER_SUPPLY_PROP_CHARGE_TYPE:	/* "N/A" while the temperature keeps charging off */
++		val->intval = !online ? POWER_SUPPLY_CHARGE_TYPE_NONE :
++			      chg->tstate == T_HOT || chg->tstate == T_COLD ? POWER_SUPPLY_CHARGE_TYPE_NONE :
++			      POWER_SUPPLY_CHARGE_TYPE_STANDARD;
++		return 0;
+ 	default:
+ 		return -EINVAL;
+ 	}
+@@ -790,6 +936,8 @@
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
+ 	POWER_SUPPLY_PROP_CURRENT_MAX,
+ 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
++	POWER_SUPPLY_PROP_CHARGE_TYPE,
++	POWER_SUPPLY_PROP_STATUS,
+ };
+ 
+ static char *chg_supplied_to[] = { "battery" };
+@@ -813,6 +961,22 @@
+ static void chg_put_pd(void *pd)
+ {
+ 	put_device(&((struct i2c_client *)pd)->dev);
++}
++
++/* sm5705_charger_initialize (sm5705_charger.c:1782-1800); the bootloader leaves BATREG at 4.35 V and top-off at 350 mA */
++static void chg_init_hw(struct sm5705_chg *chg)
++{
++	struct i2c_client *c = chg->client;
++
++	reg_update(c, REG_CHGCNTL5, CHGCNTL5_TOPOFF, (TOPOFF_MA - 100) / 25);
++	reg_update(c, REG_CHGCNTL8, CHGCNTL8_TOPOFF_TMR, TOPOFF_TMR_45MIN);
++	reg_update(c, REG_CHGCNTL4, CHGCNTL4_AUTOSTOP | CHGCNTL4_BATREG, CHGCNTL4_AUTOSTOP | batreg_offset(FLOAT_MV));
++	reg_update(c, REG_CHGCNTL7, CHGCNTL7_AICLTH | CHGCNTL7_AICLEN | CHGCNTL7_OVPSEL, CHGCNTL7_AICLEN | CHGCNTL7_OVPSEL);
++	reg_update(c, REG_CHGCNTL6, CHGCNTL6_IQ3, IQ3_3500MA);
++	dev_info(&c->dev, "init: CHGCNTL4 %02x CHGCNTL5 %02x CHGCNTL6 %02x CHGCNTL7 %02x CHGCNTL8 %02x (float %d mV), nCHGEN %s\n",
++		 i2c_smbus_read_byte_data(c, REG_CHGCNTL4), i2c_smbus_read_byte_data(c, REG_CHGCNTL5),
++		 i2c_smbus_read_byte_data(c, REG_CHGCNTL6), i2c_smbus_read_byte_data(c, REG_CHGCNTL7),
++		 i2c_smbus_read_byte_data(c, REG_CHGCNTL8), FLOAT_MV, chg->nchgen ? "gpio134" : "missing, SUSPEND mode instead");
+ }
+ 
+ static int chg_probe(struct i2c_client *client)
+@@ -841,6 +1005,21 @@
+ 	if (IS_ERR(chg->muic))
+ 		return PTR_ERR(chg->muic);
+ 
++	if (of_machine_is_compatible("samsung,gtactivexl")) {
++		nchgen_lookup.dev_id = dev_name(&client->dev);
++		gpiod_add_lookup_table(&nchgen_lookup);
++		/* low = charging enabled, the level the bootloader leaves */
++		chg->nchgen = devm_gpiod_get_optional(&client->dev, "nchgen", GPIOD_OUT_LOW);
++		gpiod_remove_lookup_table(&nchgen_lookup);
++		if (IS_ERR(chg->nchgen)) {
++			if (PTR_ERR(chg->nchgen) == -EPROBE_DEFER)
++				return -EPROBE_DEFER;
++			dev_warn(&client->dev, "nCHGEN (gpio134): %pe\n", chg->nchgen);
++			chg->nchgen = NULL;
++		}
++	}
++	chg_init_hw(chg);
++
+ 	np = of_parse_phandle(client->dev.of_node, "samsung,pdic", 0);
+ 	if (np) {
+ 		chg->pd = of_find_i2c_device_by_node(np);
+@@ -907,6 +1086,11 @@
+ 		otg_stop(chg);
+ 	if (chg->hv != HV_OFF)
+ 		hv_fallback(chg, "shutdown");
++	/* the bootloader and the off-mode charger expect charging enabled */
++	if (chg->tstate != T_NORMAL) {
++		chg->tstate = T_NORMAL;
++		temp_apply(chg);
++	}
+ }
+ 
+ static const struct of_device_id chg_of_match[] = {
