@@ -444,6 +444,12 @@ azzerato. Caricatore all'init: `CHGCNTL4 57` (4,22 V, auto-stop), `CHGCNTL5 08` 
 `top-off reached`, luminosità. Le modifiche della ROM (RT 1024, noise gate 0) arrivano con la prossima build.
 Causa del mancato avvio del #15 non isolata [I]: `HARDENED_USERCOPY`, `INIT_ON_ALLOC_DEFAULT_ON` o `image_size` al limite.
 
+**Punto 20 risolto [V] (11/12/2026, #15b):** cavo staccato a 206 s (`device -> none`), prima `PM: suspend entry (s2idle)`
+44 s dopo; in ~22 min di uptime solo ~270 s da sveglio, 28 sospensioni riuscite e 0 fallite. `usb_gadget_configured`
+non tiene più il sistema sveglio dopo il distacco. Ultimo risveglio: IRQ 170 = s2mm005 (GPIO 38) al ricollegamento.
+Minore: al risveglio `s2mm005-t545: interrupt clear failed` due volte, l'attach funziona lo stesso [I: I2C non ancora
+pronto subito dopo il resume].
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
