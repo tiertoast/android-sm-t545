@@ -296,6 +296,51 @@ Il blocco che ha dato `GP_FAULT1` non è identificabile. I regolatori di PM660L 
 
 FTS1BA90 è a posto. Rail avdd 3,0–3,3 V e dvdd 1,8 V come lo stock, segue il pannello. Non ho trovato tarature del controller nel DT stock: le tiene il firmware del touch.
 
+## Sesto giro: fuel gauge, codice dei driver t545, periferiche (11/12/2026)
+
+### 33. Percentuale batteria: SOC grezzo del fuel gauge [V codice]
+
+- **Noi:** `sm5705-fg-t545` riporta `SOC/10` così com'è. `CHARGE_FULL` è fisso a 7600 mAh e non c'è `CHARGE_COUNTER` (Android mostra "Charge counter: 0").
+- **Samsung:** riscala il SOC (`capacity_max` 1000 con margine 70, `capacity_calculation_type` 0x1F). Usa 7040 mAh come capacità piena, che è circa il 93 % della nominale, coerente con il limite a 4,22 V.
+- **Effetti:**
+  - con la carica a 4,35 V (punto 18) il "100 %" arriva tardi;
+  - senza contatore di carica le stime di autonomia di Android sono meno precise.
+
+**Correzione, dopo il punto 18:**
+- esporre `CHARGE_COUNTER` (SOC × capacità);
+- valutare la riscalatura Samsung, da verificare con una carica completa a 4,22 V.
+
+### 34. Codice dei driver t545
+
+Ho riletto per intero `sm5705-chg-t545`, `sm5705-fg-t545`, `s2mm005-t545`, `t545-vibrator` e `t545-dltimer`.
+
+**Nessun errore di programmazione trovato** (blocchi, sequenze di uscita, errori I2C) [V]:
+- **Caricatore:** il lavoro periodico è sotto mutex, l'OTG si spegne correttamente e allo spegnimento torna a 5 V.
+- **PD e AFC:** seguono passo passo lo stock, con i riferimenti alle righe.
+- **S2MM005:** l'interrupt è sorgente di risveglio (`power/wakeup` = enabled, GPIO 38). Se si collega il cavo durante la sospensione il tablet si sveglia e il caricatore aggiorna le correnti.
+- **Vibrazione:** stesso regolatore dello stock (L8 di PM660L).
+
+**Limiti di progetto, non errori:**
+- Il caricatore legge lo stato ogni 2 s invece di usare il suo interrupt.
+- Mancano le protezioni dei punti 1 e 18.
+
+### 35. Cover a libro: il sensore di Hall non è gestito [V]
+
+- **Stock:** il nodo `hall` usa TLMM 124, codice 21 (SW_LID), per accendere e spegnere lo schermo chiudendo la cover. C'è anche un `certify_hall`.
+- **Il nostro DT non ha nessuno dei due.** Con una cover a libro lo schermo non reagisce.
+
+**Correzione:** è una modifica del DT (`gpio-keys` con `EV_SW`/`SW_LID`), da fare insieme al punto 4.
+
+### 36. Amplificatori: noise gate spento [V]
+
+- **Stock:** noise gate hardware attivo (`hw-noise-gate-select 0x3F`, delay 2, soglia 6), più quello del DSP.
+- **Noi:** `SpkL/SpkR HW Noise Gate Enable` = 0.
+- **Effetto:** possibile fruscio a riposo e un po' di consumo. Si attiva dall'HAL audio (mixer_paths) senza toccare il kernel.
+
+### 37. Periferiche controllate e funzionanti [V]
+
+Bluetooth acceso, NFC `mState=on`, impronta (HAL senza crash), due fotocamere (anteriore e posteriore), GPS (`vendor.gnss-t545`, provider gps attivo), scheda audio e mixer degli amplificatori.
+
 ## Proposta per la prossima build
 
 **Nella prossima build** (solo codice e init, nessun DTB), aggiornata dopo il terzo giro:
@@ -303,6 +348,8 @@ FTS1BA90 è a posto. Rail avdd 3,0–3,3 V e dvdd 1,8 V come lo stock, segue il 
 - **punto 20: rilascio del wakeup USB al distacco;**
 - punto 23: `sched_util_clamp_min_rt_default 0` (init rc);
 - punto 28: luminosità massima come Samsung (tabella PWM);
+- punto 33: `CHARGE_COUNTER` nel fuel gauge;
+- punto 36: noise gate degli amplificatori (mixer_paths);
 - punto 24: togliere `fsync_mode=nobarrier` (fstab);
 - punti 1 e 2: patch al driver del caricatore;
 - punto 5: init rc;
@@ -317,6 +364,6 @@ FTS1BA90 è a posto. Rail avdd 3,0–3,3 V e dvdd 1,8 V come lo stock, segue il 
 - registri del boost CS35L41 (punto 15).
 
 **Lavori separati:**
-- punto 4: DTB con ADC e allarme termico, più rigenerazione dello stub;
+- punto 4: DTB con ADC e allarme termico, più rigenerazione dello stub; nello stesso giro il sensore di Hall della cover (punto 35);
 - punti 13 e 14: CQE e cifratura hardware, nella build finale con wipe;
 - punto 15: protezione altoparlanti con il firmware DSP.
