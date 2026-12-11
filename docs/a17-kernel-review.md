@@ -432,6 +432,18 @@ secondo tentativo schermo nero. Ritorno al kernel #14 (`AP_A17_boot_pon.tar`). S
 uguale al limite della release). Kernel #15b = stesse patch 0107–0110 senza le due opzioni (ora solo con
 `T545_HARDENING=1`): `firmware/odin-flash7/AP_A17_boot_gruppoA_b.tar`, sha256 `d013b7f6…`, `image_size` 54 853 632.
 
+Lo schermo nero dopo il #15 era il Download mode del boot-loop guard di `t545-dltimer` (pstore: `boot #4 of the test
+image, going to Download mode`): nessun avvio del #15 è arrivato a `sys.boot_completed`, quindi il contatore dello stub
+non è stato azzerato [V].
+
+**Kernel #15b sul tablet (11/12/2026) [V]: avvia.** ADSP e modem running, 29 sensori, nessun crash, `t545_bootcount`
+azzerato. Caricatore all'init: `CHGCNTL4 57` (4,22 V, auto-stop), `CHGCNTL5 08` (300 mA), `CHGCNTL6 0a` (IQ3 3,5 A),
+`CHGCNTL7 2c`, `CHGCNTL8 18`, nCHGEN gpio134 preso (out low). Batteria: `health` Good, `charge_counter` 7 600 000
+(SOC 100 %, ancora tarato sulle cariche a 4,35 V), `status` Full per il SOC ≥ 99 % mentre il caricatore riporta Charging
+(TOPOFF non ancora raggiunto). Da verificare: sospensione a cavo staccato (punto 20), fine carica con il log
+`top-off reached`, luminosità. Le modifiche della ROM (RT 1024, noise gate 0) arrivano con la prossima build.
+Causa del mancato avvio del #15 non isolata [I]: `HARDENED_USERCOPY`, `INIT_ON_ALLOC_DEFAULT_ON` o `image_size` al limite.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
