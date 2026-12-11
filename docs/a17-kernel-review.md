@@ -88,20 +88,82 @@ Con `MMC_CRYPTO=n` la cifratura dei file la fa la CPU invece dell'hardware ICE. 
   - LMh spento nel DTB ma acceso dallo stub (gruppo `cpufreq`) [I: da confermare in `/proc/interrupts`].
 - **11. Governor all'avvio:** `cpufreq.default_governor=performance` fino a quando Android imposta schedutil, che è stato verificato. Nessuna azione.
 
-## Non coperto in questo giro
+## Secondo giro: tarature di scheda (11/12/2026)
 
-Le altre tarature di scheda come quella USB (Wi-Fi, audio CS35L41, eMMC, touch): le ho guardate solo in superficie. Vanno confrontate valore per valore con i dtsi Samsung come secondo passaggio.
+Confronto valore per valore tra i dtsi Samsung e il DTB in uso.
+
+### 12. eMMC: configurazione DDR diversa da Samsung [V valori, I effetto]
+
+- **Samsung:** `qcom,ddr-config = <0xC3040873>` (`sdm670.dtsi`, sdhc_1).
+- **Il nostro DTB** non ha la proprietà, quindi `sdhci-msm` usa il valore generico `0x80040873`.
+
+È lo stesso tipo di differenza dell'USB: un registro di taratura della scheda sostituito da un valore generico. Riguarda la temporizzazione HS400. Con il valore sbagliato potrebbero comparire errori CRC o nuove calibrazioni sotto carico.
+
+**Correzione senza DTB:** in `sdhci-msm.c`, per `samsung,gtactivexl`, impostare `ddr_config = 0xC3040873` (come la patch 0105 per l'USB).
+
+**Prima, sul tablet:** cercare in dmesg errori `mmc0` (CRC, timeout, retune).
+
+### 13. eMMC: coda comandi (CQE) spenta [V]
+
+- **Samsung:** usa la coda comandi hardware (`cmdq_mem`, latenze `pm-qos-cmdq`).
+- **Il nostro DTB:** ha il registro `cqhci`, ma non `supports-cqe`. Effetto: più lento in letture e scritture miste.
+
+**Correzione:** forzarla nel codice come al punto 12. È da provare con attenzione, perché CQE su alcune eMMC ha avuto problemi.
+
+### 14. eMMC: la cifratura hardware è descritta nel DTB [V]
+
+Il DTB contiene il registro e il clock `ice` di sdhc_1, e Samsung usa ICE (`sdhc-msm-crypto`). Basta quindi `CONFIG_MMC_CRYPTO=y` per passare la cifratura dalla CPU all'hardware: il punto 6 diventa concreto.
+
+Attenzione: cambia il modo in cui Android cifra i file nuovi. Va valutato insieme alla build "finale" con wipe, non a metà.
+
+### 15. Amplificatori altoparlanti CS35L41 [V valori, I effetto]
+
+- Stesso indirizzo, reset, interrupt e corrente di picco del boost (4100 mA) di Samsung.
+- **Induttanza e condensatore del boost diversi da Samsung:**
+  - noi impostiamo 1000 nH e 15 µF;
+  - Samsung non li scrive nel DT, e la taratura arriva dal firmware DSP Cirrus.
+
+  Con valori sbagliati il driver mainline sceglie coefficienti del boost non adatti.
+- **Protezione altoparlanti assente:** Samsung carica il firmware DSP con protezione (temperatura e escursione dell'altoparlante), noi no.
+- **Rischio:** con volume alto e a lungo, gli altoparlanti non sono protetti.
+
+**Da fare:** leggere i registri del boost dall'amplificatore. Ricavare induttanza e condensatore dal firmware Samsung (`/vendor/firmware`) o dallo schema, se lo troviamo.
+
+Ipotesi da tenere presente [I]: due amplificatori con picco di 4,1 A ciascuno tirano molta corrente dalla batteria. Un calo di tensione può far scattare un fault del PMIC, ma non ci sono prove che c'entri con lo spegnimento.
+
+### 16. Regolatori di tensione [V]
+
+- Tutte le tensioni coincidono con Samsung.
+- L4 di PM660L va a 2,944–2,96 V invece di 2,96 V fissi: irrilevante.
+- **Unica differenza:** Samsung tiene sempre acceso L1 di PM660 (1,2 V, `pm-common.dtsi`), noi no. Da noi lo usano solo display e fotocamera, quindi si spegne a schermo spento.
+  - Funziona da settimane, quindi probabilmente innocuo [I].
+  - Da tenere presente se compaiono problemi alla riaccensione dello schermo.
+
+### 17. Wi-Fi [V]
+
+Rail e tensioni coincidono con l'`icnss` Samsung. Nessuna differenza rilevante.
+
+### Non coperto
+
+- **Touch e display:** il pannello e il touch sono pilotati dai driver klarnet con sequenze copiate dallo stock. Non ho confrontato i tempi di accensione uno per uno.
+- **Durante questo giro** la VM di build ha smesso di rispondere, quindi alcuni controlli sul sorgente mainline (firmware DSP del CS35L41) restano da fare.
 
 ## Proposta per la prossima build
 
 **Nella prossima build** (solo codice e init, nessun DTB):
 - punti 1 e 2: patch al driver del caricatore;
 - punto 5: init rc;
-- punti 7 e 8: config.
+- punti 7 e 8: config;
+- punto 12: DDR eMMC, se dmesg mostra errori o comunque come taratura Samsung.
 
 **Prima**, con il tablet collegato e in sola lettura:
 - registri del caricatore (punto 2);
 - temperatura del fuel gauge (punto 3);
-- LMh (punto 10).
+- LMh (punto 10);
+- errori `mmc0` in dmesg (punto 12);
+- registri del boost CS35L41 (punto 15).
 
-**Lavoro separato:** punto 4 (DTB con ADC e allarme termico, più rigenerazione dello stub).
+**Lavori separati:**
+- punto 4: DTB con ADC e allarme termico, più rigenerazione dello stub;
+- punti 13 e 14: CQE e cifratura hardware, nella build finale con wipe;
+- punto 15: protezione altoparlanti con il firmware DSP.
