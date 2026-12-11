@@ -148,9 +148,67 @@ Rail e tensioni coincidono con l'`icnss` Samsung. Nessuna differenza rilevante.
 - **Touch e display:** il pannello e il touch sono pilotati dai driver klarnet con sequenze copiate dallo stock. Non ho confrontato i tempi di accensione uno per uno.
 - **Durante questo giro** la VM di build ha smesso di rispondere, quindi alcuni controlli sul sorgente mainline (firmware DSP del CS35L41) restano da fare.
 
+## Terzo giro: verifiche sul tablet (11/12/2026, kernel #13, 7 h 41 min di uptime)
+
+Solo letture: dmesg, sysfs/debugfs e `i2cget` su singoli registri del caricatore. Nessuna scrittura.
+
+### 18. NUOVO, il più grave: la batteria viene caricata a 4,35 V invece di 4,22 V [V]
+
+- `i2cget -f -y 0 0x49 0x12` = `0x64`. BATREG (bit 5:0) = 0x24, che secondo la formula stock (`(offset - 2) * 10 + 4010`, sm5705_charger.c:130) vale **4350 mV**.
+- **Samsung:** carica a **4220 mV**, poi 4190 mV dopo 70 cicli e 4160 mV dopo 140 (`battery,age_data`). La ricarica riparte a 4120 mV.
+- **Noi:** il driver non scrive mai BATREG, quindi resta il valore di reset del chip, e ogni carica arriva 130 mV sopra il limite Samsung.
+- **Conseguenze:**
+  - usura più rapida della batteria e rischio di rigonfiamento, soprattutto da calda (vedi punto 1);
+  - la percentuale mostrata è sbagliata, perché il fuel gauge si aspetta il "pieno" a 4,22 V.
+
+**Correzione (punto 2):** scrivere BATREG 4220 mV nel probe e a ogni collegamento, come lo stock.
+
+### 19. Gli altri registri del caricatore [V]
+
+| Registro | Valore | Rispetto allo stock |
+|---|---|---|
+| AUTOSTOP | 1 | uguale |
+| Timer topoff | 45 min | uguale |
+| AICL | attivo, soglia 4,5 V | uguale |
+| OVPSEL | 1 | uguale |
+| Corrente di topoff | 350 mA | stock 300 mA, poco importante |
+| Limite boost IQ3 | 2,0 A | stock 3,5 A: incide solo su torcia e OTG |
+
+Il punto 2 si riduce quindi a BATREG, più topoff e IQ3 per allinearsi allo stock.
+
+### 20. NUOVO: a batteria il tablet non va mai in sospensione dopo aver staccato il cavo dal PC [V]
+
+- Stanotte, dalle 00:41 alle 07:50 circa, il tablet è rimasto a batteria e non è mai andato in sospensione:
+  - in dmesg non c'è nessun `PM: suspend entry` prima della ricollegata;
+  - i consumi sono stati 35–45 mA continui, con il log di healthd ogni 60 s;
+  - la batteria è scesa dall'81 % al 78 %.
+- **Causa:** il wakeup source `usb_gadget_configured` (patch 0103) è rimasto attivo per 27 643 s, cioè dall'avvio fino alla ricollegata.
+  - Quando si stacca il cavo, `s2mm005-t545` imposta il ruolo `none`, ma dwc3 torna al ruolo predefinito "periferica" e il gadget resta `CONFIGURED`.
+  - Nessuno avvisa il gadget che la VBUS è sparita, quindi la patch 0103 non rilascia mai il wakeup source.
+- **Correzione:** al distacco, `s2mm005-t545` (o il ramo `USB_ROLE_NONE` di dwc3, solo per gtactivexl) chiama `usb_udc_vbus_handler(gadget, false)`. Il gadget si disconnette, lo stato lascia CONFIGURED e la 0103 rilascia il wakeup source.
+- **Da verificare dopo il fix:** che a cavo staccato compaia `PM: suspend entry (s2idle)` e che il consumo a riposo scenda.
+
+### 21. Punti precedenti ridimensionati o confermati [V]
+
+- **Punto 3 (temperatura batteria):** il fuel gauge dà 27,9 °C in carica, con il SoC a 25 °C. Durante la notte è sceso fino a 20 °C insieme all'ambiente: valori credibili per la batteria. Resta [I] se sia il termistore o il chip, ma non è urgente.
+- **Punto 5 (hung task):** già neutralizzato. Android (`llkd`, `khungtask.enable=false`) mette `hung_task_panic=0` e il timeout a 0 [V]. Resta `softlockup_panic=1`, il comportamento normale da debug. Nessuna azione.
+- **Punto 10 (LMh):** attivo, `lmh-irq` registrati e mai scattati [V].
+- **Punto 12 (eMMC):** HS400 a 192 MHz, nessun errore `mmc0` in 7,7 ore. La taratura DDR resta una differenza da Samsung, ma non dà sintomi: priorità bassa.
+- **Punto 13 (CQE):** confermato spento (caps2 `0x28020`, senza `MMC_CAP2_CQE`).
+- **Punto 15 (amplificatori):** i registri boost (picco `0x42` = 4,1 A, coefficienti `0x2424`) corrispondono ai valori del nostro DT. Sul tablet non c'è firmware Cirrus. I valori Samsung vanno cercati nel `vendor.img` stock.
+- **Temperature:** zone CPU e GPU con soglie 85/95 °C. Il Thermal HAL riporta "skin" uguale alla batteria, perché manca un sensore pelle (punto 4).
+
+### 22. Minori [V]
+
+- **`qcom_stats` non parte** (`-EBUSY` su `0xc3f0000`): la regione è già occupata. Senza statistiche di sonno non si può misurare la sospensione profonda. Il nodo `sram@c3f0000` si sovrappone a un altro: da sistemare insieme al lavoro sul DTB (punto 4).
+- **KASLR disattivato** ("lack of seed"): il bootloader non passa il seed. Solo sicurezza, nessun effetto pratico.
+- **Errori all'avvio innocui:** `DSI PLL lock failed` una volta a 0,9 s durante il passaggio dallo splash, e firmware GPU e ADSP caricati al secondo tentativo.
+
 ## Proposta per la prossima build
 
-**Nella prossima build** (solo codice e init, nessun DTB):
+**Nella prossima build** (solo codice e init, nessun DTB), aggiornata dopo il terzo giro:
+- **punto 18: BATREG a 4,22 V (il più urgente);**
+- **punto 20: rilascio del wakeup USB al distacco;**
 - punti 1 e 2: patch al driver del caricatore;
 - punto 5: init rc;
 - punti 7 e 8: config;
