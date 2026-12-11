@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# SM-T545 (nostra), vendor side: RTC offset (t545-rtc.sh). The noise gate of the speaker amps is set by "t545-setup.sh adsp".
+
+on post-fs-data
+    mkdir /data/vendor/t545 0770 system system
+    exec_start vendor.t545_rtc_restore
+
+on property:sys.boot_completed=1
+    start vendor.t545_rtc
+
+# set the clock from the saved offset: user system with CAP_SYS_TIME only (the offset file is the save service's, 0600 system)
+service vendor.t545_rtc_restore /vendor/bin/t545-rtc.sh restore
+    user system
+    group system
+    capabilities SYS_TIME
+    oneshot
+    disabled
+
+service vendor.t545_rtc /vendor/bin/t545-rtc.sh save
+    user system
+    group system
+    disabled

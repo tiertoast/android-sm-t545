@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# t545-rtc.sh: keeps the offset between system time and the PM660 RTC (see the script)
+type t545_rtc, domain;
+type t545_rtc_exec, exec_type, vendor_file_type, file_type;
+type t545_rtc_data_file, file_type, data_file_type;
+init_daemon_domain(t545_rtc)
+
+# toybox applets (date, cat, mv, sleep) run in this domain, as in t545_setup
+allow t545_rtc vendor_toolbox_exec:file rx_file_perms;
+allow t545_rtc vendor_toolbox_exec:file execute_no_trans;
+allow t545_rtc sysfs:dir search;
+r_dir_file(t545_rtc, sysfs_rtc)
+allow t545_rtc vendor_data_file:dir search;
+allow t545_rtc t545_rtc_data_file:dir rw_dir_perms;
+allow t545_rtc t545_rtc_data_file:file create_file_perms;
+# restore: settimeofday
+allow t545_rtc self:capability sys_time;

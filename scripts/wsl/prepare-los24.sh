@@ -30,6 +30,18 @@ grep -q 't545-nostro.mk' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" 
   printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 # app Google
+# Revisione kernel 11/12/2026 (docs/a17-kernel-review.md), modifiche ai file di klarnet2009 senza copiarli:
+DT="$TOP/device/samsung/gtactivexl"
+#  - SELinux del servizio t545-rtc (punto 38)
+grep -q 'sepolicy-nostro' "$DT/BoardConfig.mk" || \
+  printf '\n# Modifiche nostre\nBOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy-nostro\n' >> "$DT/BoardConfig.mk"
+#  - /data senza fsync_mode=nobarrier (punto 24): fsync svuota davvero la cache dell'eMMC
+sed -i 's/,fsync_mode=nobarrier//' "$DT/rootdir/etc/fstab.qcom"
+#  - noise gate hardware degli amplificatori come stock: select 0x3F, delay 2, threshold 6 (punto 36)
+grep -q 'HW Noise Gate' "$DT/rootdir/bin/t545-setup.sh" || \
+  sed -i '/\$M "SpkR Analog PCM Volume" 14/a\  for a in SpkL SpkR; do $M "$a HW Noise Gate Enable" 63; $M "$a HW Noise Gate Delay" 2; $M "$a HW Noise Gate Threshold" 6; done' \
+    "$DT/rootdir/bin/t545-setup.sh"
+echo "  revisione kernel: sepolicy-nostro $(grep -c sepolicy-nostro "$DT/BoardConfig.mk"), nobarrier $(grep -c nobarrier "$DT/rootdir/etc/fstab.qcom") (deve essere 0), noise gate $(grep -c 'HW Noise Gate' "$DT/rootdir/bin/t545-setup.sh")"
 grep -q 'vendor/gapps' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
   printf '\n# MindTheGapps (Android 17)\n$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
