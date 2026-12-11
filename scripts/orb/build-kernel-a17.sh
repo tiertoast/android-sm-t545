@@ -22,7 +22,10 @@ for p in "$REPO"/kernel/patches-t545/*.patch; do [ -e "$p" ] && git apply "$p" &
 cp "$SRC/kernel/config/t545.config" .config
 # opzioni nostre (docs/a17-kernel-review.md punti 7-8): spegnimento forzato dopo 5 s se quello ordinato per temperatura
 # critica si blocca; copia utente/kernel controllata e memoria azzerata all'allocazione, come i kernel GKI di Android
-scripts/config --set-val THERMAL_EMERGENCY_POWEROFF_DELAY_MS 5000 -e HARDENED_USERCOPY -e INIT_ON_ALLOC_DEFAULT_ON
+scripts/config --set-val THERMAL_EMERGENCY_POWEROFF_DELAY_MS 5000
+# HARDENED_USERCOPY + INIT_ON_ALLOC_DEFAULT_ON: il kernel #15 con entrambe non ha avviato (11/12/2026, crash ADSP a 7,7 s
+# poi reset); solo con T545_HARDENING=1 finché non si capisce quale delle due e perché
+[ "${T545_HARDENING:-0}" = 1 ] && scripts/config -e HARDENED_USERCOPY -e INIT_ON_ALLOC_DEFAULT_ON
 if [ "$MODE" = debug-wifi ]; then
   # solo debugfs di ath10k. NON togliere IKCONFIG: Android 17 (VINTF) blocca system_server senza /proc/config.gz
   scripts/config -e ATH10K_DEBUGFS ${EXTRA_CFG:-}

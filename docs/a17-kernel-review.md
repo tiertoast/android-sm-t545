@@ -425,6 +425,13 @@ Kernel #15 compilato (patch 0101–0110, opzioni sopra): `Image` 53 000 704 byte
 initramfs e dtb0 identici a #14 [V]). `firmware/odin-flash7/AP_A17_boot_gruppoA.tar`, sha256 `4d06b1db…`. Da provare
 sul tablet [I]: nessuna delle modifiche è ancora stata avviata.
 
+**Prova del kernel #15 (11/12/2026) [V]: non avvia.** Lo stub ha mostrato la coda del log del primo avvio: crash fatale
+dell'ADSP a 7,67 s (`qcom_q6v5_pas 62400000.remoteproc: fatal error received`), poi reset senza panic visibile; al
+secondo tentativo schermo nero. Ritorno al kernel #14 (`AP_A17_boot_pon.tar`). Sospetto [I]: `HARDENED_USERCOPY` o
+`INIT_ON_ALLOC_DEFAULT_ON` (le sole modifiche che toccano tutti i driver; il #15 aveva anche `image_size` esattamente
+uguale al limite della release). Kernel #15b = stesse patch 0107–0110 senza le due opzioni (ora solo con
+`T545_HARDENING=1`): `firmware/odin-flash7/AP_A17_boot_gruppoA_b.tar`, sha256 `d013b7f6…`, `image_size` 54 853 632.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
