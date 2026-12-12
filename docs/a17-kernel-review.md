@@ -450,6 +450,18 @@ non tiene più il sistema sveglio dopo il distacco. Ultimo risveglio: IRQ 170 = 
 Minore: al risveglio `s2mm005-t545: interrupt clear failed` due volte, l'attach funziona lo stesso [I: I2C non ancora
 pronto subito dopo il resume].
 
+**ROM con il gruppo A (12/12/2026, `24.0-20261212-UNOFFICIAL`, build di diagnosi, kernel #15b) [V]:**
+`sched_util_clamp_min_rt_default` 0; `/data` montata con `barrier` e `fsync_mode=posix` (niente `nobarrier`); noise gate
+degli amplificatori SpkL/SpkR a 63/2/6; `vendor.t545_rtc_restore` eseguito a `post-fs-data` (exit 0, al primo avvio
+senza offset salvato), `vendor.t545_rtc` in esecuzione, `/data/vendor/t545/rtc_offset` scritto; nessun `avc: denied`
+per `t545_rtc`; SELinux enforcing; 17 feature Pixel; ora del tablet uguale a quella del Mac. Restano da provare: riavvio
+senza rete (ripristino dell'ora dall'offset), At a Glance a schermo, log `top-off reached`, luminosità, protezione termica.
+Già presenti e non nostri [I]: 42 `avc: denied` `dac_override`/`dac_read_search` di `t545_setup` (gli `rm` in
+`t545-setup.sh` di klarnet2009 su file di altri utenti).
+
+La build si era fermata due volte senza messaggi: C: del PC pieno (8,5 GB liberi) per tre `swap.vhdx` di WSL da 78 GB
+abbandonati in `%LOCALAPPDATA%\Temp` dalle chiusure brusche precedenti. Cancellati e fissato `swapfile=` in `.wslconfig`.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
