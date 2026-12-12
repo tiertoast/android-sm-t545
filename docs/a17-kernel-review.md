@@ -496,6 +496,15 @@ Pixel Tablet / tangorpro / tangorpro, via riflessione. Le altre app e il sistema
 stub). Non provata su ART [I]: dopo la build cercare in logcat `t545: Pixel Tablet identity` e nessun
 `t545: cannot set Build.`, poi controllare se compare il meteo (può servire qualche ora o una pulizia dati dell'app Google).
 
+**Build del 12/12/2026 sera (`ro.build.date` 18:58, gruppo A + correzioni) [V]:** `org.lineageos.updater` assente;
+`t545: Pixel Tablet identity` in tutti i processi dell'app Google (18 righe), nessun `cannot set` (la riflessione su
+`Build` funziona su ART); `vendor.t545_rtc_restore` exit 0. **Ora senza rete risolta:** modalità aereo + riavvio,
+tablet 2 s indietro rispetto al Mac, `mLastAutoSystemClockTimeSet=null` (nessuna ora dalla rete). Meteo in At a Glance
+ancora assente dopo force-stop di app Google e ASI e 5 min di attesa: `Weather is disabled in TNG` non è ricomparso, ma
+nessuna nuova scheda meteo generata [I: flag in cache o assegnati da Play services, che vede ancora Samsung]. Da
+ricontrollare dopo qualche ora; poi eventualmente pulizia dati dell'app Google. Sulla schermata di blocco Lineage
+avvisa "Questa build è stata firmata con chiavi pubbliche" (chiavi di test AOSP).
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
