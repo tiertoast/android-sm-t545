@@ -477,6 +477,16 @@ Smartspace [V]: `Weather is disabled in TNG via ProactiveDataList producer`, `We
 le ROM che mostrano il meteo (PixelOS ecc.) fanno passare il tablet per un Pixel solo agli occhi dell'app Google
 (PixelPropsUtils/PropImitationHooks in frameworks/base). Da fare: patch equivalente nella prossima build.
 
+**Sfondo e stile (12/12/2026) [V]:** il selettore Pixel (`com.google.android.apps.wallpaper`) funziona. Home: Sfondi,
+Colori (colori dallo sfondo + "Altri colori", tema scuro), Contrasto colore, Icone (Stile Predefinito/Minimal, Forma,
+Nomi). Schermata di blocco: Orologio (8 stili, Colore, Dimensioni), Scorciatoie, notifiche, altre impostazioni. Minore:
+nelle schede di Icone > Stile l'anteprima è un cerchio nero invece delle icone campione. Nessuna voce per la griglia.
+Lo stile di At a Glance (Riepilogo) non è configurabile su Pixel Launcher: segue solo i colori del tema.
+
+**App Aggiornamenti di LineageOS tolta (prossima build):** `prepare-los24.sh` toglie `Updater` dai `PRODUCT_PACKAGES`
+di `vendor/lineage/config/*.mk` (build non ufficiale, nessun server OTA; aggiorniamo con Odin). Provato in VM su file
+di prova: idempotente. Da verificare sul tablet dopo la build: `pm list packages | grep updater` vuoto.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |

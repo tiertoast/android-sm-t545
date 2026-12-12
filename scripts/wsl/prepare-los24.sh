@@ -46,6 +46,14 @@ grep -q 'vendor/gapps' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" ||
   printf '\n# MindTheGapps (Android 17)\n$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 
+# App "Aggiornamenti" di LineageOS (org.lineageos.updater): build non ufficiale, nessun server OTA, aggiorniamo con Odin.
+# Tolta dalla lista dei pacchetti di vendor/lineage (riga " Updater \" o "PRODUCT_PACKAGES += Updater"); idempotente.
+for f in "$TOP"/vendor/lineage/config/*.mk; do
+  grep -qE '^\s*(PRODUCT_PACKAGES \+= )?Updater(\s*\\)?\s*$' "$f" || continue
+  sed -E -i -e 's/^(\s*)Updater(\s*\\)\s*$/\1\\/' -e 's/^(\s*)Updater\s*$/\1/' -e 's/^(\s*)PRODUCT_PACKAGES \+= Updater\s*$/\1# PRODUCT_PACKAGES += Updater (tolto: build t545)/' "$f"
+  echo "  - Updater tolto da ${f#$TOP/}"
+done
+echo "  Updater rimasto nei pacchetti di vendor/lineage: $(grep -hcE '^\s*(PRODUCT_PACKAGES \+= )?Updater(\s*\\)?\s*$' "$TOP"/vendor/lineage/config/*.mk | awk '{s+=$1} END {print s+0}') (deve essere 0)"
 echo "== File vendor (blob + nostri moduli kernel) -> vendor/samsung/gtactivexl"
 rm -rf "$TOP/vendor/samsung/gtactivexl"; mkdir -p "$TOP/vendor/samsung/gtactivexl"
 tar -xzf "$VTAR" -C "$TOP/vendor/samsung/gtactivexl"
