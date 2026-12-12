@@ -13,10 +13,15 @@ restore)
   off=$(cat $F) rtc=$(cat $RTC) || exit 0
   t=$((rtc + off)) now=$(date +%s)
   # only forward, and only to a plausible time: never undo a time the network already set
-  [ $t -gt $now ] && [ $t -gt $VALID ] && date -D %s "$t" >/dev/null
+  # toybox date: "-D %s N" only parses (-d), setting needs -s @N ("bad date" otherwise, exit 1)
+  [ $t -gt $now ] && [ $t -gt $VALID ] && date -s "@$t" >/dev/null
+  exit 0
   ;;
 save)
-  # every 30 min while the system runs (the sleep does not wake the tablet from suspend)
+  # every 30 min while the system runs (the sleep does not wake the tablet from suspend). The first save waits 10 min:
+  # without a usable offset, system_server raises the clock only to the /system mtime (time detector lower bound),
+  # and saving that right after boot would store a wrong offset before the network time arrives.
+  sleep 600
   while true; do
     now=$(date +%s) rtc=$(cat $RTC)
     if [ -n "$rtc" ] && [ $now -gt $VALID ]; then

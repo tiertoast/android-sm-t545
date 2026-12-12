@@ -462,6 +462,21 @@ Già presenti e non nostri [I]: 42 `avc: denied` `dac_override`/`dac_read_search
 La build si era fermata due volte senza messaggi: C: del PC pieno (8,5 GB liberi) per tre `swap.vhdx` di WSL da 78 GB
 abbandonati in `%LOCALAPPDATA%\Temp` dalle chiusure brusche precedenti. Cancellati e fissato `swapfile=` in `.wslconfig`.
 
+**Prova dell'ora senza rete (12/12/2026) [V]: non funzionava.** Modalità aereo + riavvio: tablet 19,5 min indietro.
+`vendor.t545_rtc_restore` usciva con stato 1: toybox `date -D %s N` converte (`-d`) ma come SET dà `bad date`; serve
+`date -s @N` (provato da root: exit 0, ora impostata). L'ora sbagliata veniva da system_server, che a ~20 s alza
+l'orologio al limite inferiore del time detector (`mAutoSuggestionLowerBound` = mtime di `/system`, cioè la fine della
+build). Il ciclo di salvataggio scriveva subito al boot_completed proprio quell'ora, quindi l'offset salvato era già
+sbagliato (anche al primo avvio, senza offset). Corretto in `t545-rtc.sh` (prossima build): `date -s "@$t"`, `exit 0`,
+primo salvataggio dopo 10 min. Offset sul tablet corretto a mano nel frattempo.
+
+**At a Glance (12/12/2026) [V]/[I]:** è attivo e mostra la data ("Sab 12 dic"), il servizio Smartspace di ASI gira, l'app
+Google ha la posizione e un account Google è presente. Il meteo manca perché l'app Google spegne la sua scheda per
+Smartspace [V]: `Weather is disabled in TNG via ProactiveDataList producer`, `Weather Smartspace TNG not enabled`,
+`Geller AiAi data share is not enabled`. Ipotesi [I]: sono flag lato server che l'app Google accende solo sui Pixel;
+le ROM che mostrano il meteo (PixelOS ecc.) fanno passare il tablet per un Pixel solo agli occhi dell'app Google
+(PixelPropsUtils/PropImitationHooks in frameworks/base). Da fare: patch equivalente nella prossima build.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
