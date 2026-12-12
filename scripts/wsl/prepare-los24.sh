@@ -25,7 +25,7 @@ rsync -a --delete "$A17/device/samsung/gtactivexl/" "$TOP/device/samsung/gtactiv
 rm -f "$TOP/device/samsung/gtactivexl/rootdir/etc/adb_keys"
 # modifiche nostre al device tree (device/samsung/gtactivexl del nostro repo), copiate sopra quello di klarnet2009
 NOSTRO="$(cd "$(dirname "$0")" && pwd)/device/samsung/gtactivexl"
-[ -d "$NOSTRO" ] && rsync -a "$NOSTRO/" "$TOP/device/samsung/gtactivexl/" && echo "  + device tree nostro: $(find "$NOSTRO" -type f | wc -l) file"
+[ -d "$NOSTRO" ] && rsync -a --exclude patches-nostre "$NOSTRO/" "$TOP/device/samsung/gtactivexl/" && echo "  + device tree nostro: $(find "$NOSTRO" -type f | wc -l) file"
 grep -q 't545-nostro.mk' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
   printf '\n# Modifiche nostre\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
@@ -86,5 +86,8 @@ for f in "$P"/frameworks_base/*;            do apply frameworks/base            
 for f in "$P"/system_core/*;                do apply system/core                 "$f"; done
 for f in "$P"/frameworks_av/*;              do apply frameworks/av               "$f"; done
 for f in "$P"/packages_modules_Wifi/*;      do apply packages/modules/Wifi       "$f"; done
+# patch nostre (device/samsung/gtactivexl/patches-nostre del nostro repo)
+#  - frameworks/base: identità Pixel Tablet solo per l'app Google (meteo in At a Glance)
+for f in "$NOSTRO"/patches-nostre/frameworks_base/*; do apply frameworks/base "$f"; done
 
 echo "== FATTO. Controlla sopra che non ci siano righe 'NON APPLICABILE', poi: bash build-los24.sh"

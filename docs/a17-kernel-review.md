@@ -487,6 +487,15 @@ Lo stile di At a Glance (Riepilogo) non è configurabile su Pixel Launcher: segu
 di `vendor/lineage/config/*.mk` (build non ufficiale, nessun server OTA; aggiorniamo con Odin). Provato in VM su file
 di prova: idempotente. Da verificare sul tablet dopo la build: `pm list packages | grep updater` vuoto.
 
+**Meteo in At a Glance: patch pronta (prossima build) [I].** `device/samsung/gtactivexl/patches-nostre/frameworks_base/
+0001-frameworks_base-gsa-pixel-tablet-identity.diff`, applicata da `prepare-los24.sh` (le patch nostre non vengono
+copiate nel device tree): in `Instrumentation.newApplication()` (entrambe le varianti), solo per
+`com.google.android.googlequicksearchbox`, `Build.BRAND/MANUFACTURER/MODEL/DEVICE/PRODUCT` = google / Google /
+Pixel Tablet / tangorpro / tangorpro, via riflessione. Le altre app e il sistema restano Samsung. Scritta sul
+`Instrumentation.java` di lineage-24.0 (abe81da4adf8): `git apply` e `--reverse` puliti; l'helper compila (javac con
+stub). Non provata su ART [I]: dopo la build cercare in logcat `t545: Pixel Tablet identity` e nessun
+`t545: cannot set Build.`, poi controllare se compare il meteo (può servire qualche ora o una pulizia dati dell'app Google).
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |

@@ -1,0 +1,50 @@
+diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/Instrumentation.java
+--- a/core/java/android/app/Instrumentation.java
++++ b/core/java/android/app/Instrumentation.java
+@@ -1358,6 +1358,7 @@
+     public Application newApplication(ClassLoader cl, String className, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        t545SpoofPixel(context);
+         Application app = getFactory(context.getPackageName())
+                 .instantiateApplication(cl, className);
+         app.attach(context);
+@@ -1377,11 +1378,38 @@
+     static public Application newApplication(Class<?> clazz, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        t545SpoofPixel(context);
+         Application app = (Application)clazz.newInstance();
+         app.attach(context);
+         return app;
++    }
++
++    // SM-T545 (nostra): the Google app enables its Smartspace cards (weather in At a Glance) only on Pixel devices
++    // ("Weather is disabled in TNG", "Geller AiAi data share is not enabled"). Only in the Google app's processes, show
++    // the identity of a Pixel Tablet; every other app and the system keep the real Samsung values.
++    @RavenwoodKeep
++    private static void t545SpoofPixel(Context context) {
++        final String gsa = "com.google.android.googlequicksearchbox";
++        if (context == null || !gsa.equals(context.getPackageName())) return;
++        t545SetBuild("BRAND", "google");
++        t545SetBuild("MANUFACTURER", "Google");
++        t545SetBuild("MODEL", "Pixel Tablet");
++        t545SetBuild("DEVICE", "tangorpro");
++        t545SetBuild("PRODUCT", "tangorpro");
++        Log.i(TAG, "t545: Pixel Tablet identity for " + gsa);
+     }
+ 
++    @RavenwoodKeep
++    private static void t545SetBuild(String name, String value) {
++        try {
++            java.lang.reflect.Field f = Build.class.getDeclaredField(name);
++            f.setAccessible(true);
++            f.set(null, value);
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            Log.w(TAG, "t545: cannot set Build." + name, e);
++        }
++    }
++
+     /**
+      * Perform calling of the application's {@link Application#onCreate}
+      * method.  The default implementation simply calls through to that method.
