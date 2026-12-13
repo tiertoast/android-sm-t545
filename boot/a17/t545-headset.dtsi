@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+/*
+ * SM-T545 3.5 mm headset jack: headphones (HPHL/HPHR) and headset microphone (AMIC2).
+ *
+ * Playback: MultiMedia1 -> q6routing INT0_MI2S_RX -> AFE port 0x102e (INT0 MI2S RX, SD0+SD1) -> LPASS digital codec RX1/RX2
+ *           -> PDM over LPI gpio18 clk / gpio19 sync / gpio21 rx0 / gpio23 rx1 / gpio25 rx2 -> PM660L HPHL/HPHR (stock mi2s dev-id 7).
+ * Capture:  AMIC2 (MIC BIAS 2, external type with ext cap) goes through the mic path of t545-mic.dtsi (ADC2 -> DEC1 -> INT3_MI2S_TX).
+ * Plug detection: the PM660L MBHC by default. The stock kernel does not use it (it has a TLMM plug switch, gpio125 active low, and a
+ * media key, gpio116 active low, read by Samsung sec_jack): if MBHC does not see the plug, enable the two earjack-*-gpios lines below.
+ * LPI pins are set by sdm845.c once the INT0 bit clock powers LPASS, never at boot.
+ * Include after t545-mic.dtsi (it replaces that file's sound audio-routing, so the microphone entries are repeated).
+ */
+
+&tlmm {
+	earjack_default: earjack-default-state {
+		pins = "gpio116", "gpio125";
+		function = "gpio";
+		bias-disable;
+		drive-strength = <2>;
+		input-enable;
+	};
+};
+
+&pm660l_codec {
+	/* MBHC button thresholds in mV (apq8016 reference values, the stock kernel has no MBHC to take them from); needs a calibration run */
+	qcom,mbhc-vthreshold-low = <75 150 237 450 500>;
+	qcom,mbhc-vthreshold-high = <75 150 237 450 500>;
+};
+
+&q6afedai {
+	dai@95 {
+		reg = <INT0_MI2S_RX>;
+		/* stock qcom,msm-mi2s-rx-lines = 3; two channels go on SD0 */
+		qcom,sd-lines = <0 1>;
+	};
+};
+
+/ {
+	sound {
+		pinctrl-0 = <&earjack_default>;
+		pinctrl-names = "default";
+
+		/* plug switch / media key instead of the MBHC (see above); both active low */
+		earjack-det-gpios = <&tlmm 125 GPIO_ACTIVE_LOW>;
+		earjack-key-gpios = <&tlmm 116 GPIO_ACTIVE_LOW>;
+
+		audio-routing = "Analog AMIC1", "Analog MIC BIAS External1",
+				"Analog AMIC3", "Analog MIC BIAS External1",
+				"Analog AMIC2", "Analog MIC BIAS External2",
+				"Analog AMIC2", "Headset Mic",
+				"Headphone Jack", "Analog HPH_L",
+				"Headphone Jack", "Analog HPH_R";
+
+		headset-dai-link {
+			link-name = "Headset";
+
+			cpu {
+				sound-dai = <&q6afedai INT0_MI2S_RX>;
+			};
+
+			platform {
+				sound-dai = <&q6routing>;
+			};
+
+			codec {
+				sound-dai = <&lpass_codec 0>, <&pm660l_codec 0>;
+			};
+		};
+	};
+};

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+/*
+ * SM-T545 (SDM670): Venus video codec (/dev/video* stateful decoder + encoder).
+ * Stock numbers (dt0.dts qcom,vidc0, qcom,venus@aae0000, pil_video_region) all agree with the mainline sdm670.dtsi node:
+ * reg 0xaa00000, SMMU SIDs 0x10a0/0x8 + 0x10b0, PAS id 9, memory-region 0x92e00000 + 0x500000, videocc clock/GDSC indexes.
+ *
+ * status is NOT set here: t545-disable.dtsi keeps "disabled" and the stage1 stub flips it with group "video" (groups.py, bit 13),
+ * which enables clock-controller@ab00000 and video-codec@aa00000 together. A boot without the stub needs status = "okay" on
+ * &videocc and &venus.
+ */
+
+&venus {
+	/* sdm670 resources (cp_size/cp_nonpixel_size from the stock DT); falls back to the sdm845 v2 table on a kernel without the patch */
+	compatible = "qcom,sdm670-venus", "qcom,sdm845-venus-v2";
+
+	/*
+	 * Samsung-signed image (venus.mdt + venus.b00..b04, PAS id 9) from the modem partition. firmware_class.path is /dev/t545fw, so
+	 * the init script links /vendor/firmware_mnt/image/venus.* there before the driver binds (see Venus boot flow in the report).
+	 */
+	firmware-name = "venus.mdt";
+};

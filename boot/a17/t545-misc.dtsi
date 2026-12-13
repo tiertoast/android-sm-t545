@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+/*
+ * SM-T545 small peripherals: vibration motor (coin DC motor on pm660l L8, stock "msm_vibrator") and the camera flash LED
+ * (SM5705 FLED: torch-gpios/flash-gpios on the charger node, driven by sm5705-chg-t545.c).
+ */
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+
+&apps_rsc {
+	regulators-1 {
+		vreg_l8b_3p3: ldo8 {
+			regulator-min-microvolt = <3300000>;
+			regulator-max-microvolt = <3312000>;
+			/* stock msm_vibrator: regulator_set_load(100 mA) before enabling, i.e. the LDO runs in HPM (it init-moded LPM otherwise) */
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM RPMH_REGULATOR_MODE_HPM>;
+			regulator-allow-set-load;
+			regulator-enable-ramp-delay = <250>;
+		};
+	};
+};
+
+/ {
+	vibrator {
+		compatible = "samsung,t545-vibrator";
+		vibr-supply = <&vreg_l8b_3p3>;
+	};
+
+};

@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+/*
+ * eMMC (sdhci@7c4000, the "bootdevice" of Samsung's kernel): rails taken from the live DT of the running stock kernel,
+ * vdd-supply = pm660l L4 (2.96 V), vdd-io-supply = pm660 L8 (1.8 V). The pad configuration (TLMM sdc1 pins) was left by
+ * the bootloader; the TLMM driver is not used yet.
+ */
+
+&apps_rsc {
+	regulators-0 {
+		vreg_l8a_1p8: ldo8 {
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-enable-ramp-delay = <250>;
+		};
+	};
+
+	regulators-1 {
+		vreg_l4b_2p95: ldo4 {
+			regulator-min-microvolt = <2944000>;
+			regulator-max-microvolt = <2960000>;
+			regulator-enable-ramp-delay = <250>;
+		};
+	};
+};
+
+&sdhc_1 {
+	/delete-property/ pinctrl-names;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-1;
+
+	/* the bootloader leaves SDCC1 in a state where the HC regs ignore writes until GCC_SDCC1_BCR is pulsed */
+	resets = <&gcc GCC_SDCC1_BCR>;
+
+	vmmc-supply = <&vreg_l4b_2p95>;
+	vqmmc-supply = <&vreg_l8a_1p8>;
+
+	mmc-ddr-1_8v;
+	mmc-hs200-1_8v;
+	mmc-hs400-1_8v;
+};

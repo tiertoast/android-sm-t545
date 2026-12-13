@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+/*
+ * Bring-up step 0: everything in the SoC except the interrupt controller is off, so that no driver can touch
+ * hardware that Samsung's firmware keeps gated or protected. Nodes are switched back on one at a time.
+ */
+
+&{/soc@0/qfprom@784000} { status = "disabled"; };
+&{/soc@0/mmc@7c4000} { status = "disabled"; };
+&{/soc@0/dma-controller@800000} { status = "disabled"; };
+&{/soc@0/geniqup@8c0000} { status = "disabled"; };
+&{/soc@0/dma-controller@a00000} { status = "disabled"; };
+&{/soc@0/geniqup@ac0000} { status = "disabled"; };
+&{/soc@0/regulator@ff1000} { status = "disabled"; };
+&{/soc@0/system-cache-controller@1100000} { status = "disabled"; };
+&{/soc@0/interconnect@1380000} { status = "disabled"; };
+&{/soc@0/interconnect@14e0000} { status = "disabled"; };
+&{/soc@0/interconnect@1500000} { status = "disabled"; };
+&{/soc@0/interconnect@1620000} { status = "disabled"; };
+&{/soc@0/interconnect@16e0000} { status = "disabled"; };
+&{/soc@0/interconnect@1700000} { status = "disabled"; };
+&{/soc@0/interconnect@1740000} { status = "disabled"; };
+&{/soc@0/ipa@1e40000} { status = "disabled"; };
+&{/soc@0/hwlock@1f40000} { status = "disabled"; };
+&{/soc@0/syscon@1f60000} { status = "disabled"; };
+&{/soc@0/pinctrl@3400000} { status = "disabled"; };
+&{/soc@0/remoteproc@4080000} { status = "disabled"; };
+&{/soc@0/gpu@5000000} { status = "disabled"; };
+&{/soc@0/iommu@5040000} { status = "disabled"; };
+&{/soc@0/gmu@506a000} { status = "disabled"; };
+&{/soc@0/clock-controller@5090000} { status = "disabled"; };
+&{/soc@0/remoteproc@8300000} { status = "disabled"; };
+&{/soc@0/phy@88e2000} { status = "disabled"; };
+&{/soc@0/usb@a6f8800} { status = "disabled"; };
+&{/soc@0/interrupt-controller@b220000} { status = "disabled"; };
+&{/soc@0/spmi@c440000} { status = "disabled"; };
+&{/soc@0/video-codec@aa00000} { status = "disabled"; };
+&{/soc@0/clock-controller@ab00000} { status = "disabled"; };
+&{/soc@0/cci@ac4a000} { status = "disabled"; };
+&{/soc@0/isp@acb3000} { status = "disabled"; };
+&{/soc@0/clock-controller@ad00000} { status = "disabled"; };
+&{/soc@0/display-subsystem@ae00000} { status = "disabled"; };
+&{/soc@0/clock-controller@af00000} { status = "disabled"; };
+&{/soc@0/reset-controller@b2e0000} { status = "disabled"; };
+&{/soc@0/thermal-sensor@c263000} { status = "disabled"; };
+&{/soc@0/thermal-sensor@c265000} { status = "disabled"; };
+&{/soc@0/reset-controller@c2a0000} { status = "disabled"; };
+&{/soc@0/power-management@c300000} { status = "disabled"; };
+&{/soc@0/iommu@15000000} { status = "disabled"; };
+&{/soc@0/interconnect@17900000} { status = "disabled"; };
+&{/soc@0/mailbox@17990000} { status = "disabled"; };
+&{/soc@0/rsc@179c0000} { status = "disabled"; };
+&{/soc@0/interconnect@17d41000} { status = "disabled"; };
+&{/soc@0/cpufreq@17d43000} { status = "disabled"; };
+&{/soc@0/lmh@17d70800} { status = "disabled"; };
+&{/soc@0/lmh@17d78800} { status = "disabled"; };
+&{/soc@0/wifi@18800000} { status = "disabled"; };
+&{/soc@0/remoteproc@62400000} { status = "disabled"; };
+&{/soc@0/pinctrl@62b40000} { status = "disabled"; };
+&{/soc@0/audio-codec@62ec0000} { status = "disabled"; };
