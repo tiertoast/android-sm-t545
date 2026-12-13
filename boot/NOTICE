@@ -1,0 +1,6 @@
+boot/a17, boot/kexec and boot/stage1 upstream sources
+Copyright 2026 klarnet2009. GPL-2.0-only.
+https://github.com/klarnet2009/linux-sm-t545
+f2c65235a45a54496d0a46cb9eff023ccadb9883
+The two original build recipes are historical references only. Use
+scripts/orb/build-boot-a17.sh. See docs/boot-from-source.md for adaptations.
