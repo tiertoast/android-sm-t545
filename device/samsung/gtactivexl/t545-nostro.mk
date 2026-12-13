@@ -16,3 +16,10 @@ PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/rootdir/bin/t545-rtc.sh:$(TARGET_COPY_OUT_VENDOR)/bin/t545-rtc.sh \
     device/samsung/gtactivexl/rootdir/etc/init.t545.nostro.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.t545.nostro.rc \
     device/samsung/gtactivexl/rootdir/etc/init.t545.nostro.system_ext.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.t545.nostro.system_ext.rc
+
+# Meteo/eventi in At a Glance (13/12/2026, docs/a17-kernel-review.md): ruolo SYSTEM_UI_INTELLIGENCE ad ASI (PCC di
+# Android 17) e associazione app Google/Play services -> ASI. L'identità Pixel di Play services è nella patch
+# patches-nostre/frameworks_base (come PixelOS PropImitationHooks).
+PRODUCT_PACKAGES += T545IntelligenceOverlay
+PRODUCT_COPY_FILES += \
+    device/samsung/gtactivexl/configs/sysconfig/t545-asi-associations.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/t545-asi-associations.xml

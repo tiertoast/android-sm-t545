@@ -87,7 +87,7 @@ for f in "$P"/system_core/*;                do apply system/core                
 for f in "$P"/frameworks_av/*;              do apply frameworks/av               "$f"; done
 for f in "$P"/packages_modules_Wifi/*;      do apply packages/modules/Wifi       "$f"; done
 # patch nostre (device/samsung/gtactivexl/patches-nostre del nostro repo)
-#  - frameworks/base: identità Pixel Tablet solo per l'app Google (meteo in At a Glance)
+#  - frameworks/base: identità Pixel per Play services, come PixelOS (meteo in At a Glance)
 for f in "$NOSTRO"/patches-nostre/frameworks_base/*; do apply frameworks/base "$f"; done
 
 echo "== FATTO. Controlla sopra che non ci siano righe 'NON APPLICABILE', poi: bash build-los24.sh"

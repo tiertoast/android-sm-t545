@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- google.xml (MindTheGapps) limita chi può collegarsi ad ASI con <allow-association>: l'app Google non c'è.
+     Con il PCC di Android 17 il collegamento app Google -> ASI (schede di At a Glance: meteo, eventi) serve un'associazione
+     esplicita (ActivityManagerService.isPccAssociationAllowedBySysConfigLocked). Si sommano a quelle di google.xml. -->
+<config>
+    <allow-association target="com.google.android.as" allowed="com.google.android.googlequicksearchbox" />
+    <allow-association target="com.google.android.as" allowed="com.google.android.gms" />
+</config>

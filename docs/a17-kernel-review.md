@@ -514,6 +514,27 @@ bastano [V]; il blocco sta altrove [I: impronta `Build.FINGERPRINT`, proprietà 
 assegnati tramite Play services, che vede Samsung]. Effetto collaterale del force-stop di ASI del 12/12: At a Glance era
 rimasto fermo su "Sab 12 dic" fino al riavvio di Pixel Launcher (ora mostra la data giusta).
 
+**Meteo in At a Glance: cause trovate (13/12/2026) [V], correzione nella prossima build [I].** Prove dal vivo (bind mount
+e `cmd pcc_sandbox`, annullate dal riavvio):
+1. Le funzioni Tensor (PIXEL_2021+) non c'entrano: tolte, stesso risultato [V].
+2. Android 17 non avvia i componenti Private Compute Core di ASI: `ActivityManager: Denying process start for
+   com.google.android.as with PCC UID 30165 as it is not an allowed package` [V]. Ammessi solo i titolari dei ruoli
+   SYSTEM_*_INTELLIGENCE o di `config_defaultOnDeviceIntelligenceService` (PccSandboxManagerInternal); in AOSP/Lineage
+   le config sono vuote, nessun titolare. `cmd pcc_sandbox add-allowed-package com.google.android.as`: ASI parte con UID
+   PCC [V]. `cmd role add-role-holder` rifiutato: SYSTEM_UI_INTELLIGENCE è `static`, solo il pacchetto della config.
+3. `google.xml` di MindTheGapps limita le associazioni verso ASI a 11 pacchetti, l'app Google non c'è; col PCC serve
+   un'associazione esplicita (`isPccAssociationAllowedBySysConfigLocked`) [V dal codice].
+4. Anche con 2 e 3 sbloccati, l'app Google risponde subito `AAOrchestrator: IllegalStateException: AiAi is not
+   available` senza tentare il collegamento, e `Unable to retrieve flag snapshot ... using defaults` [V]: decide in base
+   ai flag che riceve dai server tramite Play services, che presenta il tablet come Samsung [I]. PixelOS
+   (PropImitationHooks, ramo sixteen) fa passare per Pixel Play services (processo principale Pixel Tablet, processi di
+   fondo Pixel 5a, `.unstable` escluso) e dal commit 8eee4e2db36c ha smesso di farlo per l'app Google.
+
+Prossima build: `overlay-nostro/T545IntelligenceOverlay` (`config_systemUiIntelligence` = ASI, come sui Pixel; dà ad ASI
+i permessi del ruolo), `configs/sysconfig/t545-asi-associations.xml` (app Google e Play services -> ASI), patch
+`0001-frameworks_base-gms-pixel-identity.diff` al posto di quella per l'app Google (valori di PixelOS). Patch
+applicata e tolta pulita su lineage-24.0; helper compilato. Su ART `Build.PRODUCT` non si è lasciato cambiare.
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
