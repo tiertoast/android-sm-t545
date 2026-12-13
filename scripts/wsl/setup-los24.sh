@@ -5,7 +5,7 @@
 set -euo pipefail
 
 TOP=~/los24
-BRANCH=lineage-24.0           # same branch as the a17-n52r release (LineageOS 24.0)
+BRANCH=lineage-24.0
 
 echo "== Checks"
 [ "$(uname -m)" = x86_64 ] || { echo "An x86_64 PC is needed"; exit 1; }
@@ -20,7 +20,7 @@ sudo apt-get update -qq
 sudo apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs \
   gnupg gperf imagemagick lib32readline-dev lib32z1-dev libelf-dev liblz4-tool lz4 libsdl1.2-dev libssl-dev \
   libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 \
-  python-is-python3 libncurses-dev unzip >/dev/null
+  python-is-python3 python3-pil libncurses-dev unzip >/dev/null
 
 echo "== repo tool (official, from Google)"
 mkdir -p ~/bin

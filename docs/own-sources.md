@@ -2,10 +2,9 @@
 
 [V] Phase 1 uses the revision recorded in each area's NOTICE and compares
 against the preparation scripts and local changes at `dbe1195`. The
-three original license texts are in `LICENSES/`. The scripts still use
-their old inputs during this phase. In particular, the GMS patch moved
-out of the device overlay. Wait for phase 2 before preparing a new PC
-build from this checkout.
+three original license texts are in `LICENSES/`. The GMS patch moved from
+the device overlay to `android/patches/frameworks_base/`. For the current
+WSL workflow see [Build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu).
 
 ## Device tree
 
@@ -106,3 +105,29 @@ fddd325ea0d3999c8eaad4f10dd2c38d71bb291fb10e7f9d3c63c27d7bf0080a  v4l2-mem2mem.k
 df39097de57a4cab2c416fe918c90479d184d0f2f18bef7bcd8d2f4c22800c84  venus-enc.ko
 63f5987d786a440749c4a95a267dc82f6a1e3d03b04e90c5ee5a8b92e5a419ee  videobuf2-dma-contig.ko
 ```
+
+
+## Phase 2 · WSL preparation
+
+[V] The Mac check ran `bash scripts/wsl/prepare-los24.sh --dry-run` with
+an empty temporary `$HOME/los24`. The directory stayed empty. The plan
+selected the same 19 patch paths and destinations, in the same order,
+as the previous preparation script. It also listed the same three codec
+service files. The dry run checks local file presence, without contacting
+remotes or testing patch applicability against a synced LineageOS tree.
+
+[V] In t545-build, a temporary target, sample vendor archive and disabled
+network transports exercised local staging through the start of the
+MindTheGapps step. Without Pillow the script stopped before replacing the
+target. With Ubuntu python3-pil the generated zip passed CRC and storage
+checks. All 138 decoded frames and desc.txt matched the existing Mac
+animation. PNG encoding differed. The test also verified the Updater
+edit and vendor copy. The original boot animation stays outside Git.
+
+[V] The migration check used a temporary frameworks/base fixture with
+the old patch applied, then removed, then replaced by the GMS patch.
+Only the first case changed files. All 34 tracked .sh files, the boot
+init script and the two archived shell recipes passed bash -n on the
+Mac and in Ubuntu. The PC job limit uses the smaller of 12, the available
+CPU count and one job per 2.5 GiB of WSL memory, with a minimum of one.
+No LineageOS build was run.

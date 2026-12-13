@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds LineageOS 24 system + vendor for the SM-T545 and creates the AP tar for Odin (boot = kernel swap prepared on the Mac).
+# Builds LineageOS 24 system + vendor for the SM-T545 and creates the AP tar for Odin (boot image prepared on the Mac).
 # Usage, inside Ubuntu in WSL:   bash build-los24.sh [path to boot.img]
 # For now signed with test-keys; own release keys come later.
 set -uo pipefail
@@ -29,8 +29,7 @@ else
 fi
 # The custom makefile (t545-custom.mk) must be hooked into the product
 MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
-[ -f "$TOP/device/samsung/gtactivexl/t545-custom.mk" ] || { echo "missing device/samsung/gtactivexl/t545-custom.mk: extract device-custom.tar.gz"; exit 1; }
-grep -q 't545-custom.mk' "$MK" || { printf '\n# Custom changes\n$(call inherit-product, device/samsung/gtactivexl/t545-custom.mk)\n' >> "$MK"; echo "added t545-custom.mk to lineage_gtactivexl.mk"; }
+[ -f "$TOP/device/samsung/gtactivexl/t545-custom.mk" ] || { echo "missing device/samsung/gtactivexl/t545-custom.mk: rerun scripts/wsl/prepare-los24.sh"; exit 1; }
 if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-custom.mk"; then
   for r in sounds launcher themepicker clocks; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "missing vendor/pixel/$r: run pixel-los24.sh"; exit 1; }; done
   for a in DevicePersonalizationAiAiPrebuiltPixel2025 CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
@@ -38,13 +37,13 @@ if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-custom.mk"; then
 fi
 if grep -q '^TARGET_BOOTANIMATION' "$TOP/device/samsung/gtactivexl/t545-pixel.mk" 2>/dev/null; then
   BA="$TOP/device/samsung/gtactivexl/bootanimation/bootanimation.zip"
-  [ -s "$BA" ] || { echo "missing $BA: extract device-custom.tar.gz"; exit 1; }
+  [ -s "$BA" ] || { echo "missing $BA: rerun scripts/wsl/prepare-los24.sh"; exit 1; }
   python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.read("desc.txt"); assert all(i.compress_type==0 for i in z.infolist())' "$BA" \
     || { echo "$BA invalid (needs an uncompressed zip with desc.txt)"; exit 1; }
 fi
 N=$(grep -c 'inherit-product, device/samsung/gtactivexl/t545-custom.mk' "$MK"); echo "t545-custom.mk hooked: $N (must be 1)"
 [ "$N" = 1 ] || { echo "t545-custom.mk hooked $N times in $MK: keep a single inherit-product line"; exit 1; }
-# Screen density (size of icons and text). klarnet2009's is 240; T545_DENSITY=nnn to change it.
+# Screen density (size of icons and text). Default is 240; T545_DENSITY=nnn to change it.
 # The lock icon padding (T545SystemUI overlay, in px) must scale with the density.
 DENSITY=${T545_DENSITY:-240}
 DMK="$TOP/device/samsung/gtactivexl/device.mk"; LOCK="$TOP/device/samsung/gtactivexl/overlay-rro/T545SystemUIOverlay/res/values/dimens.xml"
@@ -57,7 +56,11 @@ export BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
 # ccache off: in WSL it gave "ccache: error: Not a directory" on the first host objects.
 # To turn it back on: T545_CCACHE=1 bash build-los24.sh ...
 if [ "${T545_CCACHE:-0}" = 1 ]; then export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache; else unset USE_CCACHE CCACHE_EXEC; fi
-JOBS=$(( $(nproc) < 12 ? $(nproc) : 12 ))     # ~2 GB of RAM per job
+# WSL exposes its own RAM limit. Budget 2.5 GiB per build job.
+JOBS=$(awk '/^MemTotal:/ {print int($2 / 2621440)}' /proc/meminfo)
+(( JOBS >= 1 )) || JOBS=1
+(( JOBS <= 12 )) || JOBS=12
+(( JOBS <= $(nproc) )) || JOBS=$(nproc)
 
 echo "Full log: $LOG"
 (
