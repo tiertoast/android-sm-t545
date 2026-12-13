@@ -505,6 +505,15 @@ nessuna nuova scheda meteo generata [I: flag in cache o assegnati da Play servic
 ricontrollare dopo qualche ora; poi eventualmente pulizia dati dell'app Google. Sulla schermata di blocco Lineage
 avvisa "Questa build è stata firmata con chiavi pubbliche" (chiavi di test AOSP).
 
+**Meteo dopo la pulizia dati dell'app Google (13/12/2026) [V]: ancora assente.** All'avvio dell'app Google:
+BRAND/MANUFACTURER/MODEL/DEVICE impostati, ma `Build.PRODUCT` no (`IllegalAccessException: Cannot set public static
+final field ... PRODUCT`, solo questo campo su ART). L'app genera la scheda meteo (`weather card has been populated
+from the upstream`) ma non la manda ad ASI: `Weather is disabled in TNG via ProactiveDataList producer`,
+`Weather Smartspace TNG not enabled`, `Failed to send Smartspace card update to AiAi`. Quindi marca/modello Pixel non
+bastano [V]; il blocco sta altrove [I: impronta `Build.FINGERPRINT`, proprietà lette con SystemProperties, oppure flag
+assegnati tramite Play services, che vede Samsung]. Effetto collaterale del force-stop di ASI del 12/12: At a Glance era
+rimasto fermo su "Sab 12 dic" fino al riavvio di Pixel Launcher (ora mostra la data giusta).
+
 | # | Dove | Cosa |
 |---|---|---|
 | 1, 3 | kernel `0107-power-sm5705-chg-t545-stock-init-and-temperature.patch` | Init come `sm5705_charger_initialize`: BATREG 4,22 V (0x12 = 0x57), topoff 300 mA, timer 45 min con auto-stop, AICL 4,5 V, IQ3 3,5 A, OVPSEL. Temperatura con le soglie stock: carica spenta a ≥ 50 °C fino a ≤ 45 °C e a ≤ 0 °C fino a ≥ 5 °C; swelling a ≥ 41 °C (fino a ≤ 39) e < 15 °C (fino a ≥ 20) con 4,05 V e 1575/1050 mA. Spegnimento con nCHGEN (gpio134, preso da codice con una tabella di lookup perché il DTB della release non lo descrive; se manca, modo SUSPEND). Fine carica dai bit TOPOFF/DONE, con il SOC del gauge nel log per la taratura. |
