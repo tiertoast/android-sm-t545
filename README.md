@@ -16,14 +16,12 @@ which this repository reproduces, reviews and extends: kernel fixes, a from-sour
 
 **Daily-usable** on our tablet (2026-12-13). Details in [docs/current-state.md](docs/current-state.md).
 
-| | |
-|---|---|
-| ✅ Working | display, touch, S Pen, Vulkan GPU, audio, both cameras, sensors, Wi-Fi, Bluetooth, NFC, GPS, fingerprint, USB |
-| ✅ Fixed by us | charging voltage and thermal limits, suspend on unplug, USB stalls, reboots on fingerprint unlock, clock after reboot without network, max backlight |
-| ✅ Pixel look | Pixel Launcher (tablet), Wallpaper & style, Pixel clocks and sounds, Google Calculator/Clock/Calendar, our own boot animation |
-| 🔧 Next build | weather and events in At a Glance |
-| ⏸ Parked | slow Wi-Fi with one specific Wi-Fi 6 router |
-| ❓ Untested | SIM / LTE |
+- ✅ **Working:** display, touch, S Pen, Vulkan GPU, audio, both cameras, sensors, Wi-Fi, Bluetooth, NFC, GPS, fingerprint, USB
+- ✅ **Fixed by us:** charging voltage and thermal limits, suspend on unplug, USB stalls, reboots on fingerprint unlock, clock after reboot without network, max backlight
+- ✅ **Pixel look:** Pixel Launcher (tablet), Wallpaper & style, Pixel clocks and sounds, Google Calculator/Clock/Calendar, our own boot animation
+- 🔧 **Next build:** weather and events in At a Glance
+- ⏸ **Parked:** slow Wi-Fi with one specific Wi-Fi 6 router
+- ❓ **Untested:** SIM / LTE
 
 <p align="center">
   <img src="docs/bootanimation-preview.gif" alt="Boot animation: four dots in the Google colors" width="240">
