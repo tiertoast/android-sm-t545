@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Popola vendor/samsung/gtactivexl (file proprietari e prebuilt) per la build LineageOS 24 del port A17.
+"""Populates vendor/samsung/gtactivexl (proprietary files and prebuilts) for the LineageOS 24 build of the A17 port.
 
-Fonte dei file: la partizione vendor della release a17-n52r estratta (fsck.erofs --extract), cioè gli stessi
-file che girano oggi sul tablet. I 18 moduli .ko vengono invece dalla NOSTRA build del kernel.
+Source of the files: the extracted vendor partition of the a17-n52r release (fsck.erofs --extract), i.e. the same
+files that run on the tablet. The 18 .ko modules come instead from OUR kernel build.
 
-Legge device.mk e risolve ogni PRODUCT_COPY_FILES "vendor/samsung/gtactivexl/...:$(TARGET_COPY_OUT_VENDOR)/DEST"
-copiando vendor/DEST dalla release. Le cartelle copiate con find-copy-subdir-files (camera, sensori, impronta)
-non dicono quali file contengono: si usano gli elenchi sotto (passo 1) e si verificano dopo la prima build
-confrontando la vendor prodotta con quella della release (passo 2).
+Reads device.mk and resolves every PRODUCT_COPY_FILES "vendor/samsung/gtactivexl/...:$(TARGET_COPY_OUT_VENDOR)/DEST"
+by copying vendor/DEST from the release. The folders copied with find-copy-subdir-files (camera, sensors, fingerprint)
+don't say which files they contain: the lists below are used (step 1) and checked after the first build
+by comparing the produced vendor with the release's (step 2).
 
-Uso: a17_populate_vendor.py <device.mk> <vendor_release_estratta> <cartella .ko> <uscita vendor/samsung/gtactivexl>
-NON committare l'uscita: contiene blob Samsung/Qualcomm.
+Usage: a17_populate_vendor.py <device.mk> <extracted_release_vendor> <.ko folder> <output vendor/samsung/gtactivexl>
+NEVER commit the output: it contains Samsung/Qualcomm blobs.
 """
 import os
 import re
 import shutil
 import sys
 
-# passo 1: contenuto delle cartelle find-copy-subdir-files (percorsi relativi a vendor/)
+# step 1: contents of the find-copy-subdir-files folders (paths relative to vendor/)
 SUBDIRS = {
     'camera/lib64': ['lib64/libcamera.so', 'lib64/libcamera-base.so', 'lib64/libcxx_libcamera.so',
                      'lib64/libcamera/ipa/ipa_soft_simple.so', 'lib64/libcamera/ipa/ipa_soft_simple.so.sign',
@@ -27,15 +27,15 @@ SUBDIRS = {
                       'lib64/libsns_device_mode_stub.so', 'lib64/libsns_fastRPC_util.so',
                       'lib64/libsns_low_lat_stream_stub.so', 'lib64/libsnsdiaglog.so', 'lib64/libsensorslog.so',
                       'lib64/libhexagonrpc.so',
-                      # dipendenze di sensors.ssc.so (mancavano nella prima build, trovate col confronto del passo 2)
+                      # dependencies of sensors.ssc.so (missing in the first build, found with the step 2 comparison)
                       'lib64/libssc.so', 'lib64/libssc_default_listener.so', 'lib64/libqmi_cci.so',
                       'lib64/libqmi_common_so.so', 'lib64/libqmi_encdec.so', 'lib64/libdiag.so', 'lib64/libsdsprpc.so',
                       'lib64/vendor.qti.hardware.dsp@1.0.so'],
     'sensors/etc/sensors': ['etc/sensors/'],
     'fp/lib64': ['lib64/libQSEEComAPI.so', 'lib64/libgf_in_system_lib.so', 'lib64/hw/fingerprint.goodix.so',
-                 # gatekeeper Samsung (senza: android.hardware.gatekeeper-service.t545 va in crash e il boot non finisce)
+                 # Samsung gatekeeper (without it: android.hardware.gatekeeper-service.t545 crashes and boot never completes)
                  'lib64/hw/gatekeeper.mdfpp.so', 'lib64/libcrv300.so',
-                 # dipendenze di fingerprint.goodix.so
+                 # dependencies of fingerprint.goodix.so
                  'lib64/libbauthserver.so', 'lib64/libbauthtzcommon.so', 'lib64/libsynaFpSensorTestNwd.so',
                  'lib64/libegis_fp_normal_sensor_test.so', 'lib64/libqfp_sensortest.so'],
 }
@@ -73,7 +73,7 @@ def main(devmk, rel, kodir, out):
             if os.path.exists(k):
                 shutil.copy2(k, o)
                 continue
-            missing.append('modulo nostro ' + src)
+            missing.append('our module ' + src)
             continue
         f = os.path.join(rel, dst)
         if os.path.exists(f):
@@ -96,9 +96,9 @@ def main(devmk, rel, kodir, out):
                 shutil.copy2(f, os.path.join(base, rel_in))
             else:
                 missing.append(item)
-    print('copie singole: %d, cartelle: %d' % (len(pairs), len(dirs)))
+    print('single copies: %d, folders: %d' % (len(pairs), len(dirs)))
     for m in missing:
-        print('MANCANTE:', m)
+        print('MISSING:', m)
     return 1 if missing else 0
 
 

@@ -1,3 +1,3 @@
 @AGENTS.md
 
-Note specifiche Claude Code: usare `scripts/diagnose.sh` per raccogliere dati; aggiornare `docs/` dopo ogni sessione.
+Claude Code notes: use `scripts/diagnose.sh` to collect data; update `docs/` after every session.

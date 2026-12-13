@@ -5,11 +5,11 @@
  	}
  
 +	/*
-+	 * SM-T545: taratura HS della scheda presa dal DT Samsung (sdm670-sec-gtactivexl-eif-r01, qusb-phy-init-seq:
-+	 * IMP_CTRL1 0x1e, TUNE1 0x67 = pre-enfasi livello 3 a mezza larghezza). Con i valori generici (TUNE1 0x30, niente
-+	 * pre-enfasi) i trasferimenti IN lunghi verso l'host si bloccano (Mac: "device not responding").
-+	 * Il DTB della release non si può modificare (lo stub stage-1 lo patcha a offset fissi), quindi si fa qui.
-+	 * L'HSTX_TRIM resta quello del fuse (nvmem), come in Samsung.
++	 * SM-T545: board HS tuning taken from the Samsung DT (sdm670-sec-gtactivexl-eif-r01, qusb-phy-init-seq:
++	 * IMP_CTRL1 0x1e, TUNE1 0x67 = level-3 pre-emphasis at half width). With the generic values (TUNE1 0x30, no
++	 * pre-emphasis) long IN transfers to the host stall (Mac: "device not responding").
++	 * The release DTB can't be modified (the stage-1 stub patches it at fixed offsets), so it's done here.
++	 * HSTX_TRIM stays the fused one (nvmem), as on Samsung.
 +	 */
 +	if (of_machine_is_compatible("samsung,gtactivexl")) {
 +		if (!or->imp_res_offset.override) {

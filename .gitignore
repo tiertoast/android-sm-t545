@@ -1,4 +1,4 @@
-# --- Mai pubblicare: binari, firmware, blob proprietari, dump con identificativi ---
+# --- Never publish: binaries, firmware, proprietary blobs, dumps with identifiers ---
 firmware/
 *.img
 *.img.lz4
@@ -15,27 +15,28 @@ firmware/
 *.apk
 *.apex
 
-# Output grezzo della diagnostica (contiene seriali, MAC, ecc.)
+# Raw diagnostic output (contains serials, MACs, etc.)
 diagnostics/*
 !diagnostics/.gitkeep
 !diagnostics/README.md
 !diagnostics/summary-*.md
 
-# Blob proprietari estratti dal dispositivo
+# Proprietary blobs extracted from the device
 vendor/*
 !vendor/.gitkeep
 !vendor/README.md
 
-# Sorgenti esterni clonati (si gestiscono fuori repo o come submodule)
+# Cloned external sources (kept outside the repo)
 kernel/src/
 kernel/out/
 external/
 
-# Chiavi
+# Keys
 *.pem
 *.pk8
 *.x509.pem
 lineage-priv/
+adb_keys
 
 # macOS
 .DS_Store

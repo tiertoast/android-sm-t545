@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pixel Launcher: elenco completo dei permessi privilegiati come in privapp-permissions-google-se.xml
-     di PixelOS gms-17 (ramo seventeen); quello del repo launcher ne omette alcuni. -->
+<!-- Pixel Launcher: full list of privileged permissions as in privapp-permissions-google-se.xml
+     of PixelOS gms-17 (branch seventeen); the launcher repo's list omits some. -->
 <permissions>
     <privapp-permissions package="com.google.android.apps.nexuslauncher">
         <permission name="android.permission.ALLOW_SLIPPERY_TOUCHES"/>

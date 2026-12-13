@@ -1,6 +1,6 @@
 #!/vendor/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# SM-T545 (nostra): the PM660 RTC cannot be set from Linux and counts from 1971; without the offset the stock time_daemon
+# SM-T545 (ours): the PM660 RTC cannot be set from Linux and counts from 1971; without the offset the stock time_daemon
 # kept, every boot starts at the build date until the network time arrives. Keep "system time - RTC" in /data/vendor/t545
 # and restore it at boot (docs/a17-kernel-review.md, point 38).
 F=/data/vendor/t545/rtc_offset

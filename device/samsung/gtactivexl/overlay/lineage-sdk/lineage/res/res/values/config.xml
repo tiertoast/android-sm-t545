@@ -9,7 +9,7 @@
     <integer name="config_deviceHardwareKeys">91</integer>
     <integer name="config_deviceHardwareWakeKeys">91</integer>
 
-    <!-- Tablet: schermata di blocco che ruota come il resto (impostazione Lineage lockscreen_rotation, default spento).
-         La config AOSP config_enableLockScreenRotation è già true per sw600dp; SystemUI di Lineage richiede anche questa. -->
+    <!-- Tablet: lock screen that rotates like everything else (Lineage setting lockscreen_rotation, off by default).
+         The AOSP config_enableLockScreenRotation is already true for sw600dp; Lineage's SystemUI also requires this one. -->
     <bool name="config_lockScreenRotationEnabledByDefault">true</bool>
 </resources>

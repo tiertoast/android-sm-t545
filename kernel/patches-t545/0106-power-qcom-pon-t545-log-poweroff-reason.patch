@@ -13,9 +13,9 @@
  }
  
 +/*
-+ * SM-T545: motivo dell'ultimo spegnimento/accensione per PM660 (SID0) e PM660L (SID2), come lo stampava il driver
-+ * qpnp-power-on di Samsung. I registri restano bloccati fino allo spegnimento successivo: stamparli a ogni avvio
-+ * permette di leggere i fault hardware (es. GP_FAULT1 su PM660L) anche dopo più riavvii.
++ * SM-T545: reason of the last power-off/power-on for PM660 (SID0) and PM660L (SID2), as Samsung's qpnp-power-on
++ * driver printed it. The registers stay latched until the next power-off: printing them at every boot
++ * shows hardware faults (e.g. GP_FAULT1 on PM660L) even after several reboots.
 + */
 +static const char * const t545_fault_names[16] = {
 +	"GP_FAULT0", "GP_FAULT1", "GP_FAULT2", "GP_FAULT3", "MBG", "OVLO", "UVLO", "AVDD_RB",
@@ -34,19 +34,19 @@
 +	for (i = 0; i < 11; i++)
 +		if (regmap_read(map, base + 0xc0 + i, &r[i]))
 +			return;
-+	/* 0xc7: bit7 = sequenza POFF, bit6 = sequenza FAULT, bit5 = S3 reset */
++	/* 0xc7: bit7 = POFF sequence, bit6 = FAULT sequence, bit5 = S3 reset */
 +	if (r[7] & BIT(6)) {
 +		unsigned int f = r[8] | (r[9] << 8);
 +
 +		for (i = 0; i < 16; i++)
 +			if (f & BIT(i))
 +				n += scnprintf(why + n, sizeof(why) - n, " %s", t545_fault_names[i]);
-+		dev_warn(dev, "t545 PMIC SID%d: ultimo spegnimento per FAULT:%s\n", sid, n ? why : " ?");
++		dev_warn(dev, "t545 PMIC SID%d: last power-off by FAULT:%s\n", sid, n ? why : " ?");
 +	} else if (r[7] & BIT(7)) {
 +		for (i = 0; i < 8; i++)
 +			if (r[5] & BIT(i))
 +				n += scnprintf(why + n, sizeof(why) - n, " %s", t545_poff_names[i]);
-+		dev_info(dev, "t545 PMIC SID%d: ultimo spegnimento POFF:%s\n", sid, n ? why : " ?");
++		dev_info(dev, "t545 PMIC SID%d: last power-off POFF:%s\n", sid, n ? why : " ?");
 +	}
 +	dev_info(dev, "t545 PMIC SID%d PON c0..ca: %*ph\n", sid, 11, (u8 []){ r[0], r[1], r[2], r[3], r[4], r[5],
 +		 r[6], r[7], r[8], r[9], r[10] });

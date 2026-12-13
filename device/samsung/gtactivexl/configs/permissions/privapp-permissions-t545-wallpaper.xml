@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sfondo e stile Pixel (system_ext): elenco completo da privapp-permissions-google-se.xml di PixelOS gms-17; quello del repo themepicker ne omette uno. -->
+<!-- Pixel Wallpaper & style (system_ext): full list from privapp-permissions-google-se.xml of PixelOS gms-17; the themepicker repo's list omits one. -->
 <permissions>
     <privapp-permissions package="com.google.android.apps.wallpaper">
         <permission name="android.permission.BIND_WALLPAPER"/>

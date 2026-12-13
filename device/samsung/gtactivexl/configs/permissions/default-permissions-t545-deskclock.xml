@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Orologio Google: notifiche concesse in partenza, come in default-permissions.xml di PixelOS gms-17 -->
+<!-- Google Clock: notifications granted from the start, as in PixelOS gms-17's default-permissions.xml -->
 <exceptions>
     <exception package="com.google.android.deskclock">
         <permission name="android.permission.POST_NOTIFICATIONS" fixed="false"/>

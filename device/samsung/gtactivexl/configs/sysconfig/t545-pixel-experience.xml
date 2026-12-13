@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- Funzioni "Pixel experience" (come PixelOS gms-17, pixel_experience_2017..2025.xml): Android System Intelligence le usa per
-     abilitare le funzioni Pixel come le schede di At a Glance. Solo i flag, niente servizi Pixel aggiuntivi. -->
+<!-- "Pixel experience" features (like PixelOS gms-17, pixel_experience_2017..2025.xml): Android System Intelligence uses them to
+     enable Pixel features such as the At a Glance cards. Flags only, no extra Pixel services. -->
 <config>
     <feature name="com.google.android.feature.PIXEL_EXPERIENCE" />
     <feature name="com.google.android.feature.PIXEL_2017_EXPERIENCE" />

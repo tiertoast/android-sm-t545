@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ruolo "intelligenza dell'interfaccia di sistema" ad Android System Intelligence, come sui Pixel.
-// Android 17 avvia i componenti Private Compute Core (PCC) di ASI solo se ASI ha uno dei ruoli SYSTEM_*_INTELLIGENCE
-// (PccSandboxManagerInternal.updateAllowedPackagesForUser); senza: "Denying process start for com.google.android.as
-// with PCC UID ... as it is not an allowed package" e At a Glance non riceve le schede dell'app Google.
+// "System UI intelligence" role for Android System Intelligence, like on Pixels.
+// Android 17 starts ASI's Private Compute Core (PCC) components only if ASI holds one of the SYSTEM_*_INTELLIGENCE roles
+// (PccSandboxManagerInternal.updateAllowedPackagesForUser); otherwise: "Denying process start for com.google.android.as
+// with PCC UID ... as it is not an allowed package" and At a Glance doesn't get the Google app's cards.
 runtime_resource_overlay {
     name: "T545IntelligenceOverlay",
     product_specific: true,

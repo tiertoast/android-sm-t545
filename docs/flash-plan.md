@@ -1,166 +1,166 @@
-# Piano del primo flash
+# First flash plan
 
-Stato: **Fase 1 completata il 2026-12-04** (root + backup). **Fase 2 pronta per il flash** (2026-12-05). Ogni passo con ⚡ scrive sul tablet e va confermato esplicitamente in chat.
-Legenda: **[V]** verificato · **[D]** documentato da terzi · **[I]** ipotesi da confermare sul campo.
+State: **Phase 1 completed on 2026-12-04** (root + backup). **Phase 2 ready to flash** (2026-12-05). Every step marked ⚡ writes to the tablet and must be explicitly confirmed in chat.
+Legend: **[V]** verified · **[D]** documented by third parties · **[I]** hypothesis to be confirmed in the field.
 
-## Fatti alla base del piano
-- Firmware sul tablet = firmware scaricato: `T545XXS4CWJ1`, bootloader S4, rollback B4 [V].
-- Download mode: OEM LOCK OFF (U), FRP OFF, nessun KG STATUS, WARRANTY VOID 0x0 [V].
-- `boot.img` stock ha **ramdisk = 0 byte**; `recovery.img` ha ramdisk (11,9 MB) [V, analisi header].
-  → Magisk va installato in **modalità Recovery** (si avvia con root solo entrando con la combinazione tasti recovery).
-- L'AP stock contiene anche `persist.img.ext4.lz4` e `userdata.img.ext4.lz4` [V]: un flash dell'AP completo
-  **sovrascrive `persist`** (calibrazioni sensori/camera/Wi-Fi). Per questo il primo flash usa un AP *senza* `persist`.
-- `vbmeta.img` stock: AVB, flags = 0 [V]. `scripts/vbmeta_disable.py` produce la versione flags = 3 (1 byte cambiato) [V].
-- Magisk: ultima release **v31.1** (2026-10-25), github.com/topjohnwu/Magisk [V]. Procedura Samsung ufficiale:
-  patch dell'intero AP, flash BL + AP patchato + CP + **CSC** (non HOME_CSC), wipe dati obbligatorio [D: docs Magisk].
-- Il primo flash non ufficiale porta **WARRANTY VOID a 0x1 in modo permanente** [D]. Accettato: tablet dedicato.
+## Facts behind the plan
+- Firmware on the tablet = downloaded firmware: `T545XXS4CWJ1`, bootloader S4, rollback B4 [V].
+- Download mode: OEM LOCK OFF (U), FRP OFF, no KG STATUS, WARRANTY VOID 0x0 [V].
+- The stock `boot.img` has **ramdisk = 0 bytes**; `recovery.img` has a ramdisk (11.9 MB) [V, header analysis].
+  → Magisk must be installed in **Recovery mode** (it boots with root only when entering with the recovery key combo).
+- The stock AP also contains `persist.img.ext4.lz4` and `userdata.img.ext4.lz4` [V]: flashing the full AP
+  **overwrites `persist`** (sensor/camera/Wi-Fi calibrations). That's why the first flash uses an AP *without* `persist`.
+- Stock `vbmeta.img`: AVB, flags = 0 [V]. `scripts/vbmeta_disable.py` produces the flags = 3 version (1 byte changed) [V].
+- Magisk: latest release **v31.1** (2026-10-25), github.com/topjohnwu/Magisk [V]. Official Samsung procedure:
+  patch the whole AP, flash BL + patched AP + CP + **CSC** (not HOME_CSC), data wipe required [D: Magisk docs].
+- The first unofficial flash sets **WARRANTY VOID to 0x1 permanently** [D]. Accepted: dedicated tablet.
 
 ---
 
-## Fase 1 — Root con Magisk (scopo: backup di efs/persist)
+## Phase 1: Root with Magisk (goal: backup of efs/persist)
 
-### 1.1 Preparazione (nessuna scrittura sulle partizioni) — ✅ completata 2026-12-04
-Risultato [V]: `firmware/patched/magisk_patched-31100_ExtLv.tar` (3,99 GB, sha256 `934a1114…1fd240c`, copia
-verificata col checksum calcolato sul tablet). Contenuto: `boot.img`, `recovery.img`, `vbmeta.img` modificati;
-system, vendor, dtbo, meta-data invariati; **nessun persist/userdata**.
-- `recovery.img`: ramdisk Magisk (12,1 MB) + kernel patchato.
-- `boot.img`: ancora senza ramdisk, kernel patchato (Magisk rimuove le protezioni Samsung).
-- `vbmeta.img`: flags = 3, **identico byte per byte** a quello prodotto da `scripts/vbmeta_disable.py` (sha256 `b3bb6f48…`).
+### 1.1 Preparation (no writes to partitions): ✅ completed 2026-12-04
+Result [V]: `firmware/patched/magisk_patched-31100_ExtLv.tar` (3.99 GB, sha256 `934a1114…1fd240c`, copy
+verified against the checksum computed on the tablet). Contents: modified `boot.img`, `recovery.img`, `vbmeta.img`;
+system, vendor, dtbo, meta-data unchanged; **no persist/userdata**.
+- `recovery.img`: Magisk ramdisk (12.1 MB) + patched kernel.
+- `boot.img`: still without ramdisk, patched kernel (Magisk removes the Samsung protections).
+- `vbmeta.img`: flags = 3, **byte-for-byte identical** to the one produced by `scripts/vbmeta_disable.py` (sha256 `b3bb6f48…`).
 
-1. Sul Mac: scaricare `Magisk-v31.1.apk` **solo** da https://github.com/topjohnwu/Magisk/releases e installarlo:
+1. On the Mac: download `Magisk-v31.1.apk` **only** from https://github.com/topjohnwu/Magisk/releases and install it:
    `adb install Magisk-v31.1.apk`
-2. ✅ AP stock senza `persist` e `userdata` già pronto (`scripts/make-ap-nopersist.sh` → `firmware/patched/AP_nopersist.tar`):
-   l'AP risultante contiene boot, recovery, system, vendor, dtbo, vbmeta, meta-data.
-3. Copiarlo sul tablet **via adb, non MTP** (MTP corrompe i file grandi):
+2. ✅ Stock AP without `persist` and `userdata` already prepared (`scripts/make-ap-nopersist.sh` → `firmware/patched/AP_nopersist.tar`):
+   the resulting AP contains boot, recovery, system, vendor, dtbo, vbmeta, meta-data.
+3. Copy it to the tablet **via adb, not MTP** (MTP corrupts large files):
    `adb push firmware/patched/AP_nopersist.tar /sdcard/Download/`
-4. App Magisk → Installa → **spuntare "Modalità Recovery"** → "Seleziona e patcha un file" → l'AP.
-5. Recuperare il risultato: `adb pull /sdcard/Download/magisk_patched-31100_XXXXX.tar firmware/patched/`
-6. Verificare sul Mac il contenuto del tar patchato (`tar -tvf`): deve contenere `recovery.img` modificato e `vbmeta.img`.
+4. Magisk app → Install → **tick "Recovery Mode"** → "Select and Patch a File" → the AP.
+5. Get the result back: `adb pull /sdcard/Download/magisk_patched-31100_XXXXX.tar firmware/patched/`
+6. Check the contents of the patched tar on the Mac (`tar -tvf`): it must contain a modified `recovery.img` and `vbmeta.img`.
 
 ### 1.2 ⚡ Flash 1 (Windows, Odin 3.14)
-- Opzioni Odin: Auto Reboot **sì**, Re-Partition **no**, F. Reset Time **sì**.
-- Slot: **BL** = `BL_…CWJ1…`, **AP** = `magisk_patched….tar`, **CP** = `CP_…CWJ3…`, **CSC** = `CSC_OMC_OXM…` (non HOME_CSC).
-- A fine flash il tablet si riavvia: **subito** tenere premuti **Power + Volume Su** fino al logo [I: combinazione
-  recovery dei tablet Samsung senza Bixby], poi rilasciare. Si entra in Android con Magisk attivo.
-- Primo avvio: configurazione minima, niente account. Riabilitare Debug USB. Aprire Magisk → completa la configurazione
-  (riavvio automatico: anche questa volta con Power + Volume Su).
-- Senza la combinazione tasti il tablet avvia Android **senza** root: è normale con Magisk in recovery.
+- Odin options: Auto Reboot **on**, Re-Partition **off**, F. Reset Time **on**.
+- Slots: **BL** = `BL_…CWJ1…`, **AP** = `magisk_patched….tar`, **CP** = `CP_…CWJ3…`, **CSC** = `CSC_OMC_OXM…` (not HOME_CSC).
+- When the flash ends the tablet reboots: **immediately** hold **Power + Volume Up** until the logo [I: recovery
+  combo of Samsung tablets without Bixby], then release. Android starts with Magisk active.
+- First boot: minimal setup, no accounts. Re-enable USB debugging. Open Magisk → complete the setup
+  (automatic reboot: again with Power + Volume Up).
+- Without the key combo the tablet starts Android **without** root: normal with Magisk in recovery.
 
-### 1.2-bis Esito del Flash 1 [V, 2026-12-04]
-- Primo tentativo Odin: `FAIL` a `SetupConnection` → nessuna scrittura. Risolto con **porta USB-C posteriore
-  della scheda madre** + Odin avviato **come amministratore**. Secondo tentativo: `PASS`.
-- Al primo avvio: ciclo logo → bootloader → logo, poi recovery stock con "Can't load Android system"
-  (`integrity_failed`). Risolto con **Factory data reset** dalla recovery (i dati cifrati precedenti non erano
-  più leggibili). Poi Android si avvia.
-- `ro.boot.warranty_bit=1` (Knox scattato), `verifiedbootstate=orange`, kernel `4.9.227-23809241` patchato da Magisk.
-- Avvio normale = **senza root**. Con Power + Volume Su rilasciati alla schermata del bootloader → Magisk 31.1 attivo.
-- `su` da adb negato finché in Magisk → Impostazioni → Superuser non si imposta l'accesso **"App e ADB"**
-  e si autorizza **Shell**. Dopo: `uid=0(root) … context=u:r:magisk:s0`.
+### 1.2-bis Result of Flash 1 [V, 2026-12-04]
+- First Odin attempt: `FAIL` at `SetupConnection` → nothing written. Fixed with the **rear USB-C port of the
+  motherboard** + Odin started **as administrator**. Second attempt: `PASS`.
+- On first boot: loop logo → bootloader → logo, then stock recovery with "Can't load Android system"
+  (`integrity_failed`). Fixed with a **Factory data reset** from recovery (the previous encrypted data was no longer
+  readable). Then Android starts.
+- `ro.boot.warranty_bit=1` (Knox tripped), `verifiedbootstate=orange`, kernel `4.9.227-23809241` patched by Magisk.
+- Normal boot = **no root**. With Power + Volume Up released at the bootloader screen → Magisk 31.1 active.
+- `su` from adb denied until Magisk → Settings → Superuser access is set to **"Apps and ADB"**
+  and **Shell** is authorized. After that: `uid=0(root) … context=u:r:magisk:s0`.
 
-### 1.3 Backup (sola lettura) — ✅ completato
-`firmware/backup-20261204-212426/`: 51 partizioni + `efs-files.tar` (121 voci), 640 MB, `SHA256SUMS`.
-Confronto hash backup ↔ partizione viva identico per efs, sec_efs, persist, modemst1, modemst2, fsg, param, steady [V].
-`persist` è quello **originale** (l'AP flashato non conteneva persist).
+### 1.3 Backup (read-only): ✅ completed
+`firmware/backup-20261204-212426/`: 51 partitions + `efs-files.tar` (121 entries), 640 MB, `SHA256SUMS`.
+Hash comparison backup ↔ live partition identical for efs, sec_efs, persist, modemst1, modemst2, fsg, param, steady [V].
+`persist` is the **original** one (the flashed AP had no persist).
 
 ```bash
 scripts/backup-partitions.sh
 ```
-Copia in `firmware/backup-<data>/` tutte le partizioni piccole (efs, sec_efs, persist, modemst1/2, fsg, param,
-steady, boot, recovery, dtbo, vbmeta, …) con SHA-256. Fare una **seconda copia** su NAS/disco esterno.
-Il backup contiene IMEI e chiavi: mai nel repository (già escluso dal `.gitignore`).
+Copies all small partitions (efs, sec_efs, persist, modemst1/2, fsg, param, steady, boot, recovery, dtbo,
+vbmeta, …) with SHA-256 into `firmware/backup-<date>/`. Make a **second copy** on a NAS/external disk.
+The backup contains the IMEI and keys: never in the repository (already excluded by `.gitignore`).
 
-**Uscita dalla Fase 1:** backup verificato in due posti. Da qui il rischio residuo è solo "reflash", non perdita di dati unici.
+**Exit from Phase 1:** backup verified in two places. From here the residual risk is only "reflash", not loss of unique data.
 
 ---
 
-## Fase 2 — Primo avvio Android 16 (Strategia A: GSI)
+## Phase 2: First Android 16 boot (strategy A: GSI)
 
-### 2.1 Preparazione — ✅ completata 2026-12-05 (tutto sul Mac)
-**Ambiente di build:** OrbStack 2.2.5 + VM `t545-build` (Ubuntu 24.04 **arm64**, build nativa, 11 core / 11 GB).
-Il sorgente sta sul disco ext4 della VM (`~/t545/kernel`): il disco APFS del Mac non distingue maiuscole/minuscole
-e il kernel contiene file che differiscono solo per quello (es. `xt_DSCP.c` / `xt_dscp.c`).
+### 2.1 Preparation: ✅ completed 2026-12-05 (all on the Mac)
+**Build environment:** OrbStack 2.2.5 + VM `t545-build` (Ubuntu 24.04 **arm64**, native build, 11 cores / 11 GB).
+The source lives on the VM's ext4 disk (`~/t545/kernel`): the Mac's APFS disk is case-insensitive
+and the kernel contains files that differ only by case (e.g. `xt_DSCP.c` / `xt_dscp.c`).
 
-**Kernel** [V] — `klarnet2009/android_kernel_samsung_gtactivexl` @ `a84d69af9`, compilato con `scripts/orb/build-kernel.sh`:
-- Revisione dei commit: import Samsung non modificato; commit CRLF = solo fine riga (0 righe di contenuto diverse);
-  Makefile (clang diretto); `cpuset_v2_mode` (4 righe); tooling; stub BPF Android 16. Nessuna modifica sospetta.
-- Toolchain: clang 18.1.3 Ubuntu, binutils aarch64 native, dtc 1.7.0 (il `tools/dtc` del sorgente è un binario x86_64),
-  `mkbootimg.py` AOSP. Build completa ~2 min 40 s; incrementale ~20 s.
-- `.config`: UH, UH_RKP, UH_LKM_BLOCK, SECURITY_DEFEX, FIVE, MODULE_SIG_FORCE **disattivati**; BLK_CGROUP, CRYPTO_LZ4 attivi.
-- Versione **`4.9.227-23809241`** esatta (vermagic `SMP preempt mod_unload modversions aarch64`): necessaria perché il
-  vendor carica `/vendor/lib/modules/qca_cld3_wlan.ko` (Wi-Fi). Un `.scmversion` vuoto evita il suffisso `+`.
-- Prova di provenienza contro il tarball Samsung ufficiale: **ancora da fare** (serve scaricare
-  `SM-T545_EUR_RR_Opensource.zip` da opensource.samsung.com, con login).
-- `boot-permissive.img` (`androidboot.selinux=permissive`) e `boot-enforcing.img`: header identico allo stock
-  (verificato da `mkboot.py`), 64 MiB.
+**Kernel** [V]: `klarnet2009/android_kernel_samsung_gtactivexl` @ `a84d69af9`, built with `scripts/orb/build-kernel.sh`:
+- Commit review: unmodified Samsung import; CRLF commit = line endings only (0 content lines differ);
+  Makefile (direct clang); `cpuset_v2_mode` (4 lines); tooling; Android 16 BPF stub. Nothing suspicious.
+- Toolchain: clang 18.1.3 Ubuntu, native aarch64 binutils, dtc 1.7.0 (the source's `tools/dtc` is an x86_64 binary),
+  AOSP `mkbootimg.py`. Full build ~2 min 40 s; incremental ~20 s.
+- `.config`: UH, UH_RKP, UH_LKM_BLOCK, SECURITY_DEFEX, FIVE, MODULE_SIG_FORCE **disabled**; BLK_CGROUP, CRYPTO_LZ4 enabled.
+- Exact version **`4.9.227-23809241`** (vermagic `SMP preempt mod_unload modversions aarch64`): needed because the
+  vendor loads `/vendor/lib/modules/qca_cld3_wlan.ko` (Wi-Fi). An empty `.scmversion` avoids the `+` suffix.
+- Provenance check against the official Samsung tarball: **still to do** (needs
+  `SM-T545_EUR_RR_Opensource.zip` from opensource.samsung.com, with login).
+- `boot-permissive.img` (`androidboot.selinux=permissive`) and `boot-enforcing.img`: header identical to stock
+  (verified with `mkboot.py`), 64 MiB.
 
-**GSI** [V] — `aosp-arm64-ab-vanilla-16.0-20250625.img.xz` (ponces/treble_aosp), sha256 `f3abc15e…6c831` = digest GitHub.
-`treble_arm64_bvN-userdebug 16 BP2A.250605.031.A3`, patch 2025-06-05, ext4 2,3 GiB (partizione system 4,6 GiB).
-`ro.debuggable=1`, `ro.adb.secure=0`, `persist.sys.usb.config=adb` → **adb attivo e senza autorizzazione già durante il boot**
-(utile per leggere logcat anche se l'interfaccia non parte). Convertito in sparse `system.img.ext4` (andata/ritorno verificata).
+**GSI** [V]: `aosp-arm64-ab-vanilla-16.0-20250625.img.xz` (ponces/treble_aosp), sha256 `f3abc15e…6c831` = GitHub digest.
+`treble_arm64_bvN-userdebug 16 BP2A.250605.031.A3`, patch 2025-06-05, ext4 2.3 GiB (system partition 4.6 GiB).
+`ro.debuggable=1`, `ro.adb.secure=0`, `persist.sys.usb.config=adb` → **adb active and unauthenticated already during boot**
+(useful to read logcat even if the UI doesn't start). Converted to sparse `system.img.ext4` (round trip verified).
 
-**Nomi file** verificati contro il PIT `GTACTIVEXL_EUR_OPEN.pit` del CSC: `boot.img`, `vbmeta.img`, `system.img.ext4`,
+**File names** checked against the CSC's PIT `GTACTIVEXL_EUR_OPEN.pit`: `boot.img`, `vbmeta.img`, `system.img.ext4`,
 `product.img.ext4`, `recovery.img`, `userdata.img.ext4` [V].
 
-**Pacchetti Odin** in `firmware/odin-flash2/` (SHA256SUMS nella cartella):
-| File | Contenuto | Uso |
+**Odin packages** in `firmware/odin-flash2/` (SHA256SUMS in the folder):
+| File | Contents | Use |
 |---|---|---|
-| `AP_A16GSI_permissive.tar` | boot (permissive) + vbmeta flags=3 + system GSI | **Flash 2** |
-| `AP_product_vuota.tar` | `product` ext4 vuoto (64 MB) | solo se il GSI va in bootloop per colpa delle app/overlay Samsung in `product` |
-| `AP_boot_enforcing.tar` | boot SELinux enforcing | test enforcing (Flash 3) |
-| `AP_boot_permissive.tar` | solo boot permissive (64 MiB) | ritorno rapido dal test enforcing |
+| `AP_A16GSI_permissive.tar` | boot (permissive) + vbmeta flags=3 + GSI system | **Flash 2** |
+| `AP_product_vuota.tar` | empty `product` ext4 (64 MB) | only if the GSI bootloops because of the Samsung apps/overlays in `product` |
+| `AP_boot_enforcing.tar` | SELinux enforcing boot | enforcing test (Flash 3) |
+| `AP_boot_permissive.tar` | permissive boot only (64 MiB) | quick way back from the enforcing test |
 
 ### 2.2 ⚡ Flash 2
-1. Download mode; Odin come amministratore, porta USB-C posteriore. Solo slot **AP** = `AP_A16GSI_permissive.tar`.
-   Re-Partition spento. Auto Reboot acceso.
-2. Al riavvio è atteso il passaggio dalla recovery ("Can't load Android system", i dati attuali appartengono ad
-   Android 11): scegliere **Factory data reset**, poi Reboot. Se non compare: Power + Volume Su tenuti fino alla recovery.
-3. Avvio **senza combinazioni di tasti** (la recovery Magisk non serve più). Primo avvio fino a 10 minuti.
-4. Collegare al Mac: `adb devices` dovrebbe rispondere anche durante l'animazione → raccolta log.
+1. Download mode; Odin as administrator, rear USB-C port. Only the **AP** slot = `AP_A16GSI_permissive.tar`.
+   Re-Partition off. Auto Reboot on.
+2. On reboot a pass through recovery is expected ("Can't load Android system", the current data belongs to
+   Android 11): choose **Factory data reset**, then Reboot. If it doesn't appear: hold Power + Volume Up until recovery.
+3. Boot **without key combos** (the Magisk recovery is no longer needed). First boot up to 10 minutes.
+4. Connect to the Mac: `adb devices` should answer even during the animation → log collection.
 
-### 2.3 Criteri di successo (in ordine)
-1. Compare il logo Samsung + avviso bootloader sbloccato → il bootloader accetta boot e vbmeta.
-2. `adb` risponde durante il boot (anche se l'interfaccia non parte) → si raccolgono `logcat` e `dmesg`.
-3. Avvio dell'interfaccia Android 16.
-4. Checklist hardware: display, touch, Wi-Fi, audio, batteria, sensori, fotocamere, BT → `docs/bringup-status.md`.
+### 2.3 Success criteria (in order)
+1. The Samsung logo + unlocked-bootloader warning appear → the bootloader accepts boot and vbmeta.
+2. `adb` answers during boot (even if the UI doesn't start) → `logcat` and `dmesg` get collected.
+3. The Android 16 UI starts.
+4. Hardware checklist: display, touch, Wi-Fi, audio, battery, sensors, cameras, BT → `docs/bringup-status.md`.
 
-### 2.4 Se non parte
-- Bootloop prima dell'animazione → `AP_product_vuota.tar`, poi factory reset.
-- Qualsiasi blocco → ripristino: `firmware/odin-rescue/` (vedi Procedura anti-bootloop). Il backup di efs/persist esiste.
-
----
-
-## Fase 2-bis (alternativa) — Release Android 17 di klarnet2009
-Flash della release `a17-n52r` (`T545_A17N52R_AP.tar` + `T545_A17_userdata_wipe.tar` + vbmeta flags=3) come
-**test esplorativo** sul tablet vuoto, per misurare cosa funziona. Binari di terzi non verificabili: niente account
-personali finché non è ricostruita da sorgente. Da decidere dopo la Fase 2.
+### 2.4 If it doesn't boot
+- Bootloop before the animation → `AP_product_vuota.tar`, then factory reset.
+- Any other block → restore: `firmware/odin-rescue/` (see the anti-bootloop procedure). The efs/persist backup exists.
 
 ---
 
-## Procedura anti-bootloop (valida in ogni fase)
-1. **Entrare in Download mode da qualsiasi stato** (anche schermo nero o bootloop): cavo USB collegato al PC,
-   tenere premuti **Volume Giù + Volume Su** a lungo (fino a 60–90 s) senza toccare Power [D klarnet2009].
-   In alternativa, durante un riavvio: Volume Giù + Power ~7 s per spegnere/riavviare, poi subito Volume Giù + Volume Su.
-2. **Ripristino completo stock** (Odin): BL + AP stock + CP + CSC (`CSC_OMC_OXM…`, wipe dati).
-   ⚠️ L'AP stock sovrascrive `persist`: dopo un ripristino stock completo, rimettere il `persist` del backup
-   (richiede root) oppure usare l'AP senza persist.
-3. **Ripristino parziale** (ROM non parte ma il resto è sano): AP con soli `boot.img` + `vbmeta.img` + `system` stock.
-4. Uscita dalla Download mode senza flash: Volume Giù + tasto laterale > 7 s.
-5. Mai flashare un vbmeta vuoto, mai immagini raw nello slot di un `.img.ext4` (Download mode si blocca) [D klarnet2009].
-6. Mai usare Re-Partition / file PIT in Odin.
+## Phase 2-bis (alternative): klarnet2009's Android 17 release
+Flash the `a17-n52r` release (`T545_A17N52R_AP.tar` + `T545_A17_userdata_wipe.tar` + vbmeta flags=3) as an
+**exploratory test** on the empty tablet, to measure what works. Unverifiable third-party binaries: no personal
+accounts until rebuilt from source. To be decided after Phase 2.
 
-## Script
-| Script | Stato |
+---
+
+## Anti-bootloop procedure (valid in every phase)
+1. **Enter Download mode from any state** (even black screen or bootloop): USB cable connected to the PC,
+   hold **Volume Down + Volume Up** for a long time (up to 60–90 s) without touching Power [D klarnet2009].
+   Alternatively, during a reboot: Volume Down + Power ~7 s to power off/restart, then immediately Volume Down + Volume Up.
+2. **Full stock restore** (Odin): BL + stock AP + CP + CSC (`CSC_OMC_OXM…`, data wipe).
+   ⚠️ The stock AP overwrites `persist`: after a full stock restore, put back the backed-up `persist`
+   (needs root) or use the AP without persist.
+3. **Partial restore** (ROM doesn't boot but the rest is healthy): AP with only `boot.img` + `vbmeta.img` + stock `system`.
+4. Leaving Download mode without flashing: Volume Down + side key > 7 s.
+5. Never flash an empty vbmeta, never raw images into the slot of an `.img.ext4` (Download mode hangs) [D klarnet2009].
+6. Never use Re-Partition / PIT files in Odin.
+
+## Scripts
+| Script | State |
 |---|---|
-| `scripts/diagnose.sh` | ✅ usato |
-| `scripts/vbmeta_disable.py` | ✅ provato sul vbmeta stock (offset 120: 0 → 3) |
-| `scripts/backup-partitions.sh` | ✅ sintassi verificata, da eseguire dopo la Fase 1 |
-| `scripts/make-ap-nopersist.sh` | ✅ eseguito: `firmware/patched/AP_nopersist.tar` (sha256 `359be74d…7809e`), senza persist/userdata |
-| `scripts/orb/build-kernel.sh` | ✅ build kernel + boot.img nella VM OrbStack sul Mac |
+| `scripts/diagnose.sh` | ✅ used |
+| `scripts/vbmeta_disable.py` | ✅ tested on the stock vbmeta (offset 120: 0 → 3) |
+| `scripts/backup-partitions.sh` | ✅ used after Phase 1 |
+| `scripts/make-ap-nopersist.sh` | ✅ run: `firmware/patched/AP_nopersist.tar` (sha256 `359be74d…7809e`), without persist/userdata |
+| `scripts/orb/build-kernel.sh` | ✅ kernel + boot.img build in the OrbStack VM on the Mac |
 
-## Flash 3 — test SELinux enforcing (preparato 2026-12-05)
-- Solo partizione `boot`: system, vendor e dati restano intatti, **nessun factory reset**.
-- `AP_boot_enforcing.tar` (boot sha256 `47d4444b…`): stessa cmdline del permissive senza `androidboot.selinux=permissive` [V].
-- Odin: solo slot AP, Auto Reboot sì, Re-Partition no.
-- Esito atteso: avvio normale, `getenforce` = `Enforcing`; poi raccolta denial e prova delle funzioni.
-- Se non avvia (bootloop oltre ~5 min): Power+VolGiù 7 s fino allo spegnimento, poi Power+VolGiù+VolSu con cavo collegato →
-  Download mode → `AP_boot_permissive.tar` (boot sha256 `988bf252…`).
+## Flash 3: SELinux enforcing test (prepared 2026-12-05)
+- Only the `boot` partition: system, vendor and data stay intact, **no factory reset**.
+- `AP_boot_enforcing.tar` (boot sha256 `47d4444b…`): same cmdline as permissive without `androidboot.selinux=permissive` [V].
+- Odin: AP slot only, Auto Reboot on, Re-Partition off.
+- Expected result: normal boot, `getenforce` = `Enforcing`; then collect denials and test the functions.
+- If it doesn't boot (bootloop beyond ~5 min): Power+VolDown 7 s until it turns off, then Power+VolDown+VolUp with the cable
+  connected → Download mode → `AP_boot_permissive.tar` (boot sha256 `988bf252…`).

@@ -5,9 +5,9 @@
  	dwc->usb2_gadget_lpm_disable = device_property_read_bool(dev,
  				"snps,usb2-gadget-lpm-disable");
 +	/*
-+	 * SM-T545: il DTB scheda della release non si può modificare (lo stub stage-1 lo patcha a offset fissi).
-+	 * Con LPM USB2 attivo il link si blocca a metà dei trasferimenti verso host che usano L1 (Mac: "device not
-+	 * responding"); il DT Samsung segnala l'erratum LPM su questo core. Niente LPM in gadget.
++	 * SM-T545: the release board DTB can't be modified (the stage-1 stub patches it at fixed offsets).
++	 * With USB2 LPM on, the link stalls mid-transfer towards hosts that use L1 (Mac: "device not
++	 * responding"); the Samsung DT flags the LPM erratum on this core. No LPM in gadget mode.
 +	 */
 +	if (of_machine_is_compatible("samsung,gtactivexl"))
 +		dwc->usb2_gadget_lpm_disable = true;

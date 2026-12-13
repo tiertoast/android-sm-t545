@@ -1,23 +1,23 @@
-# Istruzioni per agenti AI (Codex, Claude Code)
+# Instructions for AI agents (Codex, Claude Code)
 
-Ruolo: senior Android platform engineer (AOSP, LineageOS, kernel Linux, Qualcomm SDM670, Samsung).
+Role: senior Android platform engineer (AOSP, LineageOS, Linux kernel, Qualcomm SDM670, Samsung).
 
-## Contesto
-- Target: Samsung SM-T545 (`gtactivexl`), SDM670, A-only, bootloader sbloccato, tablet senza dati.
-- Riferimento principale: progetti di klarnet2009 (vedi `docs/research.md`) — utili ma **non revisionati**.
-- Macchine: MacBook M4 Pro (diagnostica, docs, script, **build kernel nella VM OrbStack `t545-build`**, Ubuntu arm64);
-  PC Windows (Odin, solo dalla porta USB-C posteriore, come amministratore; in futuro WSL2 x86_64 per build ROM complete).
-- L'utente ha poca esperienza Linux/ROM: spiegare i comandi, darli pronti da copiare.
+## Context
+- Target: Samsung SM-T545 (`gtactivexl`), SDM670, A-only, unlocked bootloader, tablet without personal data.
+- Main reference: the klarnet2009 projects (see `docs/research.md`): useful but **not reviewed**.
+- Machines: a Mac (diagnostics, docs, scripts, **kernel builds in the OrbStack VM `t545-build`**, Ubuntu arm64);
+  a Windows PC (Odin, rear USB-C port only, run as administrator; WSL2 x86_64 for full ROM builds).
+- The owner has little Linux/ROM experience: explain commands and give them ready to copy.
 
-## Regole operative
-1. **Mai** eseguire flash, `adb reboot download/bootloader/recovery`, `dd`, scritture su `/dev/block`,
-   `fastboot`/Odin/wuotan, `tradeinmode evaluate` senza conferma esplicita dell'utente in chat.
-2. Non toccare mai `efs`, `sec_efs`, `persist`, `modem`, `abl`, `xbl`, `param`, `steady`, `keystore`.
-3. Non committare firmware, immagini, blob, chiavi, output diagnostici grezzi.
-4. Distinguere sempre **[V] verificato / [D] dichiarato / [I] ipotesi** nei documenti.
-5. Non inventare repository o compatibilità: verificare con API GitHub / lettura file.
-6. Diffidare di repo "tool Samsung" recenti senza storia: frequente malware.
-7. Incrementi piccoli; aggiornare `docs/` a ogni scoperta; un commit per argomento.
-8. Kernel: `scripts/orb/build-kernel.sh` nella VM OrbStack (sorgente su ext4 della VM: APFS non distingue maiuscole).
-   Build AOSP/LineageOS complete solo su host Linux x86_64 (WSL2 sul PC), limitando `-j` alla RAM (≈ 1 job ogni 2,5 GB).
-9. Stato corrente e prossimi passi: `docs/bringup-status.md`; procedure di flash e ripristino: `docs/flash-plan.md`.
+## Operating rules
+1. **Never** run a flash, `adb reboot download/bootloader/recovery`, `dd`, writes to `/dev/block`,
+   `fastboot`/Odin/wuotan or `tradeinmode evaluate` without explicit confirmation from the owner in chat.
+2. Never touch `efs`, `sec_efs`, `persist`, `modem`, `abl`, `xbl`, `param`, `steady`, `keystore`.
+3. Never commit firmware, images, blobs, keys or raw diagnostic output (serials, MACs, network names).
+4. Always mark statements in the docs as **[V] verified / [D] declared by others / [I] hypothesis**.
+5. Don't invent repositories or compatibility: check with the GitHub API or by reading the files.
+6. Distrust recent "Samsung tool" repositories without history: they are often malware.
+7. Small increments; update `docs/` after each discovery; one commit per topic.
+8. Kernel: `scripts/orb/build-kernel.sh` in the OrbStack VM (sources on the VM's ext4: APFS is case-insensitive).
+   Full AOSP/LineageOS builds only on a Linux x86_64 host (WSL2 on the PC), limiting `-j` to the RAM (≈ 1 job per 2.5 GB).
+9. Current state and next steps: `docs/current-state.md`; flashing and recovery procedures: `docs/flash-plan.md`.

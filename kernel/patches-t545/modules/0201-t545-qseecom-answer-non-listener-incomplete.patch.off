@@ -7,7 +7,7 @@
 -		if (!was_blocked && resp->resp_type != QSEOS_LISTENER_ID) {
 -			pr_err("TA (app_id=%u) non-listener INCOMPLETE: res=%llu type=0x%llx data=0x%llx irq_retries=%u\n",
 +		/*
-+		 * T545 (nostra): stock qseecom.c (__qseecom_process_incomplete_cmd) never
++		 * T545 (ours): stock qseecom.c (__qseecom_process_incomplete_cmd) never
 +		 * abandons an INCOMPLETE TA call: it takes resp->data as the listener id
 +		 * whatever resp_type is and, when no such listener exists, still answers
 +		 * TZ with QSEOS_LISTENER_DATA_RSP_COMMAND + QSEOS_RESULT_FAILURE.

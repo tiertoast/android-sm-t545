@@ -1,182 +1,179 @@
-# Build Android 17 da sorgente (avviata 2026-12-05)
+# Android 17 build from source (started 2026-12-05)
 
-Legenda: **[V]** verificato da noi · **[D]** dichiarato · **[I]** ipotesi.
+Legend: **[V]** verified by us · **[D]** declared · **[I]** hypothesis.
 
-## Corrispondenza sorgenti ↔ release a17-n52r
-| Elemento | Esito |
+## Sources ↔ release a17-n52r
+| Item | Outcome |
 |---|---|
-| Base kernel | `gitlab.com/sdm670-mainline/linux` tag `sdm670-v6.19.10` = commit `f82d19cf0dc9`, lo stesso che compare nella stringa di versione del kernel della release (`6.19.10-t545-poc-gf82d19cf0dc9-dirty`) [V] |
-| Configurazione kernel | `kernel/config/t545.config` **identica** a `/proc/config.gz` del kernel in esecuzione (0 differenze nelle righe `CONFIG_`) [V] |
-| Compilatore release | Android clang 20 (r547379); noi usiamo clang 18 di Ubuntu [V] → binari non identici, funzioni uguali [I] |
-| Immagine boot | formato "stage-1": `boot.img` stock-compatibile con dentro uno stub (128 KiB) che carica kernel + DTB + initramfs propri [V] |
+| Kernel base | `gitlab.com/sdm670-mainline/linux` tag `sdm670-v6.19.10` = commit `f82d19cf0dc9`, the same that appears in the version string of the release kernel (`6.19.10-t545-poc-gf82d19cf0dc9-dirty`) [V] |
+| Kernel config | `kernel/config/t545.config` **identical** to `/proc/config.gz` of the running kernel (0 differences in `CONFIG_` lines) [V] |
+| Release compiler | Android clang 20 (r547379); we use Ubuntu's clang 18 [V] → binaries not identical, same functions [I] |
+| Boot image | "stage-1" format: a stock-compatible `boot.img` containing a stub (128 KiB) that loads its own kernel + DTB + initramfs [V] |
 
-## Immagine boot: file mancanti nel repository [V]
-`boot/stage1/build_stage1_a17.sh` usa file **non pubblicati**:
+## Boot image: files missing from the repository [V]
+`boot/stage1/build_stage1_a17.sh` uses **unpublished** files:
 `t545-usb.dtsi`, `t545-emmc.dtsi`, `t545-memory.dtsi`, `t545-disable.k.dtsi`, `t545-gcc-static.dtsi`,
-`t545-mic.dtsi`, `t545-headset.dtsi`, `t545-misc.dtsi`, `t545-venus.dtsi`, `t545-otg.dtsi` (inclusi dal DTS),
-`stage0/stage0.ld`, `stage0/gen_font.py`, `stage0/ok_dtb0.dtb`, `stage0/cmdline_ok.txt`, busybox, `km/` dell'initramfs.
+`t545-mic.dtsi`, `t545-headset.dtsi`, `t545-misc.dtsi`, `t545-venus.dtsi`, `t545-otg.dtsi` (included by the DTS),
+`stage0/stage0.ld`, `stage0/gen_font.py`, `stage0/ok_dtb0.dtb`, `stage0/cmdline_ok.txt`, busybox, the initramfs `km/`.
 
-Ricostruibili da noi:
-- `ok_dtb0.dtb` e `cmdline_ok.txt`: dal `boot.img` (stock o release) [V estratti].
-- DTB della scheda e initramfs: estratti dal `boot.img` della release (`firmware/a17-n52r/unpacked/`, git-ignored) [V].
-- `stage0.ld`: da riscrivere (lo stub deve stare all'inizio del payload) [I].
-- File `.dtsi`: si possono ricavare decompilando il DTB della release, ma vanno riscritti a mano [I].
-→ Da chiedere all'autore (issue) prima di reinventarli.
+What we can rebuild:
+- `ok_dtb0.dtb` and `cmdline_ok.txt`: from the `boot.img` (stock or release) [V extracted].
+- Board DTB and initramfs: extracted from the release `boot.img` (`firmware/a17-n52r/unpacked/`, git-ignored) [V].
+- `stage0.ld`: to be rewritten (the stub must sit at the start of the payload) [I].
+- `.dtsi` files: can be derived by decompiling the release DTB, but must be rewritten by hand [I].
 
-## Nota di sicurezza [V]
-L'initramfs della release contiene `km/adb_keys` (una chiave pubblica adb dell'autore), che uno script rc copierebbe in
-`/data/misc/adb/adb_keys`. Sul nostro tablet quel file contiene **solo la chiave del nostro Mac**: la chiave dell'autore
-non è attiva. Nella nostra build va comunque rimossa.
+## Security note [V]
+The release initramfs contains `km/adb_keys` (a public adb key of the author), which an rc script would copy to
+`/data/misc/adb/adb_keys`. On our tablet that file contains **only our own key**: the author's key
+is not active. Our build removes it anyway.
 
 ## Kernel
-Script: `scripts/orb/build-kernel-a17.sh` (VM OrbStack `t545-build`, clang 18, patch 0001-0024, 18 moduli).
-Modalità `debug-wifi`: aggiunge solo `ATH10K_DEBUGFS` (vedi sotto).
+Script: `scripts/orb/build-kernel-a17.sh` (OrbStack VM `t545-build`, clang 18, patches 0001-0024, 18 modules).
+`debug-wifi` mode: adds only `ATH10K_DEBUGFS` (see below).
 
-### Risultato (2026-12-05) [V]
-- Patch 0001-0024 applicate **senza commit** (come l'autore) → versione identica alla release:
-  `6.19.10-t545-poc-gf82d19cf0dc9-dirty` (vermagic dei moduli uguale; `MODVERSIONS` e firma moduli disattivati).
-- `Image` + 18/18 moduli out-of-tree compilati senza errori con clang 18 (circa 4 min la prima volta, 35 s dopo).
-- Kbuild non accetta percorsi con spazi in `M=`: i moduli vengono copiati nella VM prima di compilarli.
+### Result (2026-12-05) [V]
+- Patches 0001-0024 applied **without committing** (like the author) → version identical to the release:
+  `6.19.10-t545-poc-gf82d19cf0dc9-dirty` (same module vermagic; `MODVERSIONS` and module signing disabled).
+- `Image` + 18/18 out-of-tree modules built without errors with clang 18 (about 4 min the first time, 35 s after).
+- Kbuild doesn't accept paths with spaces in `M=`: the modules are copied into the VM before building them.
 
-## Boot di prova con il nostro kernel ("kernel swap") [V]
-`scripts/a17_kernel_swap.py` sostituisce **solo il kernel** nel `boot.img` della release: stub stage-1, DTB della scheda,
-initramfs e `dtb0` stock restano quelli della release (così non servono i file mancanti).
-- Lo stub ha gli offset compilati dentro → il nuovo `Image` deve stare nella regione della release (53 002 240 byte)
-  con `image_size` ≤ 54 919 168. Viene completato con zeri.
-- Autotest: rimettendo il kernel della release si ottiene un payload identico byte per byte.
-- `mkbootimg` AOSP con i parametri dello script dell'autore ricostruisce il `boot.img` della release identico
-  tranne i 20 byte dell'`id` SHA-1 (non verificato dal bootloader sbloccato) [V].
-- Kernel debug Wi-Fi: con `ATH10K_DEBUG` + debugfs cfg80211/mac80211 era 129 KiB troppo grande. Togliere `IKCONFIG`
-  **non funziona** [V, Flash 5 del 2026-12-05]: Android 17 si blocca in avvio, `system_server` termina con
-  `Kernel configs could not be fetched. b/151092221` (il controllo VINTF legge `/proc/config.gz`). Il tablet resta sul logo.
-  Soluzione: solo `ATH10K_DEBUGFS`, `IKCONFIG` attivo → 53 000 704 byte, entra (`AP_A17_boot_wifidebug2.tar`).
+## Test boot with our kernel ("kernel swap") [V]
+`scripts/a17_kernel_swap.py` replaces **only the kernel** in the release `boot.img`: stage-1 stub, board DTB,
+initramfs and stock `dtb0` stay those of the release (so the missing files aren't needed).
+- The stub has the offsets compiled in → the new `Image` must fit in the release's region (53 002 240 bytes)
+  with `image_size` ≤ 54 919 168. It is padded with zeros.
+- Self-test: putting back the release kernel gives a byte-for-byte identical payload.
+- AOSP `mkbootimg` with the parameters of the author's script rebuilds the release `boot.img` identical
+  except for the 20 bytes of the SHA-1 `id` (not checked by the unlocked bootloader) [V].
+- Wi-Fi debug kernel: with `ATH10K_DEBUG` + cfg80211/mac80211 debugfs it was 129 KiB too big. Removing `IKCONFIG`
+  **doesn't work** [V, Flash 5 of 2026-12-05]: Android 17 hangs at boot, `system_server` exits with
+  `Kernel configs could not be fetched. b/151092221` (the VINTF check reads `/proc/config.gz`). The tablet stays on the logo.
+  Solution: only `ATH10K_DEBUGFS`, `IKCONFIG` enabled → 53 000 704 bytes, fits (`AP_A17_boot_wifidebug2.tar`).
 
-| File (`firmware/odin-flash5/`) | Contenuto |
+| File (`firmware/odin-flash5/`) | Contents |
 |---|---|
-| `AP_A17_boot_nostrokernel.tar` | boot release con il nostro kernel, stessa config |
-| `AP_A17_boot_wifidebug2.tar` | idem + debugfs ath10k (il primo `wifidebug` senza IKCONFIG non avvia) |
-| `AP_A17_boot_release.tar` | boot originale della release (ritorno) |
+| `AP_A17_boot_nostrokernel.tar` | release boot with our kernel, same config |
+| `AP_A17_boot_wifidebug2.tar` | same + ath10k debugfs (the first `wifidebug` without IKCONFIG doesn't boot) |
+| `AP_A17_boot_release.tar` | original release boot (way back) |
 
-Rischi: solo partizione `boot`; `/data` e sistema intatti. Se non avvia, dopo 3 tentativi la release entra in modalità
-di emergenza (schermo nero) → Download mode (Vol Giù + Vol Su 60-90 s) → `AP_A17_boot_release.tar`.
+Risks: only the `boot` partition; `/data` and system intact. If it doesn't boot, after 3 attempts the release enters
+emergency mode (black screen) → Download mode (Vol Down + Vol Up 60-90 s) → `AP_A17_boot_release.tar`.
 
-## Prossimo: LineageOS 24 sul PC Windows (WSL2) [I]
-Serve per: app Google (MindTheGapps `cinnamonbun`), chiavi nostre, rimozione `adb_keys` dell'autore, correzioni sepolicy.
-1. WSL2 Ubuntu 24.04, disco virtuale sullo SSD da 1 TB (≥ 400 GB liberi), `.wslconfig` con ~24 GB RAM + 32 GB swap.
-2. `repo init` LineageOS 24 + `repo sync` (~150 GB di sorgenti, molte ore di download).
-3. Device tree e patch da `android/a17/`, MindTheGapps in `vendor/gapps`, blob estratti dal nostro tablet.
-4. Mesa 26.2.5 e libcamera v0.7.2 (ricette in `build-recipes/`); chiavi in `vendor/lineage-priv/keys/` (mai su git).
-5. `m systemimage vendorimage` → AP tar con `boot` "kernel swap" finché mancano i file dello stage-1.
+## Next: LineageOS 24 on the Windows PC (WSL2) [I]
+Needed for: Google apps (MindTheGapps `cinnamonbun`), our own keys, removing the author's `adb_keys`, sepolicy fixes.
+1. WSL2 Ubuntu 24.04, virtual disk on the 1 TB SSD (≥ 400 GB free), `.wslconfig` with ~24 GB RAM + 32 GB swap.
+2. `repo init` LineageOS 24 + `repo sync` (~150 GB of sources, many hours of download).
+3. Device tree and patches from `android/a17/`, MindTheGapps in `vendor/gapps`, blobs extracted from our tablet.
+4. Mesa 26.2.5 and libcamera v0.7.2 (recipes in `build-recipes/`); keys in `vendor/lineage-priv/keys/` (never in git).
+5. `m systemimage vendorimage` → AP tar with the "kernel swap" `boot` while the stage-1 files are missing.
 
-## Preparazione LineageOS 24 (2026-12-05)
-- WSL2 sul PC: Ubuntu 24.04, 16 CPU, 22 GB RAM + 32 GB swap, disco virtuale su C: (SSD, 572 GB reali liberi).
-  Download sorgenti `lineage-24.0` avviato con `scripts/wsl/setup-los24.sh` [V].
-- File vendor (`vendor/samsung/gtactivexl`): `scripts/a17_populate_vendor.py` legge `device.mk` e copia i file dalla
-  vendor della release (estratta con `fsck.erofs`), i 18 `.ko` dalla nostra build kernel. Passo 1: 41 copie + 5 cartelle,
-  85 file, nessun mancante [V]. Le cartelle `find-copy-subdir-files` (camera/sensori/impronta) usano elenchi presunti [I]:
-  dopo la prima build si confronta `vendor-files.txt` con la vendor della release (passo 2).
-  Mesa, libcamera, rmtfs/tqftpserv/hexagonrpcd per ora sono i **prebuilt della release** [D], da ricompilare in seguito.
-- `scripts/wsl/prepare-los24.sh`: device tree + patch (commit del port fissato `f2c65235a45a`), toglie `adb_keys`
-  dell'autore, aggiunge MindTheGapps `cinnamonbun` (`vendor/gapps/arm64/arm64-vendor.mk`; APK dentro il repo).
-- `scripts/wsl/build-los24.sh`: `T545_RELEASE=true`, `userdebug`, `m systemimage vendorimage`, AP tar con il boot
-  "kernel swap". Primo passo con **test-keys**; chiavi nostre (incluse quelle APEX) in un secondo momento.
+## LineageOS 24 preparation (2026-12-05)
+- WSL2 on the PC: Ubuntu 24.04, 16 CPUs, 22 GB RAM + 32 GB swap, virtual disk on C: (SSD).
+  `lineage-24.0` source download started with `scripts/wsl/setup-los24.sh` [V].
+- Vendor files (`vendor/samsung/gtactivexl`): `scripts/a17_populate_vendor.py` reads `device.mk` and copies the files from the
+  release vendor (extracted with `fsck.erofs`), the 18 `.ko` from our kernel build. Step 1: 41 copies + 5 folders,
+  85 files, none missing [V]. The `find-copy-subdir-files` folders (camera/sensors/fingerprint) use assumed lists [I]:
+  after the first build `vendor-files.txt` is compared with the release vendor (step 2).
+  Mesa, libcamera, rmtfs/tqftpserv/hexagonrpcd are for now the **release prebuilts** [D], to be rebuilt later.
+- `scripts/wsl/prepare-los24.sh`: device tree + patches (port commit pinned `f2c65235a45a`), removes the author's
+  `adb_keys`, adds MindTheGapps `cinnamonbun` (`vendor/gapps/arm64/arm64-vendor.mk`; APKs inside the repo).
+- `scripts/wsl/build-los24.sh`: `T545_RELEASE=true`, `userdebug`, `m systemimage vendorimage`, AP tar with the
+  "kernel swap" boot. First step with **test-keys**; our own keys (APEX ones included) later.
 
-### Kernel con log del driver Wi-Fi (2026-12-05)
-`EXTRA_CFG='-e ATH10K_DEBUG -d NFS_FS -d HIBERNATION' build-kernel-a17.sh <repo> debug-wifi`: NFS e ibernazione
-(inutili su Android) tolti per fare spazio. Image 50 846 208 B (regione 53 002 240), IKCONFIG mantenuto.
-Boot = `a17_kernel_swap.py` con `payload-bdf.bin` → `AP_A17_boot_wifilog.tar` (sha256 `9815c772…`).
-Log attivati a runtime: `echo <maschera> > /sys/module/ath10k_core/parameters/debug_mask` (dmesg, livello debug).
+### Kernel with Wi-Fi driver logs (2026-12-05)
+`EXTRA_CFG='-e ATH10K_DEBUG -d NFS_FS -d HIBERNATION' build-kernel-a17.sh <repo> debug-wifi`: NFS and hibernation
+(useless on Android) removed to make room. Image 50 846 208 B (region 53 002 240), IKCONFIG kept.
+Boot = `a17_kernel_swap.py` with `payload-bdf.bin` → `AP_A17_boot_wifilog.tar` (sha256 `9815c772…`).
+Logs enabled at runtime: `echo <mask> > /sys/module/ath10k_core/parameters/debug_mask` (dmesg, debug level).
 
-## Prima build nostra: boot bloccato sul logo, blob vendor mancanti (2026-12-06)
+## First own build: boot stuck on the logo, missing vendor blobs (2026-12-06)
 
-- Sintomo [V]: logo LineageOS per oltre 20 minuti. Con la build di diagnosi (`T545_DEBUG=1`) adb funziona e il crash buffer
-  mostra `android.hardware.gatekeeper-service.t545` in crash ogni 5 s con `Check failed: gatekeeper->init()`.
-- Causa [V]: `a17_populate_vendor.py` (passo 1) elencava solo 3 file per `fp/lib64`; mancava `hw/gatekeeper.mdfpp.so`.
-  Il confronto passo 2 (vendor della release estratta vs `vendor-files.txt` della nostra build) dà 15 blob mancanti:
-  - gatekeeper/impronta: `hw/gatekeeper.mdfpp.so`, `libcrv300.so`, `libbauthserver.so`, `libbauthtzcommon.so`,
+- Symptom [V]: LineageOS logo for over 20 minutes. With the diagnostic build (`T545_DEBUG=1`) adb works and the crash buffer
+  shows `android.hardware.gatekeeper-service.t545` crashing every 5 s with `Check failed: gatekeeper->init()`.
+- Cause [V]: `a17_populate_vendor.py` (step 1) listed only 3 files for `fp/lib64`; `hw/gatekeeper.mdfpp.so` was missing.
+  The step 2 comparison (extracted release vendor vs our build's `vendor-files.txt`) gives 15 missing blobs:
+  - gatekeeper/fingerprint: `hw/gatekeeper.mdfpp.so`, `libcrv300.so`, `libbauthserver.so`, `libbauthtzcommon.so`,
     `libsynaFpSensorTestNwd.so`, `libegis_fp_normal_sensor_test.so`, `libqfp_sensortest.so`;
-  - sensori (dipendenze di `sensors.ssc.so`): `libssc.so`, `libssc_default_listener.so`, `libqmi_cci.so`,
+  - sensors (dependencies of `sensors.ssc.so`): `libssc.so`, `libssc_default_listener.so`, `libqmi_cci.so`,
     `libqmi_common_so.so`, `libqmi_encdec.so`, `libdiag.so`, `libsdsprpc.so`, `vendor.qti.hardware.dsp@1.0.so`.
-  Gli altri 3 file della differenza (`etc/boringssl_self_test.{no_zygote,zygote32}.rc`, `firmware_mnt/image`) sono link
-  simbolici, non contati da `vendor-files.txt` (`find -type f`).
-- Correzione: elenchi `SUBDIRS` aggiornati nello script. Che il gatekeeper fosse l'unico blocco del boot è [I] fino alla prova.
-- Esito [V] (2026-12-07, build di diagnosi con i 15 blob): `sys.boot_completed=1` in circa 1 minuto, crash buffer vuoto,
-  gatekeeper/keymint/impronta/sensori/GNSS/NFC/camera/audio/wpa_supplicant in esecuzione, 15 sensori registrati
-  (accelerometro, giroscopio, magnetometro, luce, prossimità, pressione, virtuali Qualcomm). GMS, GSF e Play Store installati.
-  SELinux enforcing, verified boot orange (bootloader sbloccato).
+  The other 3 files of the difference (`etc/boringssl_self_test.{no_zygote,zygote32}.rc`, `firmware_mnt/image`) are
+  symlinks, not counted by `vendor-files.txt` (`find -type f`).
+- Fix: `SUBDIRS` lists updated in the script.
+- Result [V] (2026-12-07, diagnostic build with the 15 blobs): `sys.boot_completed=1` in about 1 minute, empty crash buffer,
+  gatekeeper/keymint/fingerprint/sensors/GNSS/NFC/camera/audio/wpa_supplicant running, 15 sensors registered
+  (accelerometer, gyroscope, magnetometer, light, proximity, pressure, Qualcomm virtual ones). GMS, GSF and Play Store installed.
+  SELinux enforcing, verified boot orange (unlocked bootloader).
 
-## Stile Pixel da PixelOS, senza GMS (2026-12-07)
-Fonte: repository di PixelOS su GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{gsans,sounds,launcher}`, ramo `seventeen`).
-`prepare-los24.sh` li scarica in `vendor/pixel/` a commit fissati; `device/samsung/gtactivexl/t545-pixel.mk` sceglie i pezzi.
-- Commit: gsans `704c1ad8`, sounds `7e322bfc`, launcher `67ed56a4` [V].
-- Font Google Sans: `fonts_customization.xml`, i font su `product` e un overlay `config_*FontFamily` [V letto].
-- Suoni Pixel: suonerie, notifiche e sveglie predefinite, più il selettore suonerie Google (`SoundPickerPrebuilt`, app non privilegiata) [V letto].
-- Pixel Launcher versione tablet (`NexusLauncherReleaseTablet`): sostituisce Trebuchet e diventa anche la schermata Recenti (overlay `config_recentsComponentName`) [V letto].
-  - Il file dichiara di essere estratto dall'OTA `rango-ota-cp2a.260605.012` (Pixel Tablet) [D]; la stessa versione cp2a della nostra base.
-  - Lo sha1 del file corrisponde a quello fissato in `proprietary-files_tablet.txt` [V].
-  - Certificato `O=Google Inc., CN=nexuslauncher`, sha256 `a86bdb05…a574d0` [V letto dall'APK]. Non confrontato con una fonte esterna: APKMirror e APKPure bloccano la lettura automatica.
-- Esclusi:
-  - l'app Meteo, perché è privilegiata e non ha un elenco di permessi;
-  - i products `*.mk` di PixelOS, perché richiedono `WITH_GMS=true`.
-- Permessi privilegiati del launcher: l'elenco del repo launcher è incompleto rispetto ai permessi chiesti.
-  - Usiamo l'elenco completo che Google installa sui Pixel (`privapp-permissions-google-se.xml` del repo gms-17), copiato in `configs/permissions/`.
-  - Con l'applicazione obbligatoria dei permessi privilegiati, un permesso mancante blocca l'avvio [I].
-- Funzioni che chiedono Android System Intelligence (`com.google.android.as`), cioè "At a glance" e la ricerca: probabilmente non funzionano, perché MindTheGapps non la include [I].
-- **Correzione 2026-12-09 [V]:** la prima build ha fallito con `overriding commands for target .../product/etc/fonts_customization.xml`.
-  - LineageOS 24 installa già quel file (modulo soong) e ha già Google Sans Flex: l'overlay `org.lineageos.overlay.font.googlesansflex` è attivo sul tablet.
-  - Tolto quindi gsans.
-  - Dei suoni teniamo solo suonerie, notifiche e sveglie: i suoni `media/audio/ui` hanno gli stessi nomi di quelli AOSP e rischiano lo stesso conflitto [I].
-- **Nota [V]:** la build precedente aveva ignorato del tutto `t545-nostro.mk`, perché mancava la riga `inherit-product` in `lineage_gtactivexl.mk`. Ora la aggiunge `build-los24.sh`.
-- **Seconda correzione 2026-12-09 [V]:** `gen_build_prop: found duplicate sysprop assignments` su `ro.config.ringtone`, `ro.config.notification_sound` e `ro.config.alarm_alert`.
-  - LineageOS li imposta già (Orion, Argon, Hassium), quindi abbiamo tolto i nostri.
-  - I suoni Pixel restano installati e si scelgono a mano.
-- **Esito sul tablet (2026-12-10) [V]:**
-  - Pixel Launcher (`NexusLauncherActivity`) è la home e gestisce le Recenti (`config_recentsComponentName`).
-  - Installati: SoundPicker Google, suonerie Pixel in `/product/media/audio`, keylayout in `/vendor/usr/keylayout`, elenco permessi privilegiati del launcher.
-  - Nessun crash e nessun errore dei permessi privilegiati all'avvio.
+## Pixel style from PixelOS, without GMS (2026-12-07)
+Source: PixelOS repositories on GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{gsans,sounds,launcher}`, branch `seventeen`).
+`prepare-los24.sh` downloads them into `vendor/pixel/` at pinned commits; `device/samsung/gtactivexl/t545-pixel.mk` picks the pieces.
+- Commits: gsans `704c1ad8`, sounds `7e322bfc`, launcher `67ed56a4` [V].
+- Google Sans font: `fonts_customization.xml`, the fonts on `product` and a `config_*FontFamily` overlay [V read].
+- Pixel sounds: default ringtones, notifications and alarms, plus the Google ringtone picker (`SoundPickerPrebuilt`, non-privileged app) [V read].
+- Pixel Launcher tablet version (`NexusLauncherReleaseTablet`): replaces Trebuchet and also becomes the Recents screen (overlay `config_recentsComponentName`) [V read].
+  - The file claims to be extracted from the OTA `rango-ota-cp2a.260605.012` (Pixel Tablet) [D]; the same cp2a version as our base.
+  - The file's sha1 matches the one pinned in `proprietary-files_tablet.txt` [V].
+  - Certificate `O=Google Inc., CN=nexuslauncher`, sha256 `a86bdb05…a574d0` [V read from the APK].
+- Excluded:
+  - the Weather app at first, because it is privileged and had no permission list (added later, see below);
+  - PixelOS's `*.mk` products, because they require `WITH_GMS=true`.
+- Launcher privileged permissions: the launcher repo's list is incomplete compared to the requested permissions.
+  - We use the full list Google installs on Pixels (`privapp-permissions-google-se.xml` from the gms-17 repo), copied into `configs/permissions/`.
+  - With privileged-permission enforcement, a missing permission blocks boot [I].
+- **Fix 2026-12-09 [V]:** the first build failed with `overriding commands for target .../product/etc/fonts_customization.xml`.
+  - LineageOS 24 already installs that file (soong module) and already has Google Sans Flex: the overlay `org.lineageos.overlay.font.googlesansflex` is active on the tablet.
+  - So gsans was dropped.
+  - Of the sounds we keep only ringtones, notifications and alarms: the `media/audio/ui` sounds have the same names as the AOSP ones and risk the same conflict [I].
+- **Note [V]:** the previous build had completely ignored `t545-nostro.mk`, because the `inherit-product` line was missing in `lineage_gtactivexl.mk`. Now `build-los24.sh` adds it.
+- **Second fix 2026-12-09 [V]:** `gen_build_prop: found duplicate sysprop assignments` on `ro.config.ringtone`, `ro.config.notification_sound` and `ro.config.alarm_alert`.
+  - LineageOS already sets them (Orion, Argon, Hassium), so we removed ours.
+  - The Pixel sounds stay installed and can be picked by hand.
+- **Result on the tablet (2026-12-10) [V]:**
+  - Pixel Launcher (`NexusLauncherActivity`) is the home screen and handles Recents (`config_recentsComponentName`).
+  - Installed: Google SoundPicker, Pixel ringtones in `/product/media/audio`, keylayouts in `/vendor/usr/keylayout`, launcher privileged permission list.
+  - No crashes and no privileged-permission errors at boot.
 
-## Stile Pixel, seconda parte: Sfondo e stile, orologi, At a Glance (2026-12-10)
-- **"Sfondo e stile":** repo `themepicker` @ `28a194eb` [V].
-  - Inclusi: `WallpaperPickerGoogleRelease` (sostituisce ThemePicker di Lineage), `PixelThemesStub2025`, `PixelWallpapers2025` e gli overlay Framework/PixelLauncher/Settings.
-  - Esclusi, perché pesanti o pensati per i chip Tensor: sfondi AI, emoji, live e Magic Portrait, più l'overlay SystemUI che punta a Magic Portrait.
-  - Tolto `PixelLauncherOverlay`: imposta il selettore sfondi di Lineage, in conflitto con l'overlay del themepicker.
-- **Orologi:** repo `clocks` @ `ac4dbf81`, 7 plugin SystemUI firmati con la nostra chiave platform, più `SystemUIResPixelClocks` (`config_pluginAllowlist`) [V letto].
+## Pixel style, part two: Wallpaper & style, clocks, At a Glance (2026-12-10)
+- **"Wallpaper & style":** repo `themepicker` @ `28a194eb` [V].
+  - Included: `WallpaperPickerGoogleRelease` (replaces Lineage's ThemePicker), `PixelThemesStub2025`, `PixelWallpapers2025` and the Framework/PixelLauncher/Settings overlays.
+  - Excluded, because heavy or meant for Tensor chips: AI, emoji, live and Magic Portrait wallpapers, plus the SystemUI overlay pointing at Magic Portrait.
+  - Dropped `PixelLauncherOverlay`: it sets Lineage's wallpaper picker, conflicting with the themepicker overlay.
+- **Clocks:** repo `clocks` @ `ac4dbf81`, 7 SystemUI plugins signed with our platform key, plus `SystemUIResPixelClocks` (`config_pluginAllowlist`) [V read].
 - **At a Glance:**
-  - Android System Intelligence, `DevicePersonalizationAiAiPrebuiltPixel2025` da gms-17 @ `7feb3322`: oggetto Git LFS `e3cc000b…`, 120 MB, scaricato da `pixel-los24.sh` con verifica sha256 [V].
-  - App Meteo Pixel dal repo launcher.
-- **Firme [V letto dagli APK]:** tutte `O=Google Inc.` (ASI `CN=Android` `3af39ab9…`, Meteo `7751c458…`, selettore `CN=wallpaper_picker` `c991989a…`).
-- **Permessi privilegiati:** elenchi completi di Google, dagli xml `privapp-permissions-google-{p,se}`.
-  - ASI ha 36 permessi, Meteo 3, selettore 9, divisi per partizione (product e system_ext).
-  - ASI chiede anche permessi fuori elenco (es. `DUMP`), come il launcher. Il launcher si avvia comunque con l'applicazione obbligatoria attiva [V], quindi il rischio è basso [I].
-- **Spazio:** la partizione system è da 4,6 GiB (`BOARD_SYSTEMIMAGE_PARTITION_SIZE`); oggi l'immagine EROFS occupa 1,6 GiB. Si aggiungono circa 280 MB.
+  - Android System Intelligence, `DevicePersonalizationAiAiPrebuiltPixel2025` from gms-17 @ `7feb3322`: Git LFS object `e3cc000b…`, 120 MB, downloaded by `pixel-los24.sh` with sha256 check [V].
+  - Pixel Weather app from the launcher repo.
+- **Signatures [V read from the APKs]:** all `O=Google Inc.` (ASI `CN=Android` `3af39ab9…`, Weather `7751c458…`, picker `CN=wallpaper_picker` `c991989a…`).
+- **Privileged permissions:** Google's full lists, from the `privapp-permissions-google-{p,se}` xmls.
+  - ASI has 36 permissions, Weather 3, picker 9, split by partition (product and system_ext).
+  - ASI also asks for permissions outside the list (e.g. `DUMP`), like the launcher. The launcher starts anyway with enforcement on [V], so the risk is low [I].
+- **Space:** the system partition is 4.6 GiB (`BOARD_SYSTEMIMAGE_PARTITION_SIZE`); the EROFS image currently takes 1.6 GiB. About 280 MB are added.
 
-## App Google di base e densità (2026-12-10)
-- **App Google al posto di quelle di LineageOS**, dal repo gms-17 @ `7feb3322`: file normali, non LFS, scaricati da `pixel-los24.sh` con sha256 fissato [V].
-  - Calcolatrice (`afc22ea6…`, cert `CN=calculator_google`): `overrides` ExactCalculator.
-  - Orologio (`71db2982…`, privilegiata, 3 permessi da `privapp-permissions-google-p.xml` più le notifiche): `overrides` DeskClock.
+## Basic Google apps and density (2026-12-10)
+- **Google apps instead of the LineageOS ones**, from the gms-17 repo @ `7feb3322`: regular files, not LFS, downloaded by `pixel-los24.sh` with pinned sha256 [V].
+  - Calculator (`afc22ea6…`, cert `CN=calculator_google`): `overrides` ExactCalculator.
+  - Clock (`71db2982…`, privileged, 3 permissions from `privapp-permissions-google-p.xml` plus notifications): `overrides` DeskClock.
   - Calendar (`251af16a…`): `overrides` Etar.
-  - Firme Google [V]; si aggiornano dal Play Store.
-  - Se il tablet ha già la versione Play installata, diventa l'aggiornamento della versione di sistema. Serve la stessa firma: [I] probabile, non verificato perché il tablet era scollegato.
-- **Densità:** `build-los24.sh` imposta `ro.sf.lcd_density` (240 di klarnet) da `T545_DENSITY`. Scala anche `lock_icon_padding` dell'overlay SystemUI: 26 px a 240, 30 px a 280.
-- **Animazione di avvio Pixel:** non c'è nei repository di PixelOS. Sta solo nelle immagini di fabbrica dei Pixel (product). Rimandata insieme alle schermate di avvio.
+  - Google signatures [V]; they update from the Play Store.
+- **Density:** `build-los24.sh` sets `ro.sf.lcd_density` (klarnet's 240) from `T545_DENSITY`. It also scales `lock_icon_padding` of the SystemUI overlay: 26 px at 240, 30 px at 280.
+- **Pixel boot animation:** not in the PixelOS repositories. It is only in the Pixel factory images (product). We made our own (below).
 
-## Prossima build ROM (2026-12-10): contenuto e controlli
-- **Kernel:** `boot-a17-usbphy.img` (#13), con le patch 0103 (USB tiene sveglio il tablet quando è collegato), 0104 (LPM gadget spento) e 0105 (taratura PHY HS della scheda).
-- **Stile Pixel:**
-  - launcher tablet, suoni, Sfondo e stile, orologi, At a Glance (ASI + Meteo);
-  - Calcolatrice, Orologio e Calendar Google al posto di ExactCalculator, DeskClock ed Etar.
-- **Densità:** `T545_DENSITY=280`. Il padding del lucchetto viene scalato a 30 px.
-- **Animazione di avvio nostra:**
-  - originale, generata da `scripts/bootanim/gen-bootanimation.py` (600x600, 60 fps, 138 frame, zip senza compressione); anteprima in `docs/bootanimation-anteprima.gif`;
-  - LineageOS la usa al posto della sua tramite `TARGET_BOOTANIMATION` (variabile ufficiale, `prebuilt_file` del genrule `gen-bootanimation.zip`): nessun target doppio.
-  - **Se la build fallisse su `gen-bootanimation.zip`:** togliere la riga `TARGET_BOOTANIMATION` da `t545-pixel.mk`, si torna all'animazione Lineage.
-- **Controlli nuovi in `build-los24.sh`, prima di compilare:**
-  - il boot.img esiste ed è un boot Android;
-  - lo zip dell'animazione è valido e senza compressione;
-  - `t545-nostro.mk` è agganciato esattamente 1 volta;
-  - densità e padding sono stati davvero applicati.
-- **Revisione [V]:**
-  - nessuna destinazione PRODUCT_COPY_FILES e nessun pacchetto doppio nei nostri .mk;
-  - TARGET_COPY_OUT_PRODUCT = system/product, quindi bastano system e vendor;
-  - gli overrides delle app Google sono gli stessi di PixelOS.
-- **Dopo il flash:** `adb shell wm density reset`, perché la densità forzata a mano (280) non serve più.
+## ROM build of 2026-12-10: contents and checks
+- **Kernel:** `boot-a17-usbphy.img` (#13), with patches 0103 (USB keeps the tablet awake while connected), 0104 (gadget LPM off) and 0105 (board HS PHY tuning).
+- **Pixel style:**
+  - tablet launcher, sounds, Wallpaper & style, clocks, At a Glance (ASI + Weather);
+  - Google Calculator, Clock and Calendar instead of ExactCalculator, DeskClock and Etar.
+- **Density:** `T545_DENSITY=280`. The lock icon padding is scaled to 30 px.
+- **Our own boot animation:**
+  - original, generated by `scripts/bootanim/gen-bootanimation.py` (600x600, 60 fps, 138 frames, uncompressed zip); preview in `docs/bootanimation-preview.gif`;
+  - LineageOS uses it instead of its own via `TARGET_BOOTANIMATION` (official variable, `prebuilt_file` of the `gen-bootanimation.zip` genrule): no duplicate target.
+  - **If the build fails on `gen-bootanimation.zip`:** remove the `TARGET_BOOTANIMATION` line from `t545-pixel.mk` to go back to the Lineage animation.
+- **New checks in `build-los24.sh`, before building:**
+  - the boot.img exists and is an Android boot image;
+  - the animation zip is valid and uncompressed;
+  - `t545-nostro.mk` is hooked exactly once;
+  - density and padding were really applied.
+- **Review [V]:**
+  - no duplicate PRODUCT_COPY_FILES destinations and no duplicate packages in our .mk files;
+  - TARGET_COPY_OUT_PRODUCT = system/product, so system and vendor are enough;
+  - the overrides of the Google apps are the same as PixelOS's.
+- **After flashing:** `adb shell wm density reset`, because the density forced by hand (280) is no longer needed.

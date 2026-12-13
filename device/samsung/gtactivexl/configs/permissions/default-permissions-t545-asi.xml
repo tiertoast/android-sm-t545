@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- Android System Intelligence: posizione (meteo di At a Glance) e notifiche concesse di default.
-     La schermata Autorizzazioni di ASI non mostra la posizione, quindi l'utente non potrebbe concederla a mano.
-     fixed="false": si può revocare da adb/impostazioni di sistema. -->
+<!-- Android System Intelligence: location (At a Glance weather) and notifications granted by default.
+     ASI's Permissions screen doesn't show location, so the user couldn't grant it by hand.
+     fixed="false": can be revoked from adb/system settings. -->
 <exceptions>
     <exception package="com.google.android.as">
         <permission name="android.permission.ACCESS_FINE_LOCATION" fixed="false" />

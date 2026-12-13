@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Android System Intelligence (com.google.android.as), presa dal repo gms-17 di PixelOS (Git LFS).
-// L'APK non è nel nostro repository: lo scarica pixel-los24.sh in questa cartella, verificandone lo sha256.
+// Android System Intelligence (com.google.android.as), taken from PixelOS's gms-17 repo (Git LFS).
+// The APK is not in this repository: pixel-los24.sh downloads it into this folder, checking its sha256.
 
 android_app_import {
     name: "DevicePersonalizationAiAiPrebuiltPixel2025",
@@ -14,8 +14,8 @@ android_app_import {
     product_specific: true,
 }
 
-// App Google al posto di quelle di LineageOS (stessi moduli e overrides del repo gms-17 di PixelOS).
-// Gli APK li scarica pixel-los24.sh, verificandone lo sha256. Si aggiornano dal Play Store (firma Google).
+// Google apps instead of the LineageOS ones (same modules and overrides as PixelOS's gms-17 repo).
+// pixel-los24.sh downloads the APKs, checking their sha256. They update from the Play Store (Google signature).
 android_app_import {
     name: "CalculatorGooglePrebuilt_85006267",
     apk: "CalculatorGooglePrebuilt_85006267.apk",

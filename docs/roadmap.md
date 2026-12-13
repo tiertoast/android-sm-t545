@@ -1,59 +1,59 @@
-# Fattibilità e strategia
+# Feasibility and strategy
 
-## Verdetto (2026-12-04)
-**Fattibile, con probabilità alta.** Non per ipotesi: un altro sviluppatore ha pubblicato negli ultimi
-50 giorni sia un kernel 4.9 adattato per GSI Android 16, sia un port **Android 17 / LineageOS 24 su Linux
-6.19 mainline** per questo esatto modello, con sorgenti GPL/Apache (vedi `research.md`).
-Il progetto cambia natura: da "porting da zero" a **riproduzione, verifica e miglioramento** di un lavoro
-esistente non ancora revisionato.
+## Verdict (2026-12-04)
+**Feasible, with high probability.** Not a guess: in the last 50 days another developer published both a 4.9
+kernel adapted for Android 16 GSIs and an **Android 17 / LineageOS 24 port on mainline Linux 6.19** for this exact
+model, with GPL/Apache sources (see `research.md`).
+The project changes nature: from "porting from scratch" to **reproducing, verifying and improving** existing work
+that nobody has reviewed yet.
 
-## Stato milestone (2026-12-05)
-- **M0 Discovery** ✅ — diagnostica, firmware stock, backup partizioni (`firmware.md`, `flash-plan.md`).
-- **M1 Proof of Concept** ✅ — Android 16 GSI avviato sul kernel 4.9 compilato da noi (`bringup-status.md`).
-- **M2 Hardware bring-up** in corso — SELinux enforcing, modulo Wi-Fi vendor, S Pen, BT, LTE; poi Android 17.
+## Milestone status (updated 2026-12-13)
+- **M0 Discovery** ✅: diagnostics, stock firmware, partition backup (`firmware.md`, `flash-plan.md`).
+- **M1 Proof of concept** ✅: Android 16 GSI booted on the 4.9 kernel we compiled (`bringup-status.md`).
+- **M2 Android 17** ✅: our own LineageOS 24 build from source with Google apps and Pixel look, daily-usable
+  (`current-state.md`, `a17-status.md`, `a17-kernel-review.md`).
 
-## Confronto strategie
+## Strategy comparison
 
-| | A – GSI su kernel 4.9 stock | B – ROM dedicata (device tree LOS 24 di klarnet2009) | C – Kernel mainline 6.19 |
+| | A: GSI on stock 4.9 kernel | B: dedicated ROM (klarnet2009's LOS 24 device tree) | C: mainline 6.19 kernel |
 |---|---|---|---|
-| Android raggiungibile | 16 (17 incerto) | **17** | 17 (abbinato a B) |
-| Lavoro richiesto | basso | alto (build LineageOS ~300 GB, Mesa, libcamera) | già fatto in gran parte |
-| Funzionalità hardware | blob vendor stock (camera, modem Samsung) | driver open + HAL custom | idem |
-| Sicurezza | kernel compilabile da noi | da noi se ricompiliamo | da noi |
-| Rischio | basso | medio | medio |
-| Primo avvio | **settimane → giorni** | settimane | — |
+| Reachable Android | 16 (17 uncertain) | **17** | 17 (paired with B) |
+| Work required | low | high (LineageOS build ~300 GB, Mesa, libcamera) | mostly done already |
+| Hardware features | stock vendor blobs (camera, Samsung modem) | open drivers + custom HALs | same |
+| Security | kernel we can compile | ours if we rebuild | ours |
+| Risk | low | medium | medium |
+| First boot | **weeks → days** | weeks | — |
 
-## Strada raccomandata
+## Recommended path
 
-### Fase 0 — Discovery ✅ completata 2026-12-04
-1. ✅ Diagnostica eseguita (2026-12-04): Treble, A-only, SAR, VNDK 30, nessuna `super`, `system` 4,6 GiB.
-2. ✅ Firmware già `T545XXS4CWJ1` (base richiesta dai port noti), CSC ITV, bootloader sbloccato, `warranty_bit=0`.
-   ⚠️ Il primo flash di immagini non Samsung farà scattare Knox in modo permanente (irrilevante per un tablet
-   dedicato al progetto, ma da accettare consapevolmente).
-3. Scaricare firmware stock (Bifrost) e predisporre Odin sul PC Windows.
-4. Clonare (fuori repo, `kernel/src/`) i due repository klarnet2009 e il drop Samsung ufficiale;
-   **verificare** che il primo commit del kernel 4.9 corrisponda byte per byte al tarball Samsung.
+### Phase 0: Discovery ✅ completed 2026-12-04
+1. ✅ Diagnostics run (2026-12-04): Treble, A-only, SAR, VNDK 30, no `super`, `system` 4.6 GiB.
+2. ✅ Firmware already `T545XXS4CWJ1` (the base required by the known ports), bootloader unlocked, `warranty_bit=0`.
+   ⚠️ The first flash of non-Samsung images trips Knox permanently (irrelevant for a tablet dedicated to the
+   project, but to be accepted knowingly).
+3. Download the stock firmware (Bifrost) and set up Odin on the Windows PC.
+4. Clone (outside the repo, `kernel/src/`) the two klarnet2009 repositories and the official Samsung drop;
+   **verify** that the first commit of the 4.9 kernel matches the Samsung tarball byte for byte.
 
-### Milestone 1 — Primo avvio (PoC)
-Opzione consigliata in due tempi:
-- **1a, rapida e reversibile:** stock OS4 → vbmeta disabilitato → `boot.img` del kernel 4.9 *compilato da noi*
-  → GSI Android 16 di provenienza nota (TrebleDroid). Valida tutta la catena flash/ripristino a basso rischio.
-- **1b:** flash della release `a17-n52r` (Android 17) **come test su un dispositivo senza dati**, per
-  misurare cosa funziona realmente. Accettabile perché il tablet è vuoto, ma da non usare con account reali
-  finché non ricostruita da sorgente.
+### Milestone 1: First boot (PoC)
+Recommended in two steps:
+- **1a, quick and reversible:** stock OS4 → vbmeta disabled → `boot.img` with the 4.9 kernel *we compiled*
+  → Android 16 GSI of known origin (TrebleDroid). Validates the whole flash/recovery chain at low risk.
+- **1b:** flash the `a17-n52r` release (Android 17) **as a test on a device without data**, to
+  measure what really works. Acceptable because the tablet is empty, but not to be used with real accounts
+  until rebuilt from source.
 
-### Milestone 2+ — Build riproducibile da sorgente
-- Kernel 6.19 + 18 moduli: compilabili nella VM OrbStack sul Mac (come il kernel 4.9).
-- LineageOS 24 completo: ~300+ GB disco, 32 GB RAM sufficienti con `-j8`…`-j12` + swap/zram 32 GB.
-  Lo SSD Windows da 1 TB basta se dedicato; il MacBook (512 GB, ARM) **non** è adatto alla build AOSP.
-- Rendere gli script di klarnet2009 portabili (rimuovere percorsi `/build2/...`), poi build e firma con
-  **chiavi nostre**.
-- Contribuire upstream (issue/PR) le correzioni: il progetto originale ha un solo sviluppatore.
+### Milestone 2+: Reproducible build from source
+- Kernel 6.19 + 18 modules: buildable in the OrbStack VM on the Mac (like the 4.9 kernel).
+- Full LineageOS 24: ~300+ GB of disk, 32 GB RAM is enough with `-j8`…`-j12` + 32 GB swap/zram.
+  A dedicated 1 TB Windows SSD is enough; an ARM MacBook is **not** suitable for AOSP builds.
+- Make klarnet2009's scripts portable (remove `/build2/...` paths), then build and sign with
+  **our own keys**.
 
-### Milestone 3-5
-Seguire le aree "non testate" dichiarate: SIM/LTE reali, S Pen, dock POGO, Keymaster TEE, crash Venus,
-autonomia/sospensione.
+### Milestones 3-5
+Follow the "not tested" areas declared upstream: real SIM/LTE, S Pen, POGO dock, Keymaster TEE, Venus crash,
+battery life/suspend.
 
-## Decisioni da prendere con l'utente
-- Accettare di flashare binari di terzi (Milestone 1b) o solo build fatte in casa.
-- Priorità: Android 17 "il prima possibile" vs. catena interamente verificata.
+## Decisions taken with the owner
+- Third-party binaries were flashed only for testing (Milestone 1b); daily use is on our own build.
+- Priority: Android 17 as soon as possible, then verify and fix pieces one at a time.

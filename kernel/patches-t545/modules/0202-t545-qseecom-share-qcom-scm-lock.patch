@@ -14,7 +14,7 @@
  static struct t545_qseecom_state qstate;
 +
 +/*
-+ * T545 (nostra): serialize QSEE SMCs with every other standard SCM call of the kernel, as stock
++ * T545 (ours): serialize QSEE SMCs with every other standard SCM call of the kernel, as stock
 + * 4.9 did with its single global scm_lock. Without it a GPU qcom_scm_set_gpu_smmu_aperture() SMC
 + * from another CPU while securefp was running made TZ return INCOMPLETE (type 0, data 0) to the
 + * TA call (seen with kprobes, 2026-12-07); the TA was left blocked in TZ and a later fingerprint

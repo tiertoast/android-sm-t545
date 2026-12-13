@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
-    <!-- Solo il ruolo dell'interfaccia (At a Glance, previsioni app): basta per il PCC. Niente ruoli audio/visivi/testo,
-         che darebbero ad ASI microfono e altro per funzioni pensate per i Pixel. -->
+    <!-- Only the UI role (At a Glance, app predictions): enough for PCC. No audio/visual/text roles,
+         which would give ASI the microphone and more for features meant for Pixels. -->
     <string name="config_systemUiIntelligence" translatable="false">com.google.android.as</string>
 </resources>

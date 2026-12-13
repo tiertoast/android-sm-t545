@@ -1,56 +1,56 @@
-# Milestone 2 — Android 17 (piano, 2026-12-05)
+# Milestone 2: Android 17 (plan, 2026-12-05)
 
-Legenda: **[V]** verificato da noi · **[D]** dichiarato da klarnet2009 · **[I]** ipotesi.
+Legend: **[V]** verified by us · **[D]** declared by klarnet2009 · **[I]** hypothesis.
 
-## Perché non continuare con la GSI Android 16
-- SELinux enforcing fallisce con la GSI vanilla (`netbpfload-missing`, vedi `bringup-status.md`) [V].
-- Il kernel 4.9 è troppo vecchio per Android 16/17 (BPF, crash di `system_server` sulle disinstallazioni [D]).
-- Il port Android 17 di klarnet2009 usa **Linux 6.19 mainline** e un vendor ricostruito: risolve entrambi alla radice [D].
+## Why not continue with the Android 16 GSI
+- SELinux enforcing fails with the vanilla GSI (`netbpfload-missing`, see `bringup-status.md`) [V].
+- Kernel 4.9 is too old for Android 16/17 (BPF, `system_server` crashes on uninstalls [D]).
+- klarnet2009's Android 17 port uses **mainline Linux 6.19** and a rebuilt vendor: it fixes both at the root [D].
 
-## Stato del port (release `a17-n52r`, 2026-12-03)
-| Voce | Dettaglio |
+## State of the port (release `a17-n52r`, 2026-12-03)
+| Item | Detail |
 |---|---|
-| File | `T545_A17N52R_AP.tar` 1,39 GiB (boot + system + vendor, EROFS) e `T545_A17_userdata_wipe.tar` 1 MiB [V] |
-| SHA-256 AP | `885d73f7b7085752f767eee3eb140a47627e7eedfa304f409f731300509f920f` [D: da INSTALL.md/SHA256SUMS] |
-| Funziona [D] | SELinux enforcing, Wi-Fi, BT A2DP, audio, entrambe le fotocamere, GPU Vulkan 1.3, GPS, NFC, 21 sensori, impronta, OTG, FBE v2 |
-| Non testato [D] | SIM reale (LTE/SMS/voce), VoLTE non supportato, **Odin 3.14**, **partenza da stock OS4**, S Pen tasto laterale, dock POGO, flash LED |
-| Limiti [D] | niente Keymaster TEE (KeyMint software, FRP non armato, no Widevine L1), crash firmware Venus che interrompe i video, niente app Google |
-| Firma | APK e APEX firmati con **chiavi private dell'autore** [D] → aggiornamenti futuri solo da lui; non verificabile rispetto ai sorgenti |
-| Popolarità | 0 stelle, 0 fork, 1-2 download per file [V] → nessuna verifica indipendente |
+| Files | `T545_A17N52R_AP.tar` 1.39 GiB (boot + system + vendor, EROFS) and `T545_A17_userdata_wipe.tar` 1 MiB [V] |
+| SHA-256 AP | `885d73f7b7085752f767eee3eb140a47627e7eedfa304f409f731300509f920f` [D: from INSTALL.md/SHA256SUMS] |
+| Working [D] | SELinux enforcing, Wi-Fi, BT A2DP, audio, both cameras, GPU Vulkan 1.3, GPS, NFC, 21 sensors, fingerprint, OTG, FBE v2 |
+| Not tested [D] | real SIM (LTE/SMS/voice), VoLTE not supported, **Odin 3.14**, **starting from stock OS4**, S Pen side button, POGO dock, flash LED |
+| Limits [D] | no Keymaster TEE (software KeyMint, FRP not armed, no Widevine L1), Venus firmware crash that stops videos, no Google apps |
+| Signing | APKs and APEXes signed with the **author's private keys** [D] → future updates only from him; not verifiable against the sources |
+| Popularity | 0 stars, 0 forks, 1-2 downloads per file [V] → no independent verification |
 
-## Due strade (si possono fare entrambe, in ordine)
+## Two paths (both can be done, in order)
 
-### 2a — Prova della release (rapida, tablet senza dati)
-Scopo: misurare cosa funziona davvero su **questo** tablet prima di investire settimane nella build.
-1. Scaricare release e `SHA256SUMS`, verificare l'hash (chiedere conferma: download 1,4 GiB).
-2. Odin (una sola sessione Download mode): `T545_A17N52R_AP.tar` nello slot **AP**, `T545_A17_userdata_wipe.tar`
-   nello slot **USERDATA**; Auto Reboot sì. Il `vbmeta` con flag 3 è già sul tablet (Flash 1) [V].
-3. Primo avvio: formattazione `/data` cifrata, procedura guidata LineageOS. **Mai** `adb shell tradeinmode evaluate`.
-4. Test: lista hardware di `bringup-status.md` + S Pen, SIM, jack.
-- Rischi: Odin non testato dall'autore (formato tar standard Samsung, [I] dovrebbe funzionare); binari non verificabili →
-  **nessun account personale** su questa build.
-- Ritorno: Odin con il firmware stock completo (`firmware/odin-rescue/`: BL, AP_nopersist, CP, CSC) [V file presenti];
-  poi eventualmente di nuovo GSI. Dopo 3 avvii falliti la release mostra schermo nero (`18d1:4ee0`) → Download mode con
-  Vol Giù + Vol Su per 60-90 s.
+### 2a: Test the release (quick, tablet without data)
+Goal: measure what really works on **this** tablet before investing weeks in the build.
+1. Download the release and `SHA256SUMS`, verify the hash (ask first: 1.4 GiB download).
+2. Odin (a single Download mode session): `T545_A17N52R_AP.tar` in the **AP** slot, `T545_A17_userdata_wipe.tar`
+   in the **USERDATA** slot; Auto Reboot on. The flags-3 `vbmeta` is already on the tablet (Flash 1) [V].
+3. First boot: encrypted `/data` gets formatted, LineageOS setup wizard. **Never** `adb shell tradeinmode evaluate`.
+4. Test: hardware list of `bringup-status.md` + S Pen, SIM, jack.
+- Risks: Odin not tested by the author (standard Samsung tar format, [I] should work); unverifiable binaries →
+  **no personal accounts** on this build.
+- Way back: Odin with the full stock firmware (`firmware/odin-rescue/`: BL, AP_nopersist, CP, CSC) [V files present];
+  then the GSI again if needed. After 3 failed boots the release shows a black screen (`18d1:4ee0`) → Download mode with
+  Vol Down + Vol Up for 60-90 s.
 
-### 2b — Build da sorgente con chiavi nostre (lunga)
-- Sorgenti: `klarnet2009/linux-sm-t545` (`android/`, `boot/`, `kernel/`, `build-recipes/`) [V struttura].
-- Kernel 6.19 + 18 moduli + stage-1 boot: VM OrbStack sul Mac (arm64, come il 4.9).
-- LineageOS 24 + Mesa + libcamera: **PC Windows con WSL2 x86_64**, ~300+ GB, 32 GB RAM con swap.
-- Lavoro: rendere portabili le ricette (percorsi `/build2/...`), generare chiavi nostre, confrontare il risultato
-  con la release (stessa lista file / stesse funzioni).
+### 2b: Build from source with our own keys (long)
+- Sources: `klarnet2009/linux-sm-t545` (`android/`, `boot/`, `kernel/`, `build-recipes/`) [V structure].
+- Kernel 6.19 + 18 modules + stage-1 boot: OrbStack VM on the Mac (arm64, like the 4.9 kernel).
+- LineageOS 24 + Mesa + libcamera: **Windows PC with WSL2 x86_64**, ~300+ GB, 32 GB RAM with swap.
+- Work: make the recipes portable (`/build2/...` paths), generate our own keys, compare the result
+  with the release (same file list / same functions).
 
-## App Google (requisito dell'utente)
-- La release `a17-n52r` **non** ha app Google [D] e non si possono aggiungere dopo: `system` è EROFS (sola lettura,
-  compresso) e per questo tablet non esiste una recovery custom per installare pacchetti zip [I].
-- MindTheGapps ha un ramo Android 17 (`cinnamonbun`) in `MindTheGapps/vendor_gapps`, aggiornato il 2026-11-27 [V].
-  → Le app Google si ottengono **integrandole nella nostra build LineageOS 24** (2b).
-- [I] Con bootloader sbloccato Play Integrity non passa: Play Store funziona (eventuale registrazione del dispositivo
-  come "non certificato"), alcune app bancarie/streaming potrebbero rifiutarsi.
+## Google apps (owner requirement)
+- Release `a17-n52r` has **no** Google apps [D] and they can't be added afterwards: `system` is EROFS (read-only,
+  compressed) and no custom recovery exists for this tablet to install zip packages [I].
+- MindTheGapps has an Android 17 branch (`cinnamonbun`) in `MindTheGapps/vendor_gapps`, updated 2026-11-27 [V].
+  → Google apps come from **integrating them into our LineageOS 24 build** (2b).
+- [I] With an unlocked bootloader Play Integrity doesn't pass: Play Store works (possibly registering the device
+  as "uncertified"), some banking/streaming apps may refuse to run.
 
-## Flash 4 — release a17-n52r (preparato 2026-12-05)
-- Download verificato: 5/5 file `OK` con `SHA256SUMS` [V]. AP tar: `boot.img` (ANDROID!, 64 MiB), `system.img.ext4`
-  (sparse, 1,19 GiB espansa ≤ 4704 MiB), `vendor.img.ext4` (sparse, 136 MiB ≤ 896 MiB); wipe tar: solo
-  `userdata.img.ext4` (1 MiB di zeri) [V].
-- Odin, **una sola sessione**: AP = `T545_A17N52R_AP.tar`, USERDATA = `T545_A17_userdata_wipe.tar`, Auto Reboot sì.
-- Ritorno: firmware stock completo da `firmware/odin-rescue/` (BL, AP_nopersist, CP, CSC), poi se serve GSI.
+## Flash 4: release a17-n52r (prepared 2026-12-05)
+- Download verified: 5/5 files `OK` against `SHA256SUMS` [V]. AP tar: `boot.img` (ANDROID!, 64 MiB), `system.img.ext4`
+  (sparse, 1.19 GiB expanded ≤ 4704 MiB), `vendor.img.ext4` (sparse, 136 MiB ≤ 896 MiB); wipe tar: only
+  `userdata.img.ext4` (1 MiB of zeros) [V].
+- Odin, **a single session**: AP = `T545_A17N52R_AP.tar`, USERDATA = `T545_A17_userdata_wipe.tar`, Auto Reboot on.
+- Way back: full stock firmware from `firmware/odin-rescue/` (BL, AP_nopersist, CP, CSC), then the GSI if needed.

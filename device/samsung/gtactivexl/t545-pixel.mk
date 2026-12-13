@@ -1,27 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
-# Stile Pixel preso da PixelOS (suoni, launcher, Sfondo e stile, orologi, At a Glance) (gitlab.com/PixelOS-AOSP, ramo seventeen), senza GMS.
-# I repository vengono scaricati da prepare-los24.sh in vendor/pixel/{sounds,launcher,themepicker,clocks}.
-# I loro products/*.mk richiedono WITH_GMS=true: qui scegliamo i pezzi a mano.
+# Pixel style taken from PixelOS (sounds, launcher, Wallpaper & style, clocks, At a Glance) (gitlab.com/PixelOS-AOSP, branch seventeen).
+# The repositories are downloaded by prepare-los24.sh into vendor/pixel/{sounds,launcher,themepicker,clocks}.
+# Their products/*.mk require WITH_GMS=true: here we pick the pieces by hand.
 
-# Font: niente gsans di PixelOS. LineageOS 24 ha già Google Sans Flex (overlay font.googlesansflex attivo)
-# e installa già il suo fonts_customization.xml: la copia di PixelOS fa fallire la build (target doppio).
+# Font: no PixelOS gsans. LineageOS 24 already has Google Sans Flex (overlay font.googlesansflex active)
+# and already installs its fonts_customization.xml: the PixelOS copy makes the build fail (duplicate target).
 
-# Suoni Pixel: solo suonerie, notifiche e sveglie (nomi diversi da AOSP) + selettore suonerie Google.
-# Niente media/audio/ui: stessi nomi dei suoni di sistema AOSP, stesso conflitto del font.
+# Pixel sounds: only ringtones, notifications and alarms (names differ from AOSP) + Google ringtone picker.
+# No media/audio/ui: same names as the AOSP system sounds, same conflict as the font.
 T545_PIXEL_SND := vendor/pixel/sounds/common/proprietary/product/media/audio
 PRODUCT_SOONG_NAMESPACES += vendor/pixel/sounds/common
 PRODUCT_COPY_FILES += $(foreach d,alarms notifications ringtones,$(foreach f,$(notdir $(wildcard $(T545_PIXEL_SND)/$(d)/*.ogg)),$(T545_PIXEL_SND)/$(d)/$(f):$(TARGET_COPY_OUT_PRODUCT)/media/audio/$(d)/$(f)))
-# Niente ro.config.ringtone/notification_sound/alarm_alert: LineageOS li imposta già e Android 17
-# blocca la build sulle proprietà doppie. I suoni Pixel si scelgono da Impostazioni > Suoni.
+# No ro.config.ringtone/notification_sound/alarm_alert: LineageOS already sets them and Android 17
+# stops the build on duplicate properties. Pixel sounds can be picked in Settings > Sound.
 PRODUCT_PACKAGES += \
     SoundPickerPrebuilt_33000242 \
     FrameworkPixelSounds \
     SettingsPixelSounds
 
-# Pixel Launcher versione tablet (sostituisce Trebuchet, anche come schermata Recenti).
-# Permessi privilegiati: elenco completo di Google (configs/permissions), non quello ridotto di PixelOS.
-# PixelLauncherOverlay di PixelOS non c'è: imposta il selettore sfondi di Lineage e andrebbe in conflitto
-# con PixelLauncherOverlayThemePicker (stessa priorità).
+# Pixel Launcher, tablet version (replaces Trebuchet, also as the Recents screen).
+# Privileged permissions: Google's full list (configs/permissions), not PixelOS's reduced one.
+# PixelOS's PixelLauncherOverlay is left out: it sets Lineage's wallpaper picker and would conflict
+# with PixelLauncherOverlayThemePicker (same priority).
 PRODUCT_SOONG_NAMESPACES += vendor/pixel/launcher/common
 PRODUCT_PACKAGES += \
     NexusLauncherReleaseTablet \
@@ -31,9 +31,9 @@ PRODUCT_COPY_FILES += \
     vendor/pixel/launcher/prebuilt/etc/preinstalled-packages-product-pixel_launcher.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/preinstalled-packages-product-pixel_launcher.xml \
     device/samsung/gtactivexl/configs/permissions/privapp-permissions-t545-nexuslauncher.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-t545-nexuslauncher.xml
 
-# "At a Glance" (data, meteo, eventi in alto): Android System Intelligence + app Meteo Pixel.
-# ASI: APK da gms-17 (Git LFS) in device/samsung/gtactivexl/prebuilt-pixel, scaricato da pixel-los24.sh.
-# Meteo: dal repo launcher (namespace già incluso sopra).
+# "At a Glance" (date, weather, events at the top): Android System Intelligence + Pixel Weather app.
+# ASI: APK from gms-17 (Git LFS) in device/samsung/gtactivexl/prebuilt-pixel, downloaded by pixel-los24.sh.
+# Weather: from the launcher repo (namespace already included above).
 PRODUCT_PACKAGES += \
     DevicePersonalizationAiAiPrebuiltPixel2025 \
     WeatherPixelPrebuilt_10006113
@@ -42,9 +42,9 @@ PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/permissions/privapp-permissions-t545-pixel-product.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-t545-pixel-product.xml \
     device/samsung/gtactivexl/configs/permissions/default-permissions-t545-asi.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-asi.xml
 
-# "Sfondo e stile" Pixel (personalizzazione schermata di blocco, colori, sfondi) + orologi Pixel.
-# Solo selettore, stub temi e sfondi Pixel: niente sfondi AI/emoji/live/Magic Portrait (pesanti, pensati per Tensor).
-# Niente SystemUIOverlayThemePicker: punta a Magic Portrait, che non includiamo.
+# Pixel "Wallpaper & style" (lock screen customization, colors, wallpapers) + Pixel clocks.
+# Only the picker, theme stub and Pixel wallpapers: no AI/emoji/live/Magic Portrait wallpapers (heavy, meant for Tensor).
+# No SystemUIOverlayThemePicker: it points to Magic Portrait, which we don't include.
 PRODUCT_SOONG_NAMESPACES += \
     vendor/pixel/themepicker/common \
     vendor/pixel/clocks/common
@@ -59,12 +59,12 @@ PRODUCT_COPY_FILES += \
     vendor/pixel/themepicker/prebuilt/etc/hiddenapi-package-whitelist-themepicker.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/hiddenapi-package-whitelist-themepicker.xml \
     vendor/pixel/themepicker/prebuilt/etc/sysconfig-themepicker.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/sysconfig-themepicker.xml \
     device/samsung/gtactivexl/configs/permissions/privapp-permissions-t545-wallpaper.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-t545-wallpaper.xml
-# Orologi: plugin di SystemUI firmati con la nostra chiave platform + overlay con l'elenco dei plugin ammessi
+# Clocks: SystemUI plugins signed with our platform key + overlay with the list of allowed plugins
 $(call inherit-product, vendor/pixel/clocks/common/common-vendor.mk)
 PRODUCT_PACKAGES += SystemUIResPixelClocks
 
-# App Google al posto di Calcolatrice, Orologio ed Etar di LineageOS (overrides nell'Android.bp di prebuilt-pixel).
-# Si aggiornano dal Play Store. Gmail/Keep/Documenti restano solo dal Play Store.
+# Google apps instead of LineageOS's Calculator, Clock and Etar (overrides in prebuilt-pixel's Android.bp).
+# They update from the Play Store. Gmail/Keep/Docs stay Play Store only.
 PRODUCT_PACKAGES += \
     CalculatorGooglePrebuilt_85006267 \
     PrebuiltDeskClockGoogle_76042511 \
@@ -72,12 +72,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/permissions/default-permissions-t545-deskclock.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-deskclock.xml
 
-# Animazione di avvio nostra (originale: quattro punti nei colori Google), generata da scripts/bootanim/gen-bootanimation.py.
-# LineageOS la usa al posto della sua tramite la variabile ufficiale TARGET_BOOTANIMATION (prebuilt_file del
-# genrule gen-bootanimation.zip in vendor/lineage/bootanimation): stesso modulo, nessun file doppio.
+# Our own boot animation (original: four dots in the Google colors), generated by scripts/bootanim/gen-bootanimation.py.
+# LineageOS uses it instead of its own via the official TARGET_BOOTANIMATION variable (prebuilt_file of the
+# gen-bootanimation.zip genrule in vendor/lineage/bootanimation): same module, no duplicate file.
 TARGET_BOOTANIMATION := device/samsung/gtactivexl/bootanimation/bootanimation.zip
 
-# Flag "Pixel experience" (solo dichiarazioni di funzione, come i pixel_experience_20xx.xml di PixelOS): senza, ASI manda
-# ad At a Glance solo la scheda della data (niente meteo/eventi) [I].
+# "Pixel experience" flags (feature declarations only, like PixelOS's pixel_experience_20xx.xml): ASI uses them to
+# enable Pixel features such as the At a Glance cards.
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/sysconfig/t545-pixel-experience.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/t545-pixel-experience.xml

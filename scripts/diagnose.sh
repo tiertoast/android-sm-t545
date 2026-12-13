@@ -1,31 +1,31 @@
 #!/bin/bash
-# diagnose.sh — audit NON distruttivo di un Samsung SM-T545 via ADB (macOS / Linux).
+# diagnose.sh: NON-destructive audit of a Samsung SM-T545 via ADB (macOS / Linux).
 #
-# Esegue solo comandi di LETTURA: getprop, cat, ls, dumpsys, pm list, lshal.
-# Non riavvia, non scrive su partizioni, non installa nulla, non richiede root.
+# Runs READ commands only: getprop, cat, ls, dumpsys, pm list, lshal.
+# Doesn't reboot, doesn't write partitions, installs nothing, doesn't need root.
 #
-# Uso:   scripts/diagnose.sh [-s SERIALE_ADB]
-# Output: diagnostics/<data>/   (raw, git-ignored)
-#         diagnostics/summary-<data>.md  (riassunto redatto, versionabile)
+# Usage:  scripts/diagnose.sh [-s ADB_SERIAL]
+# Output: diagnostics/<date>/   (raw, git-ignored)
+#         diagnostics/summary-<date>.md  (redacted summary, safe to commit)
 #
-# Compatibile con /bin/bash 3.2 di macOS.
+# Works with macOS /bin/bash 3.2.
 
 set -u
 ADB=(adb)
 if [ "${1:-}" = "-s" ] && [ -n "${2:-}" ]; then ADB=(adb -s "$2"); fi
 
-command -v adb >/dev/null || { echo "adb non trovato: brew install --cask android-platform-tools"; exit 1; }
+command -v adb >/dev/null || { echo "adb not found: brew install --cask android-platform-tools"; exit 1; }
 
 state=$("${ADB[@]}" get-state 2>/dev/null || true)
 if [ "$state" != "device" ]; then
   if adb devices | grep -q 'unauthorized'; then
-    echo "Tablet collegato ma NON autorizzato: sblocca lo schermo del tablet e accetta"
-    echo "'Consentire debug USB?' (spunta 'Consenti sempre da questo computer'), poi rilancia."
+    echo "Tablet connected but NOT authorized: unlock the tablet screen and accept"
+    echo "'Allow USB debugging?' (tick 'Always allow from this computer'), then run again."
     exit 1
   fi
-  echo "Nessun dispositivo in stato 'device' (stato: ${state:-assente})."
-  echo "Sul tablet: Impostazioni > Info > Numero build x7, poi Opzioni sviluppatore > Debug USB,"
-  echo "collega il cavo e accetta la chiave RSA. Poi: adb devices -l"
+  echo "No device in 'device' state (state: ${state:-missing})."
+  echo "On the tablet: Settings > About > Build number x7, then Developer options > USB debugging,"
+  echo "connect the cable and accept the RSA key. Then: adb devices -l"
   exit 1
 fi
 
@@ -35,26 +35,26 @@ OUT="$ROOT/diagnostics/$TS"
 mkdir -p "$OUT"
 LOG="$OUT/_commands.log"
 
-# run <file> <comando shell sul device>
+# run <file> <shell command on the device>
 run() {
   local f="$1"; shift
   echo "\$ $*" >> "$LOG"
   "${ADB[@]}" exec-out "$@" > "$OUT/$f" 2> "$OUT/$f.err" || true
   [ -s "$OUT/$f.err" ] || rm -f "$OUT/$f.err"
-  printf '  %-34s %6s righe\n' "$f" "$(wc -l < "$OUT/$f" | tr -d ' ')"
+  printf '  %-34s %6s lines\n' "$f" "$(wc -l < "$OUT/$f" | tr -d ' ')"
 }
 prop() { grep -E "^\[$1\]" "$OUT/getprop.txt" 2>/dev/null | head -1 | sed -E 's/^\[[^]]*\]: \[(.*)\]$/\1/'; }
 
-echo "== Raccolta in $OUT"
+echo "== Collecting into $OUT"
 "${ADB[@]}" devices -l > "$OUT/adb-devices.txt"
 
-echo "-- Proprietà e build"
+echo "-- Properties and build"
 run getprop.txt                 getprop
 run build.prop.system.txt       sh -c 'cat /system/build.prop 2>/dev/null || cat /system/system/build.prop'
 run build.prop.vendor.txt       cat /vendor/build.prop
 run build.prop.odm.txt          sh -c 'cat /odm/etc/build.prop /odm/build.prop 2>/dev/null'
 
-echo "-- Kernel e SoC"
+echo "-- Kernel and SoC"
 run uname.txt                   uname -a
 run proc-version.txt            cat /proc/version
 run cmdline.txt                 cat /proc/cmdline
@@ -66,7 +66,7 @@ run filesystems.txt             cat /proc/filesystems
 run modules.txt                 sh -c 'cat /proc/modules 2>/dev/null; ls -la /vendor/lib/modules 2>/dev/null'
 run dmesg.txt                   sh -c 'dmesg 2>&1 | tail -n 3000'
 
-echo "-- Partizioni e mount"
+echo "-- Partitions and mounts"
 run by-name.txt                 sh -c 'ls -l /dev/block/by-name/ 2>/dev/null || ls -l /dev/block/bootdevice/by-name/'
 run partitions.txt              cat /proc/partitions
 run mounts.txt                  cat /proc/mounts
@@ -85,11 +85,11 @@ run service-list.txt            sh -c 'service list 2>&1'
 run vndk-libs.txt               sh -c 'ls /system/lib64/ | grep -i vndk; ls -d /system/lib64/vndk* /apex/com.android.vndk* 2>/dev/null; ls /vendor/lib64/hw/ 2>/dev/null'
 run linkerconfig.txt            sh -c 'cat /system/etc/ld.config*.txt 2>/dev/null | head -n 200'
 
-echo "-- SELinux e sicurezza"
+echo "-- SELinux and security"
 run selinux.txt                 sh -c 'getenforce; cat /sys/fs/selinux/policyvers 2>/dev/null; ls -la /vendor/etc/selinux/ 2>/dev/null; cat /vendor/etc/selinux/plat_sepolicy_vers.txt 2>/dev/null'
 run avb.txt                     sh -c 'getprop | grep -iE "verifiedboot|vbmeta|avb|flash.locked|warranty|knox|veritymode|secure"'
 
-echo "-- Hardware e servizi"
+echo "-- Hardware and services"
 run features.txt                pm list features
 run packages-system.txt         pm list packages -s -f
 run input-devices.txt           cat /proc/bus/input/devices
@@ -101,8 +101,8 @@ run gpu.txt                     sh -c 'dumpsys SurfaceFlinger | grep -iE "GLES|V
 run firmware-dirs.txt           sh -c 'ls -la /vendor/firmware /vendor/firmware_mnt/image /vendor/firmware-modem/image 2>/dev/null | head -n 200'
 run usb.txt                     sh -c 'getprop | grep -i usb'
 
-# ---- Redazione identificativi (applicata a tutti i file grezzi) ----
-echo "-- Redazione identificativi personali"
+# ---- Identifier redaction (applied to all raw files) ----
+echo "-- Redacting personal identifiers"
 SERIAL=$("${ADB[@]}" get-serialno 2>/dev/null)
 for f in "$OUT"/*; do
   [ -f "$f" ] || continue
@@ -118,13 +118,13 @@ for f in "$OUT"/*; do
 done
 [ -s "$OUT/kernel-config.gz.b64" ] && base64 -D -i "$OUT/kernel-config.gz.b64" 2>/dev/null | gunzip > "$OUT/kernel.config" 2>/dev/null
 
-# ---- Riassunto ----
+# ---- Summary ----
 SUM="$ROOT/diagnostics/summary-$TS.md"
-has_part() { grep -qE "[ /]$1 ->" "$OUT/by-name.txt" && echo "sì" || echo "no"; }
+has_part() { grep -qE "[ /]$1 ->" "$OUT/by-name.txt" && echo "yes" || echo "no"; }
 {
-  echo "# Diagnostica SM-T545 — $TS"
+  echo "# SM-T545 diagnostics: $TS"
   echo
-  echo "| Voce | Valore |"
+  echo "| Item | Value |"
   echo "|---|---|"
   for p in ro.product.model ro.product.device ro.product.vendor.device ro.build.fingerprint \
            ro.build.version.release ro.build.version.sdk ro.build.version.security_patch \
@@ -138,28 +138,28 @@ has_part() { grep -qE "[ /]$1 ->" "$OUT/by-name.txt" && echo "sì" || echo "no";
   done
   echo "| SELinux | \`$(head -1 "$OUT/selinux.txt")\` |"
   echo "| Kernel | \`$(cat "$OUT/uname.txt" | tr -d '\r')\` |"
-  echo "| /proc/config.gz | $([ -s "$OUT/kernel.config" ] && echo disponibile || echo assente) |"
-  echo "| Partizione super | $(has_part super) |"
-  echo "| Partizione vendor | $(has_part vendor) |"
-  echo "| Partizione odm | $(has_part odm) |"
-  echo "| Partizione dtbo | $(has_part dtbo) |"
-  echo "| Partizione vbmeta | $(has_part vbmeta) |"
-  echo "| Partizione recovery | $(has_part recovery) |"
-  echo "| RAM totale | \`$(grep MemTotal "$OUT/meminfo.txt" | awk '{print $2" "$3}')\` |"
+  echo "| /proc/config.gz | $([ -s "$OUT/kernel.config" ] && echo available || echo missing) |"
+  echo "| super partition | $(has_part super) |"
+  echo "| vendor partition | $(has_part vendor) |"
+  echo "| odm partition | $(has_part odm) |"
+  echo "| dtbo partition | $(has_part dtbo) |"
+  echo "| vbmeta partition | $(has_part vbmeta) |"
+  echo "| recovery partition | $(has_part recovery) |"
+  echo "| Total RAM | \`$(grep MemTotal "$OUT/meminfo.txt" | awk '{print $2" "$3}')\` |"
   echo
-  echo "## Partizioni (by-name)"
+  echo "## Partitions (by-name)"
   echo '```'
   sed -E 's/.* ([^ ]+) -> (.*)/\1 -> \2/' "$OUT/by-name.txt" | sort
   echo '```'
   echo
-  echo "## HAL dichiarati dal vendor (manifest VINTF)"
+  echo "## HALs declared by the vendor (VINTF manifest)"
   echo '```'
   grep -hoE '<name>[^<]+</name>' "$OUT/vintf-vendor-manifest.xml" "$OUT/vintf-vendor-manifest-fragments.txt" 2>/dev/null | sed -E 's/<\/?name>//g' | sort -u
   echo '```'
   echo
-  echo "_File grezzi (non versionati): \`diagnostics/$TS/\`_"
+  echo "_Raw files (not committed): \`diagnostics/$TS/\`_"
 } > "$SUM"
 
 echo
-echo "== Fatto. Riassunto: $SUM"
-echo "   Grezzi:    $OUT  (non pubblicare: git-ignored)"
+echo "== Done. Summary: $SUM"
+echo "   Raw:       $OUT  (never publish: git-ignored)"
