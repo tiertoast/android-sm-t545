@@ -43,6 +43,11 @@ Before the next build, the previous Google-app-only patch must be reverted in `~
 Since 2026-12-13 the custom files are named `*-custom*` (formerly `*nostro*`): the PC copy of
 `~/t545/device/samsung/gtactivexl` must be deleted and re-extracted (step 2 does this); `prepare-los24.sh` stops otherwise.
 
+## Upstream
+klarnet2009/linux-sm-t545 checked on 2026-12-13: last push 2026-12-03, still at `f2c65235` (release a17-n52r),
+no other branches, no issues. Everything the A17 build uses is already pulled in by `prepare-los24.sh` and
+`build-kernel-a17.sh`; Mesa and libcamera remain the release prebuilts. [V]
+
 ## Later
 - Monthly LineageOS updates (repo sync + prepare + build) and signing with own release keys instead of test-keys.
 - DTB work (PMIC ADC/thermal alarm, cover Hall sensor, rpmh-stats), see `a17-kernel-review.md` section C.
