@@ -131,3 +131,24 @@ init script and the two archived shell recipes passed bash -n on the
 Mac and in Ubuntu. The PC job limit uses the smaller of 12, the available
 CPU count and one job per 2.5 GiB of WSL memory, with a minimum of one.
 No LineageOS build was run.
+
+## Phase 2 · Kernel inputs
+
+[V] The revised `scripts/orb/build-kernel-a17.sh` built the arm64 Image,
+board DTB and all 18 expected modules in t545-build. This run used an
+isolated copy of the prepared sdm670-mainline tree and a Git export of
+only this repository's kernel/config, modules, patches and patches-t545.
+No kernel/src directory was present in that export. The board DTB matched
+the phase 1 digest and the generated config matched the saved #15b config.
+The test did not overwrite the Mac's existing kernel outputs.
+
+[V] From this repository on the Mac the regular command is
+
+```bash
+orb -m t545-build bash scripts/orb/build-kernel-a17.sh "$PWD"
+```
+
+[V] This resets the dedicated VM kernel workspace to the pinned base
+and replaces the build outputs in `kernel/out/a17/`. The board DTB stays
+in the VM kernel tree. Module build errors or a count other than 18 now
+stop the script before publishing files.
