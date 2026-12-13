@@ -6,7 +6,7 @@ diff --git a/drivers/power/supply/sm5705-fg-t545.c b/drivers/power/supply/sm5705
   * Register formats are the ones of Samsung's sm5705_fuelgauge driver (16 bit little-endian SMBus words); the gauge keeps
   * its own calibration/learning data, nothing is written to it here.
 + *
-+ * SM-T545 (ours): health from the battery temperature with the stock thresholds (battery-common.dtsi:167-176: overheat
++ * SM-T545: health from the battery temperature with the stock thresholds (battery-common.dtsi:167-176: overheat
 + * >= 50.0 C until <= 45.0 C, cold <= 0.0 C until >= 5.0 C), status from the online sm5705-chg-t545 supply (full at the
 + * chip's top-off, not charging while the temperature keeps charging off) and CHARGE_COUNTER (SOC x CHARGE_FULL) for
 + * Android's BatteryStats.

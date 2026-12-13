@@ -8,7 +8,7 @@ diff --git a/drivers/gpu/drm/panel/panel-t545-hx8279.c b/drivers/gpu/drm/panel/p
 +};
 +
 +/*
-+ * SM-T545 (ours): brightness level -> PWM of register 0xb8 as the stock candela_map_table_revA
++ * SM-T545: brightness level -> PWM of register 0xb8 as the stock candela_map_table_revA
 + * (dsi_panel_HX8279_TV101WUM_WUXGA_video.dtsi, levels 0..255; the stock "outdoor" levels 256..306 reach 230). Writing the
 + * level unchanged drove the LEDs at PWM 255 at full brightness, 28 % above the stock maximum (202).
 + */

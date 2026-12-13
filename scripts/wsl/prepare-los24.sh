@@ -1,8 +1,7 @@
 #!/bin/bash
 # Prepares the LineageOS 24 tree (already synced with setup-los24.sh) for the SM-T545 Android 17 build:
-# klarnet2009's device tree and patches, vendor files (tar from the Mac), MindTheGapps, our changes. Safe to re-run.
+# klarnet2009's device tree and patches, vendor files (tar from the Mac), MindTheGapps, custom changes. Safe to re-run.
 # Usage, inside Ubuntu in WSL:   bash prepare-los24.sh <path>/vendor-gtactivexl.tar.gz
-# Naming: "nostro/nostre" (Italian for "ours") marks our own files and folders.
 set -euo pipefail
 
 TOP=~/los24
@@ -22,31 +21,34 @@ A17="$PORT/android/a17"
 echo "== Device tree -> device/samsung/gtactivexl"
 mkdir -p "$TOP/device/samsung"
 rsync -a --delete "$A17/device/samsung/gtactivexl/" "$TOP/device/samsung/gtactivexl/"
-# the author's adb key: we don't want it in our build
+# the author's adb key: not wanted in this build
 rm -f "$TOP/device/samsung/gtactivexl/rootdir/etc/adb_keys"
-# our changes to the device tree (device/samsung/gtactivexl of this repo), copied over klarnet2009's
-NOSTRO="$(cd "$(dirname "$0")" && pwd)/device/samsung/gtactivexl"
-[ -d "$NOSTRO" ] && rsync -a --exclude patches-nostre "$NOSTRO/" "$TOP/device/samsung/gtactivexl/" && echo "  + our device tree: $(find "$NOSTRO" -type f | wc -l) files"
-grep -q 't545-nostro.mk' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
-  printf '\n# Our changes\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' \
+# custom changes to the device tree (device/samsung/gtactivexl of this repo), copied over klarnet2009's
+CUSTOM="$(cd "$(dirname "$0")" && pwd)/device/samsung/gtactivexl"
+# files from before the 2026-12-13 rename (*nostro*, patches-nostre) would duplicate modules and services
+if [ -d "$CUSTOM" ] && [ -n "$(find "$CUSTOM" -name '*nostr*' | head -1)" ]; then
+  echo "Old file names in $CUSTOM: delete that folder and extract device-custom.tar.gz again"; exit 1; fi
+[ -d "$CUSTOM" ] && rsync -a --exclude /patches "$CUSTOM/" "$TOP/device/samsung/gtactivexl/" && echo "  + custom device tree: $(find "$CUSTOM" -type f | wc -l) files"
+grep -q 't545-custom.mk' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
+  printf '\n# Custom changes\n$(call inherit-product, device/samsung/gtactivexl/t545-custom.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 # Kernel review 2026-12-11 (docs/a17-kernel-review.md), changes to klarnet2009's files without copying them:
 DT="$TOP/device/samsung/gtactivexl"
 #  - SELinux for the t545-rtc service (point 38)
-grep -q 'sepolicy-nostro' "$DT/BoardConfig.mk" || \
-  printf '\n# Our changes\nBOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy-nostro\n' >> "$DT/BoardConfig.mk"
+grep -q 'sepolicy-custom' "$DT/BoardConfig.mk" || \
+  printf '\n# Custom changes\nBOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy-custom\n' >> "$DT/BoardConfig.mk"
 #  - /data without fsync_mode=nobarrier (point 24): fsync really flushes the eMMC cache
 sed -i 's/,fsync_mode=nobarrier//' "$DT/rootdir/etc/fstab.qcom"
 #  - amplifier hardware noise gate like stock: select 0x3F, delay 2, threshold 6 (point 36)
 grep -q 'HW Noise Gate' "$DT/rootdir/bin/t545-setup.sh" || \
   sed -i '/\$M "SpkR Analog PCM Volume" 14/a\  for a in SpkL SpkR; do $M "$a HW Noise Gate Enable" 63; $M "$a HW Noise Gate Delay" 2; $M "$a HW Noise Gate Threshold" 6; done' \
     "$DT/rootdir/bin/t545-setup.sh"
-echo "  kernel review: sepolicy-nostro $(grep -c sepolicy-nostro "$DT/BoardConfig.mk"), nobarrier $(grep -c nobarrier "$DT/rootdir/etc/fstab.qcom") (must be 0), noise gate $(grep -c 'HW Noise Gate' "$DT/rootdir/bin/t545-setup.sh")"
+echo "  kernel review: sepolicy-custom $(grep -c sepolicy-custom "$DT/BoardConfig.mk"), nobarrier $(grep -c nobarrier "$DT/rootdir/etc/fstab.qcom") (must be 0), noise gate $(grep -c 'HW Noise Gate' "$DT/rootdir/bin/t545-setup.sh")"
 grep -q 'vendor/gapps' "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk" || \
   printf '\n# MindTheGapps (Android 17)\n$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)\n' \
     >> "$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 
-# LineageOS "Updater" app (org.lineageos.updater): unofficial build, no OTA server, we update with Odin.
+# LineageOS "Updater" app (org.lineageos.updater): unofficial build, no OTA server, updates go through Odin.
 # Removed from vendor/lineage's package list (line " Updater \" or "PRODUCT_PACKAGES += Updater"); idempotent.
 for f in "$TOP"/vendor/lineage/config/*.mk; do
   grep -qE '^\s*(PRODUCT_PACKAGES \+= )?Updater(\s*\\)?\s*$' "$f" || continue
@@ -54,7 +56,7 @@ for f in "$TOP"/vendor/lineage/config/*.mk; do
   echo "  - Updater removed from ${f#$TOP/}"
 done
 echo "  Updater left in vendor/lineage packages: $(grep -hcE '^\s*(PRODUCT_PACKAGES \+= )?Updater(\s*\\)?\s*$' "$TOP"/vendor/lineage/config/*.mk | awk '{s+=$1} END {print s+0}') (must be 0)"
-echo "== Vendor files (blobs + our kernel modules) -> vendor/samsung/gtactivexl"
+echo "== Vendor files (blobs + self-built kernel modules) -> vendor/samsung/gtactivexl"
 rm -rf "$TOP/vendor/samsung/gtactivexl"; mkdir -p "$TOP/vendor/samsung/gtactivexl"
 tar -xzf "$VTAR" -C "$TOP/vendor/samsung/gtactivexl"
 find "$TOP/vendor/samsung/gtactivexl" -type f | wc -l
@@ -86,8 +88,8 @@ for f in "$P"/frameworks_base/*;            do apply frameworks/base            
 for f in "$P"/system_core/*;                do apply system/core                 "$f"; done
 for f in "$P"/frameworks_av/*;              do apply frameworks/av               "$f"; done
 for f in "$P"/packages_modules_Wifi/*;      do apply packages/modules/Wifi       "$f"; done
-# our patches (device/samsung/gtactivexl/patches-nostre of this repo)
+# patches from device/samsung/gtactivexl/patches of this repo
 #  - frameworks/base: Pixel identity for Play services, like PixelOS (weather in At a Glance)
-for f in "$NOSTRO"/patches-nostre/frameworks_base/*; do apply frameworks/base "$f"; done
+for f in "$CUSTOM"/patches/frameworks_base/*; do apply frameworks/base "$f"; done
 
 echo "== DONE. Check above that there are no 'NOT APPLICABLE' lines, then: bash build-los24.sh"

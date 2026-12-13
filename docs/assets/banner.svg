@@ -23,9 +23,9 @@
     <rect x="14" y="14" width="352" height="208" rx="14" fill="url(#screen)"/>
     <circle cx="190" cy="7" r="2.5" fill="#5F6368"/>
     <!-- At a Glance -->
-    <text class="t" x="36" y="56" font-size="22" fill="#E8EAED">Sat, Dec 13</text>
+    <text class="t" x="36" y="56" font-size="22" fill="#E8EAED">Sun, Dec 13</text>
     <text class="t" x="36" y="82" font-size="14" fill="#9AA0A6">Android 17  ·  LineageOS 24</text>
-    <!-- four dots, as in our boot animation -->
+    <!-- four dots, as in the boot animation -->
     <g transform="translate(190 150)">
       <circle cx="-54" cy="0" r="12" fill="#4285F4"/>
       <circle cx="-18" cy="-10" r="12" fill="#EA4335"/>

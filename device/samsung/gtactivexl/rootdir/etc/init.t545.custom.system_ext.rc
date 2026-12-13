@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SM-T545 (ours), system side (run by init itself: vendor_init may not write proc_sched)
+# SM-T545, system side (run by init itself: vendor_init may not write proc_sched)
 
 on boot
     # Linux default 1024: every RT thread (audio, parts of SurfaceFlinger) asked for the top CPU frequency each time it ran.

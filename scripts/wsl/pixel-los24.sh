@@ -2,7 +2,7 @@
 # Downloads the Pixel pieces from PixelOS at pinned versions:
 #   vendor/pixel/{sounds,launcher,themepicker,clocks}  GitLab repositories, branch seventeen
 #   Android System Intelligence and a few Google apps: single APKs from the gms-17 repo, verified with sha256,
-#   into device/samsung/gtactivexl/prebuilt-pixel/ (Android.bp in our device tree).
+#   into device/samsung/gtactivexl/prebuilt-pixel/ (Android.bp in the custom device tree).
 # Safe to re-run: downloads only what is missing.
 set -euo pipefail
 TOP=~/los24

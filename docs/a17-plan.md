@@ -1,6 +1,6 @@
 # Milestone 2: Android 17 (plan, 2026-12-05)
 
-Legend: **[V]** verified by us · **[D]** declared by klarnet2009 · **[I]** hypothesis.
+Legend: **[V]** verified · **[D]** declared by klarnet2009 · **[I]** hypothesis.
 
 ## Why not continue with the Android 16 GSI
 - SELinux enforcing fails with the vanilla GSI (`netbpfload-missing`, see `bringup-status.md`) [V].
@@ -33,18 +33,18 @@ Goal: measure what really works on **this** tablet before investing weeks in the
   then the GSI again if needed. After 3 failed boots the release shows a black screen (`18d1:4ee0`) → Download mode with
   Vol Down + Vol Up for 60-90 s.
 
-### 2b: Build from source with our own keys (long)
+### 2b: Build from source with own keys (long)
 - Sources: `klarnet2009/linux-sm-t545` (`android/`, `boot/`, `kernel/`, `build-recipes/`) [V structure].
 - Kernel 6.19 + 18 modules + stage-1 boot: OrbStack VM on the Mac (arm64, like the 4.9 kernel).
 - LineageOS 24 + Mesa + libcamera: **Windows PC with WSL2 x86_64**, ~300+ GB, 32 GB RAM with swap.
-- Work: make the recipes portable (`/build2/...` paths), generate our own keys, compare the result
+- Work: make the recipes portable (`/build2/...` paths), generate own keys, compare the result
   with the release (same file list / same functions).
 
 ## Google apps (owner requirement)
 - Release `a17-n52r` has **no** Google apps [D] and they can't be added afterwards: `system` is EROFS (read-only,
   compressed) and no custom recovery exists for this tablet to install zip packages [I].
 - MindTheGapps has an Android 17 branch (`cinnamonbun`) in `MindTheGapps/vendor_gapps`, updated 2026-11-27 [V].
-  → Google apps come from **integrating them into our LineageOS 24 build** (2b).
+  → Google apps come from **integrating them into a LineageOS 24 build from source** (2b).
 - [I] With an unlocked bootloader Play Integrity doesn't pass: Play Store works (possibly registering the device
   as "uncertified"), some banking/streaming apps may refuse to run.
 

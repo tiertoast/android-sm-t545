@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds LineageOS 24 system + vendor for the SM-T545 and creates the AP tar for Odin (boot = kernel swap prepared on the Mac).
 # Usage, inside Ubuntu in WSL:   bash build-los24.sh [path to boot.img]
-# For now signed with test-keys; our own release keys come later.
+# For now signed with test-keys; own release keys come later.
 set -uo pipefail
 
 TOP=~/los24
@@ -27,23 +27,23 @@ if [ -n "$BOOT" ]; then
 else
   echo "WARNING: no boot.img, only the images will be produced (no AP tar)"
 fi
-# Our changes must be hooked into the product (t545-nostro.mk = "our" makefile)
+# The custom makefile (t545-custom.mk) must be hooked into the product
 MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
-[ -f "$TOP/device/samsung/gtactivexl/t545-nostro.mk" ] || { echo "missing device/samsung/gtactivexl/t545-nostro.mk: extract device-nostro.tar.gz"; exit 1; }
-grep -q 't545-nostro.mk' "$MK" || { printf '\n# Our changes\n$(call inherit-product, device/samsung/gtactivexl/t545-nostro.mk)\n' >> "$MK"; echo "added t545-nostro.mk to lineage_gtactivexl.mk"; }
-if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-nostro.mk"; then
+[ -f "$TOP/device/samsung/gtactivexl/t545-custom.mk" ] || { echo "missing device/samsung/gtactivexl/t545-custom.mk: extract device-custom.tar.gz"; exit 1; }
+grep -q 't545-custom.mk' "$MK" || { printf '\n# Custom changes\n$(call inherit-product, device/samsung/gtactivexl/t545-custom.mk)\n' >> "$MK"; echo "added t545-custom.mk to lineage_gtactivexl.mk"; }
+if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-custom.mk"; then
   for r in sounds launcher themepicker clocks; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "missing vendor/pixel/$r: run pixel-los24.sh"; exit 1; }; done
   for a in DevicePersonalizationAiAiPrebuiltPixel2025 CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
     [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/$a.apk" ] || { echo "missing $a.apk: run pixel-los24.sh"; exit 1; }; done
 fi
 if grep -q '^TARGET_BOOTANIMATION' "$TOP/device/samsung/gtactivexl/t545-pixel.mk" 2>/dev/null; then
   BA="$TOP/device/samsung/gtactivexl/bootanimation/bootanimation.zip"
-  [ -s "$BA" ] || { echo "missing $BA: extract device-nostro.tar.gz"; exit 1; }
+  [ -s "$BA" ] || { echo "missing $BA: extract device-custom.tar.gz"; exit 1; }
   python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.read("desc.txt"); assert all(i.compress_type==0 for i in z.infolist())' "$BA" \
     || { echo "$BA invalid (needs an uncompressed zip with desc.txt)"; exit 1; }
 fi
-N=$(grep -c 'inherit-product, device/samsung/gtactivexl/t545-nostro.mk' "$MK"); echo "Our changes hooked: $N (must be 1)"
-[ "$N" = 1 ] || { echo "t545-nostro.mk hooked $N times in $MK: keep a single inherit-product line"; exit 1; }
+N=$(grep -c 'inherit-product, device/samsung/gtactivexl/t545-custom.mk' "$MK"); echo "t545-custom.mk hooked: $N (must be 1)"
+[ "$N" = 1 ] || { echo "t545-custom.mk hooked $N times in $MK: keep a single inherit-product line"; exit 1; }
 # Screen density (size of icons and text). klarnet2009's is 240; T545_DENSITY=nnn to change it.
 # The lock icon padding (T545SystemUI overlay, in px) must scale with the density.
 DENSITY=${T545_DENSITY:-240}
@@ -82,7 +82,7 @@ if [ -n "$BOOT" ]; then
     if [ "$(od -An -tx1 -N4 "$P/$p.img" | tr -d ' ')" = 3aff26ed ]; then cp "$P/$p.img" "$p.img.ext4"
     else "$TOP/out/host/linux-x86/bin/img2simg" "$P/$p.img" "$p.img.ext4"; fi
   done
-  tar --format=ustar -cf "$OUT/T545_A17_nostra${SUFFIX}_AP.tar" boot.img system.img.ext4 vendor.img.ext4
-  sha256sum "$OUT/T545_A17_nostra${SUFFIX}_AP.tar"
+  tar --format=ustar -cf "$OUT/T545_A17_custom${SUFFIX}_AP.tar" boot.img system.img.ext4 vendor.img.ext4
+  sha256sum "$OUT/T545_A17_custom${SUFFIX}_AP.tar"
 fi
 echo "DONE"

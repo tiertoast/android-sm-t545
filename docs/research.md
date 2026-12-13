@@ -1,6 +1,6 @@
 # Preliminary research (updated 2026-12-04)
 
-Legend: **[V]** verified directly (GitHub API, files read) · **[D]** declared by the author, not verified by us · **[I]** hypothesis.
+Legend: **[V]** verified directly (GitHub API, files read) · **[D]** declared by the author, not verified here · **[I]** hypothesis.
 
 ## 1. Main finding: an Android 16/17 port for the SM-T545 already exists
 
@@ -16,7 +16,7 @@ All the work is from the **last 50 days**, the latest release is from **yesterda
   BPF stub to avoid `system_server` crashes on Android 16 with a 4.9 kernel.
 - Claims: GSI / LineageOS 23 (Android 16) + MindTheGapps on top of the **stock Android 11 vendor**, SELinux enforcing,
   Wi-Fi, BT, camera, audio, GPS, sensors working [D].
-- **Value for us:** shows that **strategy A (GSI + modified stock kernel)** is viable, and documents
+- **Value for this project:** shows that **strategy A (GSI + modified stock kernel)** is viable, and documents
   the two concrete obstacles (Samsung protections in the kernel, BPF maps on 4.9).
 
 ### 1b. `klarnet2009/linux-sm-t545`: native Android 17 on mainline Linux 6.19

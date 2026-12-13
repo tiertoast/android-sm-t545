@@ -1,7 +1,7 @@
 # Bring-up status: Android 16 GSI (Milestone 1)
 
 **2026-12-05: FIRST BOOT SUCCEEDED** ✅
-`treble_arm64_bvN-userdebug 16 BP2A.250605.031.A3` (ponces AOSP 16) on kernel `4.9.227-23809241` compiled by us
+`treble_arm64_bvN-userdebug 16 BP2A.250605.031.A3` (ponces AOSP 16) on kernel `4.9.227-23809241` self-compiled
 (clang 18, OrbStack VM), stock Android 11 vendor (VNDK 30), SELinux **permissive**. `sys.boot_completed=1`, 0 tombstones.
 
 Legend: ✅ verified via adb · 👆 to be checked by hand · ⚠️ works with caveats · ❌ doesn't work
@@ -28,7 +28,7 @@ First boot logs: `diagnostics/flash2-20261205/` (git-ignored).
 
 ## Next steps
 1. ✅ Basic manual tests (touch, audio, Wi-Fi, flashlight, camera). Left: S Pen, headphone jack, BT with a device, LTE.
-2. ✅ Denials collected; ❌ enforcing test failed (see below). Enforcing needs system-side sepolicy → our own build (M2).
+2. ✅ Denials collected; ❌ enforcing test failed (see below). Enforcing needs system-side sepolicy → build from source (M2).
 3. ✅ `qca_cld3_wlan.ko`: not a problem (driver already in the kernel).
 4. Evaluate Android 17 (klarnet2009 release or build from source): Milestone 2.
 
@@ -47,7 +47,7 @@ Collected: `dmesg` + `logcat -b all` → `diagnostics/selinux-20261205-1055/` (g
 No denials on domains needed for boot (init, vold, zygote, surfaceflinger) → **hypothesis: enforcing boots**;
 checking it needs a flash of `AP_boot_enforcing.tar` (only `boot`, way back with `AP_A16GSI_permissive.tar`).
 
-## Kernel config differences: stock vs ours [V]
+## Kernel config differences: stock vs self-built [V]
 `extract-ikconfig` on the stock boot vs `out/.config`: removed only UH/RKP/KDP/DEFEX/FIVE/PROCA/ICD,
 `MODULE_SIG_FORCE`, debug options (`DEBUG_INFO`, `QCOM_RTB`, `SCHEDSTATS`, evtlog); added `BLK_CGROUP`,
 `CGROUP_WRITEBACK`, LZ4 (needed by Android 12+). No differences in hardware drivers.
@@ -60,7 +60,7 @@ checking it needs a flash of `AP_boot_enforcing.tar` (only `boot`, way back with
 - [V] Denials of the first ~12 s (before `logd.auditd`) are not logged; `pstore` only held the first 6 s
   of the last attempt (forced power-off) → the exact denied rule **is not yet known**.
 - [V] klarnet2009 claims enforcing on **LineageOS 23 with its own SELinux rules for the Android 11 vendor** (outside his repo);
-  the "vanilla" ponces GSI doesn't have them. [I] System-side sepolicy is needed → comes with our own build (Milestone 2).
+  the "vanilla" ponces GSI doesn't have them. [I] System-side sepolicy is needed → comes with a build from source (Milestone 2).
 - To capture the full log: let the enforcing attempt reboot **by itself**, enter Download mode during
   that reboot, go back to permissive and read `/sys/fs/pstore/console-ramoops-0` (readable from adb, group `log`).
 

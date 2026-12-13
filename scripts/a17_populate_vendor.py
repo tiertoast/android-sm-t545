@@ -2,7 +2,7 @@
 """Populates vendor/samsung/gtactivexl (proprietary files and prebuilts) for the LineageOS 24 build of the A17 port.
 
 Source of the files: the extracted vendor partition of the a17-n52r release (fsck.erofs --extract), i.e. the same
-files that run on the tablet. The 18 .ko modules come instead from OUR kernel build.
+files that run on the tablet. The 18 .ko modules come instead from the self-built kernel.
 
 Reads device.mk and resolves every PRODUCT_COPY_FILES "vendor/samsung/gtactivexl/...:$(TARGET_COPY_OUT_VENDOR)/DEST"
 by copying vendor/DEST from the release. The folders copied with find-copy-subdir-files (camera, sensors, fingerprint)
@@ -73,7 +73,7 @@ def main(devmk, rel, kodir, out):
             if os.path.exists(k):
                 shutil.copy2(k, o)
                 continue
-            missing.append('our module ' + src)
+            missing.append('kernel module ' + src)
             continue
         f = os.path.join(rel, dst)
         if os.path.exists(f):

@@ -6,7 +6,7 @@ diff --git a/drivers/power/supply/sm5705-chg-t545.c b/drivers/power/supply/sm570
   * PM660 "smb2-vbus" of the stock DT is unused there (CONFIG_QPNP_SMB2 is not set). Enable = MUIC by hand to the AP USB path,
   * 5.1 V boost, 1.5 A limit, USB_OTG mode; refused while an external VBUS is present.
 + *
-+ * SM-T545 (ours): stock init at probe (sm5705_charger_initialize, sm5705_charger.c:1782-1800): float 4.22 V (the bootloader
++ * SM-T545: stock init at probe (sm5705_charger_initialize, sm5705_charger.c:1782-1800): float 4.22 V (the bootloader
 + * leaves 4.35 V), top-off 300 mA with the 45 min timer and auto-stop, AICL at 4.5 V, boost IQ3 limit 3.5 A, OVPSEL. Battery
 + * temperature policy of the stock DT (battery-common.dtsi:165-233) while VBUS is present: charging off (nCHGEN, gpio134, high)
 + * at >= 50.0 C until <= 45.0 C and at <= 0.0 C until >= 5.0 C; swelling at >= 41.0 C (until <= 39.0 C) and < 15.0 C (until

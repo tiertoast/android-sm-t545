@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SM-T545 (ours), vendor side: RTC offset (t545-rtc.sh). The noise gate of the speaker amps is set by "t545-setup.sh adsp".
+# SM-T545, vendor side: RTC offset (t545-rtc.sh). The noise gate of the speaker amps is set by "t545-setup.sh adsp".
 
 on post-fs-data
     mkdir /data/vendor/t545 0770 system system

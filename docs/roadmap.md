@@ -9,8 +9,8 @@ that nobody has reviewed yet.
 
 ## Milestone status (updated 2026-12-13)
 - **M0 Discovery** ✅: diagnostics, stock firmware, partition backup (`firmware.md`, `flash-plan.md`).
-- **M1 Proof of concept** ✅: Android 16 GSI booted on the 4.9 kernel we compiled (`bringup-status.md`).
-- **M2 Android 17** ✅: our own LineageOS 24 build from source with Google apps and Pixel look, daily-usable
+- **M1 Proof of concept** ✅: Android 16 GSI booted on a self-compiled 4.9 kernel (`bringup-status.md`).
+- **M2 Android 17** ✅: LineageOS 24 built from source with Google apps and Pixel look, daily-usable
   (`current-state.md`, `a17-status.md`, `a17-kernel-review.md`).
 
 ## Strategy comparison
@@ -20,7 +20,7 @@ that nobody has reviewed yet.
 | Reachable Android | 16 (17 uncertain) | **17** | 17 (paired with B) |
 | Work required | low | high (LineageOS build ~300 GB, Mesa, libcamera) | mostly done already |
 | Hardware features | stock vendor blobs (camera, Samsung modem) | open drivers + custom HALs | same |
-| Security | kernel we can compile | ours if we rebuild | ours |
+| Security | kernel can be self-compiled | own if rebuilt | own |
 | Risk | low | medium | medium |
 | First boot | **weeks → days** | weeks | — |
 
@@ -37,7 +37,7 @@ that nobody has reviewed yet.
 
 ### Milestone 1: First boot (PoC)
 Recommended in two steps:
-- **1a, quick and reversible:** stock OS4 → vbmeta disabled → `boot.img` with the 4.9 kernel *we compiled*
+- **1a, quick and reversible:** stock OS4 → vbmeta disabled → `boot.img` with a *self-compiled* 4.9 kernel
   → Android 16 GSI of known origin (TrebleDroid). Validates the whole flash/recovery chain at low risk.
 - **1b:** flash the `a17-n52r` release (Android 17) **as a test on a device without data**, to
   measure what really works. Acceptable because the tablet is empty, but not to be used with real accounts
@@ -48,12 +48,12 @@ Recommended in two steps:
 - Full LineageOS 24: ~300+ GB of disk, 32 GB RAM is enough with `-j8`…`-j12` + 32 GB swap/zram.
   A dedicated 1 TB Windows SSD is enough; an ARM MacBook is **not** suitable for AOSP builds.
 - Make klarnet2009's scripts portable (remove `/build2/...` paths), then build and sign with
-  **our own keys**.
+  **own keys**.
 
 ### Milestones 3-5
 Follow the "not tested" areas declared upstream: real SIM/LTE, S Pen, POGO dock, Keymaster TEE, Venus crash,
 battery life/suspend.
 
 ## Decisions taken with the owner
-- Third-party binaries were flashed only for testing (Milestone 1b); daily use is on our own build.
+- Third-party binaries were flashed only for testing (Milestone 1b); daily use is on the build from source.
 - Priority: Android 17 as soon as possible, then verify and fix pieces one at a time.

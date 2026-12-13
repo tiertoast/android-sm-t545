@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Our changes to klarnet2009's device tree ("nostro" = "ours"; included from lineage_gtactivexl.mk by prepare-los24.sh)
+# Changes to klarnet2009's device tree (included from lineage_gtactivexl.mk by prepare-los24.sh)
 
 # Hardware keys: WAKE on every key, Lineage filters each one in Settings > Buttons
 # (see also overlay/lineage-sdk: config_deviceHardware[Wake]Keys)
@@ -11,15 +11,15 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, device/samsung/gtactivexl/t545-pixel.mk)
 
 # Kernel review 2026-12-11 (docs/a17-kernel-review.md): RTC clock offset (point 38) and RT threads (point 23).
-# prepare-los24.sh adds the sepolicy-nostro SELinux directory to BoardConfig.mk (BOARD_VENDOR_SEPOLICY_DIRS).
+# prepare-los24.sh adds the sepolicy-custom SELinux directory to BoardConfig.mk (BOARD_VENDOR_SEPOLICY_DIRS).
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/rootdir/bin/t545-rtc.sh:$(TARGET_COPY_OUT_VENDOR)/bin/t545-rtc.sh \
-    device/samsung/gtactivexl/rootdir/etc/init.t545.nostro.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.t545.nostro.rc \
-    device/samsung/gtactivexl/rootdir/etc/init.t545.nostro.system_ext.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.t545.nostro.system_ext.rc
+    device/samsung/gtactivexl/rootdir/etc/init.t545.custom.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.t545.custom.rc \
+    device/samsung/gtactivexl/rootdir/etc/init.t545.custom.system_ext.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.t545.custom.system_ext.rc
 
 # Weather/events in At a Glance (2026-12-13, docs/a17-kernel-review.md): SYSTEM_UI_INTELLIGENCE role for ASI (Android 17
 # PCC) and Google app/Play services -> ASI association. Play services' Pixel identity is in the patch
-# patches-nostre/frameworks_base (like PixelOS PropImitationHooks).
+# patches/frameworks_base (like PixelOS PropImitationHooks).
 PRODUCT_PACKAGES += T545IntelligenceOverlay
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/sysconfig/t545-asi-associations.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/t545-asi-associations.xml

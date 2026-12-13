@@ -1,6 +1,6 @@
 # SM-T545 hardware
 
-Legend: **[V]** verified on our tablet · **[D]** from external sources · **[?]** to be checked.
+Legend: **[V]** verified on the test tablet · **[D]** from external sources · **[?]** to be checked.
 
 | Item | Value | State |
 |---|---|---|

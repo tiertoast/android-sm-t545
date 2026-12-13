@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Our own boot animation (original, "Material" style: four dots in the Google colors).
+"""Custom boot animation (original, "Material" style: four dots in the Google colors).
 Usage: python3 gen-bootanimation.py <out/bootanimation.zip>   (needs Pillow)
 part0: the dots appear one at a time | part1: looping wave until Android is ready |
 part2: the dots gather in the center and vanish. Uncompressed zip, as bootanimation requires.

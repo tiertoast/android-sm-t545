@@ -1,4 +1,4 @@
-# Android 17 status: release a17-n52r (Flash 4, 2026-12-05) and our builds
+# Android 17 status: release a17-n52r (Flash 4, 2026-12-05) and builds from source
 
 **Odin flash succeeded** (AP + USERDATA in one session, starting from the A16 GSI on stock vendor): first known case
 with Odin and with this starting point, both "not tested" by the author [V].
@@ -63,7 +63,7 @@ cycles of ~1.6 s: packets stay queued and are released in bursts.
 (e.g. firmware scans/roaming; `chan info: invalid frequency 0` every ~20-40 s in dmesg); (2) periodic link-stats
 queries from the framework blocking the TX queue; (3) unsuitable calibration/board data (`board_id 0xff`).
 
-### Our kernel with ath10k debugfs (2026-12-05, `AP_A17_boot_wifidebug2.tar`) [V]
+### Self-built kernel with ath10k debugfs (2026-12-05, `AP_A17_boot_wifidebug2.tar`) [V]
 - Normal boot (SELinux enforcing). `fw_stats`: out of ~205 queued MPDUs **235 "Excessive retries"** and 67 dropped for
   too many attempts → the problem is **transmission**. ANI and power save change nothing.
 - `/dev/t545fw/ath10k/WCN3990/hw1.0/board.bin` → `/vendor/firmware_mnt/image/bdwlan.bin` (`9bdf7859…`), i.e. the
@@ -113,7 +113,7 @@ sees `tx retries 0 / tx failed 0`. Remaining hypotheses [I]: interaction between
   Samsung stock uses `gEnablePowerSaveOffload=2` (firmware power save with QPower) and qcacld toggles it
   together with power save [D, qcacld code].
 - Hypothesis [I]: QPower stays active with `psmode disable` → the chip wakes up only at beacons.
-- Our patch `kernel/patches-t545/0101-ath10k-wcn3990-qpower-param.patch`: sends `WMI_STA_PS_ENABLE_QPOWER`
+- Patch `kernel/patches-t545/0101-ath10k-wcn3990-qpower-param.patch`: sends `WMI_STA_PS_ENABLE_QPOWER`
   (id 6) at every power save change; parameter `ath10k_core.qpower` (0 off, 1 on, -1 like upstream).
 
 ### QPower test (kernel `AP_A17_boot_qpower.tar`, 2026-12-05): ruled out [V]
@@ -141,7 +141,7 @@ sees `tx retries 0 / tx failed 0`. Remaining hypotheses [I]: interaction between
   1. the unlocked-bootloader screen where you have to press to continue;
   2. the "Samsung Galaxy…" screen with the red security notices in the middle.
   To study [I]: graphics in `up_param` (bootloader jpg images) and/or the `SEANDROIDENFORCE` signature at the end of the boot.img
-  (absent both in the release and in our boot.img files [V]). `up_param` is a bootloader partition: no changes
+  (absent both in the release and in the self-built boot.img files [V]). `up_param` is a bootloader partition: no changes
   without analysis, a verified backup and explicit confirmation.
 
 ## Sudden reboot while unlocking with the fingerprint (2026-12-07)
@@ -196,7 +196,7 @@ Diagnostic build with kernel `#9 Dec 7 11:35` (patch 0102) and `t545-qseecom.ko`
 
 ### Large USB transfers stalling (2026-12-10) [V]/[I]
 - **Symptom [V]:** `adb pull` and `adb exec-out` stop after ~180 KB. adbd logs `UsbFfs: connection terminated: read N failed with error Broken pipe`, i.e. the host resets the endpoint. Then the Mac's adb no longer sees the tablet until the server is restarted (`adb kill-server`). Short commands and logcat work. High-speed link (USB 2).
-- **Comparison with the Samsung DT [V]:** the downstream `dwc3@a600000` node has `tx-fifo-resize`, `snps,has-lpm-erratum`, `snps,hird-threshold` and `qcom,dwc-usb3-msm-tx-fifo-size`. Ours only has `dis_u2_susphy`/`dis_enblslpm`.
+- **Comparison with the Samsung DT [V]:** the downstream `dwc3@a600000` node has `tx-fifo-resize`, `snps,has-lpm-erratum`, `snps,hird-threshold` and `qcom,dwc-usb3-msm-tx-fifo-size`. The port's only has `dis_u2_susphy`/`dis_enblslpm`.
 - **Test 1:** `tx-fifo-resize` and `snps,usb2-gadget-lpm-disable` added to the release's board DTB with `scripts/orb/a17-dtb-usb.sh` (fdtput).
 - **Result [V]: does NOT boot.** The stub jumps into Linux, then nothing: the console ramoops stays empty.
 - **Why the DTB test didn't boot [V]:**
@@ -222,9 +222,9 @@ Diagnostic build with kernel `#9 Dec 7 11:35` (patch 0102) and `t545-qseecom.ko`
   - This kernel became the base for the ROM build (`boot-a17-usbphy.img`).
 - **Google apps [V]:** the Play Store versions of Calculator, Clock and Calendar have the same certificate as the integrated PixelOS prebuilts (calc 90e8b84c…, clock/calendar f0fd6c5b…). The Play Store updates them as system apps.
 
-## ROM build 2026-12-10 (kernel #13, density 280, our boot animation) [V]
+## ROM build 2026-12-10 (kernel #13, density 280, custom boot animation) [V]
 - Working:
-  - boot animation in `/product/media/bootanimation.zip` (600x600, ours);
+  - boot animation in `/product/media/bootanimation.zip` (600x600, custom);
   - Google Calculator and Clock from system/product, while Calendar is already updated from the Play Store in /data;
   - ASI, Weather, Wallpaper & style, Pixel Launcher as HOME;
   - ExactCalculator, DeskClock and Etar absent; no privapp errors;

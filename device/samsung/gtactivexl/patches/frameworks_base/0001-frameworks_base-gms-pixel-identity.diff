@@ -19,7 +19,7 @@ diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/
          return app;
      }
  
-+    // SM-T545 (ours): Google Play services gets the flags of the Google app (Smartspace cards for At a Glance:
++    // SM-T545: Google Play services gets the flags of the Google app (Smartspace cards for At a Glance:
 +    // weather, events) from Google's servers for the device it reports; on a Samsung the app answers "AiAi is not
 +    // available". As in PixelOS PropImitationHooks (sixteen, 993e85869d08): the main Play services process reports a
 +    // Pixel Tablet, its background processes a Pixel 5a; the .unstable process (Play Integrity) and every other app

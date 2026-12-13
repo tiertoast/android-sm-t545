@@ -17,7 +17,7 @@ Legend: [V] verified in the code or the DTB, [I] hypothesis to be checked on the
 | Battery below 15 °C (low swelling) | 1050 mA |
 | Charger (`chg_therm`) above 80 °C | Input limited to 1000 mA |
 
-**Our driver** (`sm5705-chg-t545.c`):
+**Port driver** (`sm5705-chg-t545.c`):
 - Uses the temperature only to decide whether to use 9 V.
 - With a 5 V adapter it always charges at 2100 mA and 4.22 V, at any temperature.
 - `sm5705-fg-t545.c` always reports HEALTH GOOD, so Android never warns about overheating.
@@ -33,14 +33,14 @@ Stock `sm5705_charger_initialize()` (sm5705_charger.c:1782) writes these registe
 - boost current limit (IQ3LIMIT) 3.5 A
 - OVPSEL
 
-Our driver writes only currents, mode and OVPSEL. **Everything else depends on how the bootloader leaves the chip** (`FLOAT_MV` is defined but never written).
+The port driver writes only currents, mode and OVPSEL. **Everything else depends on how the bootloader leaves the chip** (`FLOAT_MV` is defined but never written).
 
 **Fix:** replicate the stock initialization in probe. First read what the registers hold now on the tablet (i2c read-only).
 
 ### 3. Battery temperature source [I]
 
 - **Stock:** reads the battery thermistor from the PM660 ADC, channel 0x51 (`sec_battery.c:8611`).
-- **Ours:** reads register 0x09 of the SM5705 fuel gauge, which might be the chip's internal temperature rather than the battery's.
+- **Port:** reads register 0x09 of the SM5705 fuel gauge, which might be the chip's internal temperature rather than the battery's.
 
 **Check:** compare the value on the tablet with the expected one, e.g. after some charging. Point 1 depends on this.
 
@@ -77,9 +77,9 @@ With `MMC_CRYPTO=n` file encryption is done by the CPU instead of the ICE hardwa
 - **7. Thermal emergency:** `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=0`. If the orderly critical-temperature shutdown hangs, nobody forces the power-off. Proposal: 5000.
 - **8. Security:**
   - `HARDENED_USERCOPY=n` and `INIT_ON_ALLOC_DEFAULT_ON=n`: Android GKI has them on, at a small performance cost.
-  - Debug options remain: `PM_DEBUG`, `DEBUG_INFO`, `DEVMEM`, `-t545-poc` version. To be removed in the build with our own keys.
-- **9. klarnet patches, all harmless with our command line** [V]:
-  - 0006 (every reboot goes to Download) only triggers with `t545.dl` other than 0. We use `t545.dl=0`.
+  - Debug options remain: `PM_DEBUG`, `DEBUG_INFO`, `DEVMEM`, `-t545-poc` version. To be removed in the build signed with own keys.
+- **9. klarnet patches, all harmless with the current command line** [V]:
+  - 0006 (every reboot goes to Download) only triggers with `t545.dl` other than 0. The command line has `t545.dl=0`.
   - 0004 only triggers with `pd_ignore_unused`, which isn't there.
   - `t545-dltimer` feeds the watchdog every 4 s together with `qcom_wdt`. Harmless.
 - **10. Already fine** [V DTB]:
@@ -95,7 +95,7 @@ Value-by-value comparison between the Samsung dtsi files and the DTB in use.
 ### 12. eMMC: DDR configuration different from Samsung [V values, I effect]
 
 - **Samsung:** `qcom,ddr-config = <0xC3040873>` (`sdm670.dtsi`, sdhc_1).
-- **Our DTB** doesn't have the property, so `sdhci-msm` uses the generic value `0x80040873`.
+- **The port's DTB** doesn't have the property, so `sdhci-msm` uses the generic value `0x80040873`.
 
 The same kind of difference as the USB one: a board tuning register replaced by a generic value. It concerns HS400 timing. With the wrong value CRC errors or re-tunings under load could appear.
 
@@ -106,7 +106,7 @@ The same kind of difference as the USB one: a board tuning register replaced by 
 ### 13. eMMC: command queue (CQE) off [V]
 
 - **Samsung:** uses the hardware command queue (`cmdq_mem`, `pm-qos-cmdq` latencies).
-- **Our DTB:** has the `cqhci` register, but not `supports-cqe`. Effect: slower mixed reads and writes.
+- **The port's DTB:** has the `cqhci` register, but not `supports-cqe`. Effect: slower mixed reads and writes.
 
 **Fix:** force it in code like point 12. To be tried carefully, because CQE had problems on some eMMCs.
 
@@ -120,11 +120,11 @@ Careful: it changes how Android encrypts new files. To be evaluated together wit
 
 - Same address, reset, interrupt and boost peak current (4100 mA) as Samsung.
 - **Boost inductance and capacitor different from Samsung:**
-  - we set 1000 nH and 15 µF;
+  - the port sets 1000 nH and 15 µF;
   - Samsung doesn't write them in the DT, the tuning comes from the Cirrus DSP firmware.
 
   With wrong values the mainline driver picks unsuitable boost coefficients.
-- **No speaker protection:** Samsung loads the DSP firmware with protection (speaker temperature and excursion), we don't.
+- **No speaker protection:** Samsung loads the DSP firmware with protection (speaker temperature and excursion), the port doesn't.
 - **Risk:** at high volume for a long time, the speakers aren't protected.
 
 **To do:** read the boost registers from the amplifier. Derive inductance and capacitor from the Samsung firmware (`/vendor/firmware`) or from the schematic, if found.
@@ -135,7 +135,7 @@ Hypothesis to keep in mind [I]: two amplifiers with a 4.1 A peak each draw a lot
 
 - All voltages match Samsung.
 - PM660L L4 runs at 2.944–2.96 V instead of a fixed 2.96 V: irrelevant.
-- **Only difference:** Samsung keeps PM660 L1 always on (1.2 V, `pm-common.dtsi`), we don't. Here only the display and camera use it, so it turns off with the screen off.
+- **Only difference:** Samsung keeps PM660 L1 always on (1.2 V, `pm-common.dtsi`), the port doesn't. Here only the display and camera use it, so it turns off with the screen off.
   - It has worked for weeks, so probably harmless [I].
   - To keep in mind if problems appear when the screen turns back on.
 
@@ -156,7 +156,7 @@ Reads only: dmesg, sysfs/debugfs and `i2cget` on single charger registers. No wr
 
 - `i2cget -f -y 0 0x49 0x12` = `0x64`. BATREG (bits 5:0) = 0x24, which by the stock formula (`(offset - 2) * 10 + 4010`, sm5705_charger.c:130) is **4350 mV**.
 - **Samsung:** charges to **4220 mV**, then 4190 mV after 70 cycles and 4160 mV after 140 (`battery,age_data`). Recharge restarts at 4120 mV.
-- **Us:** the driver never writes BATREG, so the chip's reset value stays, and every charge goes 130 mV above the Samsung limit.
+- **Port:** the driver never writes BATREG, so the chip's reset value stays, and every charge goes 130 mV above the Samsung limit.
 - **Consequences:**
   - faster battery wear and swelling risk, especially when hot (see point 1);
   - the displayed percentage is wrong, because the fuel gauge expects "full" at 4.22 V.
@@ -195,7 +195,7 @@ So point 2 boils down to BATREG, plus top-off and IQ3 to align with stock.
 - **Point 10 (LMh):** active, `lmh-irq` registered and never fired [V].
 - **Point 12 (eMMC):** HS400 at 192 MHz, no `mmc0` errors in 7.7 hours. The DDR tuning stays a difference from Samsung, but without symptoms: low priority.
 - **Point 13 (CQE):** confirmed off (caps2 `0x28020`, without `MMC_CAP2_CQE`).
-- **Point 15 (amplifiers):** the boost registers (peak `0x42` = 4.1 A, coefficients `0x2424`) match our DT values. There is no Cirrus firmware on the tablet. The Samsung values must be looked for in the stock `vendor.img`.
+- **Point 15 (amplifiers):** the boost registers (peak `0x42` = 4.1 A, coefficients `0x2424`) match the port's DT values. There is no Cirrus firmware on the tablet. The Samsung values must be looked for in the stock `vendor.img`.
 - **Temperatures:** CPU and GPU zones with 85/95 °C thresholds. The Thermal HAL reports "skin" equal to the battery, because there is no skin sensor (point 4).
 
 ### 22. Minor [V]
@@ -217,13 +217,13 @@ So point 2 boils down to BATREG, plus top-off and IQ3 to align with stock.
 
 - In `fstab.qcom` (ROM), `fsync` doesn't force a flush of the eMMC cache.
 - Samsung stock uses it too [D: typical Samsung fstabs], so it's not a porting mistake.
-- But we already had a sudden power-off from a PMIC fault. With `nobarrier` a power loss can lose data apps just "saved".
+- But a sudden power-off from a PMIC fault already happened. With `nobarrier` a power loss can lose data apps just "saved".
 
 **Proposal:** remove `fsync_mode=nobarrier`. The cost is a bit of speed on writes with fsync. No wipe needed.
 
 ### 25. `/metadata` is a tmpfs [V]
 
-There's no metadata partition, so no metadata encryption and no f2fs checkpoint (update rollback). To be decided together with the "final" build with wipe and our own keys, like points 13 and 14.
+There's no metadata partition, so no metadata encryption and no f2fs checkpoint (update rollback). To be decided together with the "final" build with wipe and own keys, like points 13 and 14.
 
 ### 26. Checked and fine [V]
 
@@ -254,8 +254,8 @@ Touch and display work, but I didn't compare their power-on sequences with stock
 - Level 252 (normal maximum) maps to PWM 199. Level 296 (outdoor mode, above 255) maps to PWM 224, and 306 to about 232.
 - So **Samsung never writes 255**.
 
-**Us** (`panel-t545-hx8279.c`):
-- `max_brightness = 255` and we write the value as is into `0xB8`.
+**Port** (`panel-t545-hx8279.c`):
+- `max_brightness = 255` and the value is written as is into `0xB8`.
 - At maximum the LED gets PWM 255: about +28 % over the stock normal maximum and above the "outdoor" maximum too.
 - **Consequences:** more power and heat at maximum brightness, and more stress on the LEDs.
 
@@ -272,7 +272,7 @@ Touch and display work, but I didn't compare their power-on sequences with stock
 - Porches, sync pulses and 60 Hz are identical to stock: h 111/10/40, v 16/4/18, clock 159.9 MHz.
 - Power-on sequence:
   - stock: reset `<1 10>`, LP11 before init, ISL enabled 10 ms before reset;
-  - us: ISL 7 ms after VDD, 10 ms, then reset 10 ms + 20 ms.
+  - port: ISL 7 ms after VDD, 10 ms, then reset 10 ms + 20 ms.
 
   Compatible with stock.
 
@@ -300,7 +300,7 @@ FTS1BA90 is fine. avdd rail 3.0–3.3 V and dvdd 1.8 V like stock, follows the p
 
 ### 33. Battery percentage: raw fuel gauge SOC [V code]
 
-- **Us:** `sm5705-fg-t545` reports `SOC/10` as is. `CHARGE_FULL` is fixed at 7600 mAh and there's no `CHARGE_COUNTER` (Android shows "Charge counter: 0").
+- **Port:** `sm5705-fg-t545` reports `SOC/10` as is. `CHARGE_FULL` is fixed at 7600 mAh and there's no `CHARGE_COUNTER` (Android shows "Charge counter: 0").
 - **Samsung:** rescales the SOC (`capacity_max` 1000 with margin 70, `capacity_calculation_type` 0x1F). Uses 7040 mAh as full capacity, about 93 % of nominal, consistent with the 4.22 V limit.
 - **Effects:**
   - with charging at 4.35 V (point 18) "100 %" comes late;
@@ -327,14 +327,14 @@ I re-read `sm5705-chg-t545`, `sm5705-fg-t545`, `s2mm005-t545`, `t545-vibrator` a
 ### 35. Book cover: the Hall sensor isn't handled [V]
 
 - **Stock:** the `hall` node uses TLMM 124, code 21 (SW_LID), to turn the screen on and off when closing the cover. There's also a `certify_hall`.
-- **Our DT has neither.** With a book cover the screen doesn't react.
+- **The port's DT has neither.** With a book cover the screen doesn't react.
 
 **Fix:** a DT change (`gpio-keys` with `EV_SW`/`SW_LID`), to be done together with point 4.
 
 ### 36. Amplifiers: noise gate off [V]
 
 - **Stock:** hardware noise gate on (`hw-noise-gate-select 0x3F`, delay 2, threshold 6), plus the DSP one.
-- **Us:** `SpkL/SpkR HW Noise Gate Enable` = 0.
+- **Port:** `SpkL/SpkR HW Noise Gate Enable` = 0.
 - **Effect:** possible hiss at rest and a bit of power. Can be enabled from the audio HAL (mixer_paths) without touching the kernel.
 
 ### 37. Peripherals checked and working [V]
@@ -346,7 +346,7 @@ Bluetooth on, NFC `mState=on`, fingerprint (HAL without crashes), two cameras (f
 ### 38. The hardware clock says 1971 [V]
 
 - `rtc-pm8xxx` reads `1971-08-29`, and the `/dev` nodes are created with that date.
-- The PM660 RTC isn't writable from Linux, and we don't have the saved offset that stock (`time_daemon`) and mainline kernels (`nvmem` offset) use.
+- The PM660 RTC isn't writable from Linux, and the port doesn't have the saved offset that stock (`time_daemon`) and mainline kernels (`nvmem` offset) use.
 - **Effect:** at every boot the tablet starts with the wrong date until it connects to the internet (no SIM). Certificate or sync errors can appear in the first seconds, and file dates are wrong.
 
 **Fix:** a small ROM service that saves the offset between the RTC and real time and reapplies it at boot. Alternatively the `nvmem` offset of `rtc-pm8xxx` (DT, together with point 4).
@@ -390,8 +390,8 @@ Bluetooth on, NFC `mState=on`, fingerprint (HAL without crashes), two cameras (f
 | klarnet 0013 (fastrpc) | Fixes the double send during suspend. A normal signal still interrupts the wait and can repeat the DSP call (rare case). |
 | klarnet 0018 (audio) | Prefill and XRUN correct. |
 | klarnet 0020 (GPU) | Value consistent with SDM670. |
-| Ours 0101–0106 | No problems. 0104 (LPM) wasn't the cause of the USB problem, but is harmless. |
-| Ours 0202 | Aligned with stock. |
+| This repo 0101–0106 | No problems. 0104 (LPM) wasn't the cause of the USB problem, but is harmless. |
+| This repo 0202 | Aligned with stock. |
 
 ### 43. Android thermal [V]
 
@@ -425,8 +425,8 @@ A good last-resort protection. It doesn't replace point 1: charging continues ev
 | 2 | kernel `0109-usb-dwc3-t545-vbus-off-on-detach.patch` | Role `none` with dwc3 already peripheral → `usb_udc_vbus_handler(gadget, false)`; role `device` → `true`. |
 | 4 | kernel `0110-drm-panel-t545-hx8279-samsung-pwm-table.patch` | `candela_map_table_revA` table: level 255 → PWM 202, 128 → 78. |
 | 10 | `scripts/orb/build-kernel-a17.sh` | `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=5000`; `HARDENED_USERCOPY`, `INIT_ON_ALLOC_DEFAULT_ON` only with `T545_HARDENING=1` (see below). |
-| 5 | ROM: `t545-rtc.sh`, `init.t545.nostro.rc`, `sepolicy-nostro/` | Every 30 min saves "system time − RTC" to `/data/vendor/t545/rtc_offset` (only if the time is plausible, after Nov 2023) and at boot (`post-fs-data`) moves the clock forward to RTC + offset. SELinux domain `t545_rtc` with only `sys_time`. |
-| 6 | ROM: `init.t545.nostro.system_ext.rc` | `sched_util_clamp_min_rt_default 0` from the `init` domain (AOSP doesn't let `vendor_init` write `proc_sched`). |
+| 5 | ROM: `t545-rtc.sh`, `init.t545.custom.rc`, `sepolicy-custom/` | Every 30 min saves "system time − RTC" to `/data/vendor/t545/rtc_offset` (only if the time is plausible, after Nov 2023) and at boot (`post-fs-data`) moves the clock forward to RTC + offset. SELinux domain `t545_rtc` with only `sys_time`. |
+| 6 | ROM: `init.t545.custom.system_ext.rc` | `sched_util_clamp_min_rt_default 0` from the `init` domain (AOSP doesn't let `vendor_init` write `proc_sched`). |
 | 7, 9 | ROM: `prepare-los24.sh` | `sed` on `fstab.qcom` (drops `fsync_mode=nobarrier`) and on `t545-setup.sh adsp` (noise gate 63/2/6 on SpkL and SpkR). Tested twice with GNU sed on a copy: idempotent, `sh -n` OK. |
 
 #### Group A status
@@ -449,7 +449,7 @@ attach works anyway [I: I2C not yet ready right after resume].
 **ROM with group A (2026-12-12, `24.0-20261212-UNOFFICIAL`, diagnostic build, kernel #15b) [V]:**
 `sched_util_clamp_min_rt_default` 0; `/data` mounted with `barrier` and `fsync_mode=posix`; amplifier noise gate
 SpkL/SpkR at 63/2/6; `vendor.t545_rtc_restore` run at `post-fs-data`, `vendor.t545_rtc` running; no `avc: denied`
-for `t545_rtc`; SELinux enforcing; 17 Pixel features. Pre-existing and not ours [I]: 42 `avc: denied`
+for `t545_rtc`; SELinux enforcing; 17 Pixel features. Pre-existing, from the port [I]: 42 `avc: denied`
 `dac_override`/`dac_read_search` from `t545_setup` (the `rm` calls in klarnet2009's `t545-setup.sh` on files of other users).
 
 The build had stopped twice without messages: the PC's C: drive was full because of three orphaned 78 GB WSL `swap.vhdx`
@@ -469,7 +469,7 @@ in Icons > Style the preview is a black circle instead of sample icons. No grid 
 The At a Glance style isn't configurable on Pixel Launcher: it only follows the theme colors.
 
 **LineageOS Updater app removed:** `prepare-los24.sh` removes `Updater` from the `PRODUCT_PACKAGES`
-of `vendor/lineage/config/*.mk` (unofficial build, no OTA server; we update with Odin). Tested in a VM on sample
+of `vendor/lineage/config/*.mk` (unofficial build, no OTA server; updates go through Odin). Tested in a VM on sample
 files: idempotent.
 
 **Evening build of 2026-12-12 (`ro.build.date` 18:58, group A + fixes) [V]:** `org.lineageos.updater` absent;
@@ -501,7 +501,7 @@ and `cmd pcc_sandbox`, undone by reboot):
    (PropImitationHooks, branch sixteen) makes Play services look like a Pixel (main process Pixel Tablet, background
    processes Pixel 5a, `.unstable` excluded) and since commit 8eee4e2db36c stopped doing it for the Google app.
 
-Next build: `overlay-nostro/T545IntelligenceOverlay` (`config_systemUiIntelligence` = ASI, like on Pixels; gives ASI
+Next build: `overlay-custom/T545IntelligenceOverlay` (`config_systemUiIntelligence` = ASI, like on Pixels; gives ASI
 the role's permissions), `configs/sysconfig/t545-asi-associations.xml` (Google app and Play services → ASI), patch
 `0001-frameworks_base-gms-pixel-identity.diff` instead of the Google-app one (PixelOS values). Patch
 applies and reverts cleanly on lineage-24.0; helper compiled.
@@ -519,7 +519,7 @@ applies and reverts cleanly on lineage-24.0; helper compiled.
 - `rpmh-stats` to measure deep suspend (point 22).
 - Recovering about 43 MB of RAM (point 40).
 
-### D. Final build (our own keys and wipe)
+### D. Final build (own keys and wipe)
 
 - eMMC command queue and ICE hardware encryption (points 13, 14).
 - `/metadata` partition (point 25).
