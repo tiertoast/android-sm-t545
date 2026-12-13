@@ -1,0 +1,79 @@
+diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/Instrumentation.java
+--- a/core/java/android/app/Instrumentation.java
++++ b/core/java/android/app/Instrumentation.java
+@@ -1358,6 +1358,7 @@
+     public Application newApplication(ClassLoader cl, String className, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        t545SpoofPixel(context);
+         Application app = getFactory(context.getPackageName())
+                 .instantiateApplication(cl, className);
+         app.attach(context);
+@@ -1377,11 +1378,67 @@
+     static public Application newApplication(Class<?> clazz, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        t545SpoofPixel(context);
+         Application app = (Application)clazz.newInstance();
+         app.attach(context);
+         return app;
+     }
+ 
++    // SM-T545 (nostra): Google Play services gets the flags of the Google app (Smartspace cards for At a Glance:
++    // weather, events) from Google's servers for the device it reports; on a Samsung the app answers "AiAi is not
++    // available". As in PixelOS PropImitationHooks (sixteen, 993e85869d08): the main Play services process reports a
++    // Pixel Tablet, its background processes a Pixel 5a; the .unstable process (Play Integrity) and every other app
++    // keep the real values.
++    @RavenwoodKeep
++    private static void t545SpoofPixel(Context context) {
++        if (context == null || !"com.google.android.gms".equals(context.getPackageName())) return;
++        final String proc = Application.getProcessName();
++        if (proc == null) return;
++        switch (proc) {
++            case "com.google.android.gms":
++                t545SetBuild("PRODUCT", "tangorpro");
++                t545SetBuild("DEVICE", "tangorpro");
++                t545SetBuild("HARDWARE", "tangorpro");
++                t545SetBuild("MANUFACTURER", "Google");
++                t545SetBuild("BRAND", "google");
++                t545SetBuild("MODEL", "Pixel Tablet");
++                t545SetBuild("ID", "BP2A.250605.031.A2");
++                t545SetBuild("FINGERPRINT",
++                        "google/tangorpro/tangorpro:16/BP2A.250605.031.A2/13578606:user/release-keys");
++                break;
++            case "com.google.android.gms.persistent":
++            case "com.google.android.gms.gapps":
++            case "com.google.android.gms.gservice":
++            case "com.google.android.gms.learning":
++            case "com.google.android.gms.search":
++            case "com.google.android.gms.update":
++                t545SetBuild("PRODUCT", "barbet");
++                t545SetBuild("DEVICE", "barbet");
++                t545SetBuild("HARDWARE", "barbet");
++                t545SetBuild("MANUFACTURER", "Google");
++                t545SetBuild("BRAND", "google");
++                t545SetBuild("MODEL", "Pixel 5a");
++                t545SetBuild("ID", "AP2A.240805.004");
++                t545SetBuild("FINGERPRINT",
++                        "google/barbet/barbet:14/AP2A.240805.005/12025142:user/release-keys");
++                break;
++            default:
++                return;
++        }
++        Log.i(TAG, "t545: Pixel identity for " + proc);
++    }
++
++    @RavenwoodKeep
++    private static void t545SetBuild(String name, String value) {
++        try {
++            java.lang.reflect.Field f = Build.class.getDeclaredField(name);
++            f.setAccessible(true);
++            f.set(null, value);
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            Log.w(TAG, "t545: cannot set Build." + name + ": " + e);
++        }
++    }
++
+     /**
+      * Perform calling of the application's {@link Application#onCreate}
+      * method.  The default implementation simply calls through to that method.
