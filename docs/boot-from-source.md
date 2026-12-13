@@ -69,3 +69,42 @@ are zero-padded. The outer Android v1 header is generated from fields.
 The release uses GNU gzip -9 -n and its SHA-1 input ends with four zero
 size words after the kernel size. The swap uses zlib gzip with OS byte
 255 and three zero size words. These conventions reproduce both headers.
+
+## Offline comparison
+
+[V] After building all three modes, run the regression checks against
+the original unpacked files and the saved compressed #15b boot image.
+
+```bash
+orb -m t545-build python3 scripts/orb/verify-boot-a17.py
+```
+
+[V] Results for the pinned inputs, 2026-12-13. Each image is 67108864 bytes.
+
+| Mode | Comparison | SHA-256 of boot.img |
+| --- | --- | --- |
+| release | [V] Byte-identical to unpacked/boot_release.img | `c72ec183c5a6555d086c34f8157e80791bc406c5a4a531d50697665dca09129a` |
+| custom | [V] Byte-identical to decompressed per-pc/boot-a17-gruppoA-b.img.gz | `3a303578488398ea21aeb017cdfdacddae73d9c4ec15af8ca8d7fff5cc0a1157` |
+| probe | [V] Custom with one test property, offline checks only | `894fc838f3bae2492f67da5e25a266b5c1a1edad258ff370d4d7f49e43364aa1` |
+
+[V] Release payload.bin matched all 58130432 bytes. Both baseline
+builds matched stub.bin through 0x20000, board.dtb in binary and sorted
+DTS form (`dtc -I dtb -O dts -s`), and initramfs.cpio before and after
+compression. The only payload change for #15b is its 52935168-byte
+kernel in the original 53002240-byte slot with zero fill.
+
+[V] Probe adds 1024 cells in /chosen/t545,layout-test. Removing that
+property from the sorted DTS gives the baseline tree. The board DTB
+grew from 84864 to 88989 bytes at payload offset 0x32ac000. DSZ grew
+from 0x15000 to 0x16000. ROFF moved from 0x32c1000 to 0x32c2000,
+confirmed by decoding the ADD instruction at stub offset 0x14a4.
+The first status offset moved from 0x8450 to 0x945c. All 50 compiled
+offsets point at disabled status values. In all three images the 4909679
+compressed bytes occupy [0x84b00000, 0x84faea6f) according to /chosen.
+The padded region is 0x4af000 bytes.
+
+[V] No tablet interaction or boot test was performed. The verifier
+deliberately targets this compiler, these images and this exact probe.
+[I] Further DTB changes require fresh checks of the patch targets and
+memory layout. A successful offline comparison cannot establish device
+behavior for a modified tree.
