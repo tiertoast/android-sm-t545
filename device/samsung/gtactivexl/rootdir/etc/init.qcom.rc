@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: Apache-2.0
+# SM-T545 on mainline Linux 6.19, LineageOS 24 native build: vendor init
+import /vendor/etc/init/hw/init.qcom.usb.rc
+
+on init
+    # cpusets: 0-5 little (Cortex-A55), 6-7 big (Cortex-A75)
+    write /dev/cpuset/foreground/cpus 0-7
+    write /dev/cpuset/foreground_window/cpus 0-7
+    write /dev/cpuset/background/cpus 0-5
+    write /dev/cpuset/system-background/cpus 0-5
+    write /dev/cpuset/restricted/cpus 0-5
+    write /dev/cpuset/camera-daemon/cpus 0-7
+    write /dev/cpuset/top-app/cpus 0-7
+
+on fs
+    # persist (sensor registry): mounted read-only, see fstab.qcom
+    mkdir /mnt/vendor/persist 0771 root system
+    mount_all /vendor/etc/fstab.qcom --early
+    # files written while permissive or by older images may carry stale labels
+    restorecon_recursive /mnt/vendor/t545cache
+
+on post-fs
+    # GPU microcode + Samsung-signed zap shader in one firmware directory (firmware_class takes one extra path)
+    exec - root root -- /vendor/bin/t545-setup.sh fw
+    # QSEECOM/ION + Goodix GW32J1 modules (before late-fs/early_hal starts vendor.gatekeeper-t545)
+    exec - root root -- /vendor/bin/t545-setup.sh fp
+    # audio DSP + mixer routes in the background (firmware load and authentication take ~1.4 s)
+    start vendor.t545_adsp
+
+on late-fs
+    mount_all /vendor/etc/fstab.qcom --late
+
+on post-fs-data
+    mkdir /data/vendor 0771 root root
+    # Wi-Fi: wpa_supplicant control sockets (-O), then the modem that runs the WCN3990 firmware
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+    exec - root root -- /vendor/bin/t545-setup.sh modem
+    # cameras: ISP module, torch node (before class hal starts the provider)
+    exec - root root -- /vendor/bin/t545-setup.sh camera
+    # Venus video codec modules (before class hal starts the V4L2 Codec2 HAL)
+    exec - root root -- /vendor/bin/t545-setup.sh venus
+    # NFC: pn547-t545.ko (/dev/pn547) before class hal; the pn8x HAL keeps its state in /data/vendor/nfc
+    mkdir /data/vendor/nfc 0770 nfc nfc
+    mkdir /data/vendor/nfc/param 0770 nfc nfc
+    exec - root root -- /vendor/bin/t545-setup.sh nfc
+    # Fingerprint template & TA metadata directories (before class late_start starts vendor.fingerprint-default)
+    mkdir /data/vendor/biometrics 0770 system system
+    mkdir /data/vendor/biometrics/fp 0770 system system
+    mkdir /data/vendor/biometrics/fp/User_0 0770 system system
+    mkdir /data/vendor/biometrics/meta 0770 system system
+    mkdir /data/vendor/biometrics/bk 0770 system system
+    mkdir /data/vendor/biometrics/ta 0770 system system
+
+on boot
+    chown system system /sys/class/backlight/panel/brightness
+    chmod 0664 /sys/class/backlight/panel/brightness
+    # uclamp baseline defaults (active once /vendor/etc/task_profiles.json restores /dev/cpuctl)
+    write /dev/cpuctl/top-app/cpu.uclamp.min 10
+    write /dev/cpuctl/top-app/cpu.uclamp.max max
+    write /dev/cpuctl/foreground/cpu.uclamp.min 0
+    write /dev/cpuctl/foreground/cpu.uclamp.max max
+    write /dev/cpuctl/background/cpu.uclamp.max 50
+    write /dev/cpuctl/system-background/cpu.uclamp.max 50
+    write /dev/cpuctl/dex2oat/cpu.uclamp.max 80
+
+on property:sys.boot_completed=1
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor schedutil
+    # Unpin GPU floor to 180 MHz with 10 ms devfreq polling; Power HAL boosts to 355/430 MHz on touch/launch/rendering
+    write /sys/class/devfreq/5000000.gpu/min_freq 180000000
+    write /sys/class/devfreq/5000000.gpu/polling_interval 10
+    # VM & ZRAM tuning (comp_algorithm must be set before swapon_all initializes zram0)
+    write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/swappiness 100
+    write /sys/block/zram0/comp_algorithm lz4
+    swapon_all /vendor/etc/fstab.qcom
+    # Start libperfmgr Power HAL HintManager & ThermalStateListener
+    setprop vendor.powerhal.init 1
+    # Android is up: zero the stub's boot counter, otherwise from the 3rd boot the initramfs keeps the debug init ("previous boot died")
+    insmod /vendor/lib/modules/t545-bootcount.ko
+
+
+# modem (Wi-Fi firmware): EFS and TFTP servers, started by "t545-setup.sh modem" before it boots the MSS
+service vendor.t545_rmtfs /vendor/bin/t545-setup.sh rmtfs
+    user root
+    group root
+    disabled
+service vendor.t545_tqftpserv /vendor/bin/t545-setup.sh tqftpserv
+    user root
+    group root
+    disabled
+service vendor.t545_mss /vendor/bin/t545-setup.sh mss
+    user root
+    group root
+    disabled
+    oneshot
+
+service vendor.t545_adsp /vendor/bin/t545-setup.sh adsp
+    user root
+    group root audio
+    disabled
+    oneshot
+
+# FastRPC file server for the ADSP sensor hub (registry, sensor configs, DSP skel libs), started by "t545-setup.sh adsp"
+service vendor.t545_hrpcd /vendor/bin/t545-setup.sh hrpcd
+    # system: the registry files on persist are 0600 system:system (root would need dac_read_search, neverallowed)
+    user system
+    group system
+    disabled
+
+# sensors HAL restart requested by "t545-setup.sh adsp" (a vendor domain may not set ctl.restart)
+on property:vendor.t545.sensors_restart=*
+    restart vendor.sensors-hal-multihal

@@ -1,0 +1,6 @@
+Imported device tree in gtactivexl/
+Copyright 2026 klarnet2009 and the respective upstream contributors.
+Source: https://github.com/klarnet2009/linux-sm-t545
+Revision: f2c65235a45a54496d0a46cb9eff023ccadb9883, android/a17/device/samsung/gtactivexl
+Apache-2.0 unless otherwise stated. See original headers and LICENSES/.
+Merged with local product, overlay, policy and hardware configuration changes.

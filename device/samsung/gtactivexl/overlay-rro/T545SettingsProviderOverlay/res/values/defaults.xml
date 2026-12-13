@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Auto-rotate off by default for a fresh /data: Android 17 floating rotation suggestion button rotates only on tap. -->
+    <bool name="def_accelerometer_rotation">false</bool>
+</resources>
