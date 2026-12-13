@@ -1,0 +1,6 @@
+Build recipes and cross files
+Copyright 2026 klarnet2009 and the respective upstream contributors.
+Source: https://github.com/klarnet2009/linux-sm-t545
+Revision: f2c65235a45a54496d0a46cb9eff023ccadb9883, build-recipes/
+Apache-2.0 unless otherwise stated. See original headers and LICENSES/.
+These are archived inputs. They assume the original build machine and paths.

@@ -42,3 +42,14 @@ performed.
 ```bash
 (cd android/patches && shasum -a 256 -c ../../docs/checksums/android-patches.sha256)
 ```
+
+## Build recipes
+
+[V] All 17 original recipe and cross files matched the pinned source.
+The 15 shell files passed `bash -n`. They are archived references with
+machine-specific paths and cleanup commands. None was executed.
+The Mesa 26.2.5 recipe selects Freedreno and Turnip for both ARM targets.
+The libcamera base and diffs are under `android/patches/libcamera/`.
+No dedicated rmtfs, tqftpserv or hexagonrpcd recipe was present in the
+pinned build-recipes directory. Vendor classification and rebuilding
+belong to phase 4.
