@@ -53,3 +53,56 @@ The libcamera base and diffs are under `android/patches/libcamera/`.
 No dedicated rmtfs, tqftpserv or hexagonrpcd recipe was present in the
 pinned build-recipes directory. Vendor classification and rebuilding
 belong to phase 4.
+
+## Kernel and modules
+
+[V] All 25 port patches and t545.config matched the pinned files.
+0001–0024 apply to sdm670-v6.19.10 at
+`f82d19cf0dc95063d6f7fb557099cd6fa6eadcd0`, followed by 0101–0110.
+0025 records a config change already present in t545.config. Applying
+it again would duplicate that change. The imported modules contain
+0202 exactly once. Reversing it in a temporary Git export reproduced
+all 158 original module files. 0201 remains off.
+
+[V] The two builds used the default mode in t545-build, Ubuntu clang
+and LLD 18.1.3, ARCH=arm64 and LLVM=-18. An isolated copy of the
+prepared kernel tree protected the existing build and #15b output.
+Both runs used the same incremental Kbuild workspace, reset the source
+to the pinned base, reapplied the series, copied fresh module sources
+and wrote to separate empty output directories. The first used the
+old build script with output redirected. The second used a temporary
+copy with the input root changed to this checkout and the module
+patch loop omitted. Neither changed the checked-in build script.
+
+[V] KBUILD_BUILD_TIMESTAMP was `2026-12-13 00:00:00 UTC`, version 17,
+user `t545`, host `t545-build`. Debug info embeds absolute compilation
+paths, so the hashes below describe this controlled pair of builds.
+The DTB here is Kbuild's board target, distinct from the boot payload
+tree compiled with initramfs bounds.
+
+[V] Direct byte comparisons and SHA-256 matched for all 20 outputs.
+Both generated configs also matched the saved #15b config. The following
+list applies to both runs.
+
+```text
+3b5e8eb9a68cc0f5a41da9adc36f9b427901382a501454323c764899a5f4322f  Image
+d85ba15b032d7351ff13dcbfdb08e7d7ead778f822c4c9268a732abffa57738c  sdm670-samsung-gtactivexl.dtb
+57740b325f84903c18a0f58cd4d49b3d9ec1b70a5d030a4b35fd47e46e39eccd  ipa.ko
+d5478256f08df816b1d534576bc7279648187498027936bd1015b806500190d3  pn547-t545.ko
+fcf744dbfd5cf491db9c00152e4f278a5c11da848c25b09ddfc0907af122337e  q6cvp.ko
+9a16ea5f8da73194902a49776a54e75e27ea2e45f5bd4d289e72f1ca7a718b6f  q6cvs.ko
+96599eef85ac88d808f7a7a4578c149f08e9fa548dcb320291f0be93249296d7  q6mvm.ko
+801fe57488c66dfc3d173e058ffd64fbc145f4f239906dab0b6ef224fcb2817c  q6voice-common.ko
+7ed9cd61555ef89bbdbcb015cf3fe62515e33efe47be6fd07fbe5a3bd17f4c65  q6voice-dai.ko
+1340a97a630ce9b30f4ef7d71f0f2dc3de14d8db69527841982b460712a3c855  q6voice.ko
+734bd607af5d8ee7d548c7e755ad76ab15468ee9ad35d0000c38d781a46c9af9  rmnet.ko
+bf516a75ce54d4c107836ee9c5590f8d0bfbb50297bf14df3a7dfe133fb4b110  t545-bootcount.ko
+2dd4351b8a17b9ee5d5d7c10c3c988cff740e62305bebfde22e6846c0d513c5e  t545-goodix-fp.ko
+2e127ecb298c96d4a65f343ac14ec40e1ae079957571dbce7ee1982f1cb9a1dc  t545-icp.ko
+5cc4b403fa465b6737d8a259540306298e4bed003a386beae4291eecc7e84342  t545-qseecom.ko
+fddd325ea0d3999c8eaad4f10dd2c38d71bb291fb10e7f9d3c63c27d7bf0080a  v4l2-mem2mem.ko
+9934d24643068db165ff392713052b096cf3fa3559f69d71b50d8b87982c7ec5  venus-core.ko
+0abe49c6a1b715563b319df6de558a50739666c20b0cdebe192e09c12ee4e7b2  venus-dec.ko
+df39097de57a4cab2c416fe918c90479d184d0f2f18bef7bcd8d2f4c22800c84  venus-enc.ko
+63f5987d786a440749c4a95a267dc82f6a1e3d03b04e90c5ee5a8b92e5a419ee  videobuf2-dma-contig.ko
+```

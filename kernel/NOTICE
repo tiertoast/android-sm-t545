@@ -1,0 +1,6 @@
+Kernel patches 0001–0025, config/t545.config and modules/
+Copyright 2026 klarnet2009 and the respective upstream contributors.
+Source: https://github.com/klarnet2009/linux-sm-t545
+Revision: f2c65235a45a54496d0a46cb9eff023ccadb9883
+GPL-2.0-only unless otherwise stated. See original headers and LICENSES/.
+Local change to modules/t545-qseecom: patches-t545/modules/0202 applied.
