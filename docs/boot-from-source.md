@@ -29,3 +29,43 @@ Android r547379 build 13290119, identified from the ELF comment. BusyBox,
 init_first_stage and the complete km/ file set still come from rd/.
 This includes km/adb_keys (709 bytes), copied by init. No key contents
 are tracked. [I] Review that trust configuration before any device test.
+
+## Build in OrbStack
+
+[V] From this repository on the Mac, the default uses the current
+`kernel/out/a17/Image` (#15b during verification). The other modes use
+the unpacked release Image or add a test property to the custom build.
+
+```bash
+orb -m t545-build bash scripts/orb/build-boot-a17.sh
+orb -m t545-build bash scripts/orb/build-boot-a17.sh release
+orb -m t545-build bash scripts/orb/build-boot-a17.sh probe
+```
+
+[V] Results stay on the Mac in ignored `kernel/out/boot-a17/{custom,release,probe}/`
+as boot.img, boot.img.sha256, board.dtb and groups.h. Each build uses
+a fresh VM directory, clang-18 and the prepared kernel tree under
+`~/t545/a17/linux` for DTS headers and dtc, llvm-objcopy-18, Python 3.12,
+gzip and the private r547379 toolchain. The build reads no reference boot,
+stub, board DTB or cpio from the release. It reads rd/ as described above.
+Stock dt0 (364392 bytes) at byte 15035248 of firmware/extracted/boot.img
+(T545XXS4CWJ1) matched ok_dtb0.dtb. Either input is SHA-256 checked.
+
+[V] The toolchain is already present in t545-build. On a replacement
+Ubuntu 24.04 OrbStack VM with x86-64 emulation and the same prepared
+kernel build environment, run the following once. This downloads
+hash-checked Android clang/lld and extracts Ubuntu runtime packages
+under ~/t545/a17/r547379 without installing system packages.
+
+```bash
+orb -m t545-build bash scripts/orb/prepare-boot-a17.sh
+```
+
+[V] layout.py retains minimum kernel file and cache flush lengths of
+0x328c000 and 0x3460000 to reproduce the swap. Larger inputs grow the
+layout subject to stage1 destination bounds. groups.py regenerates patch
+positions from the final board DTB. The stub and each payload region
+are zero-padded. The outer Android v1 header is generated from fields.
+The release uses GNU gzip -9 -n and its SHA-1 input ends with four zero
+size words after the kernel size. The swap uses zlib gzip with OS byte
+255 and three zero size words. These conventions reproduce both headers.

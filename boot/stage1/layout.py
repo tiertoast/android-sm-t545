@@ -15,9 +15,17 @@ def pad(n, a=4096):
 def sizes(kimg, dtb, rd):
     k = open(kimg, 'rb').read()
     kimgsz = struct.unpack_from('<Q', k, 16)[0]
-    ksz = pad(len(k))
+    if k[56:60] != b'ARMd' or struct.unpack_from('<Q', k, 8)[0] != 0x80000 or not kimgsz:
+        raise ValueError('expected T545 arm64 Image with text_offset 0x80000')
+    # Reconstructed from release a17-n52r. Keep its slot and cache flush
+    # extent for smaller kernels (#15b), allowing either to grow independently.
+    ksz = max(pad(len(k)), 0x328c000)
+    kimgsz = max(pad(kimgsz), 0x3460000)
     dsz = pad(len(open(dtb, 'rb').read()))
     rsz = pad(len(open(rd, 'rb').read()))
+    # Destination windows up to DDEST, RDEST and RELO in stage1.c.
+    if max(ksz, kimgsz) > 0x4800000 or dsz > 0x100000 or rsz > 0x500000:
+        raise ValueError('stage1 destination overlap')
     koff = STUB_AREA
     doff = koff + ksz
     roff = doff + dsz
