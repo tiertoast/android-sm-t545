@@ -20,3 +20,12 @@ at 0x5870 for this build. The code is position independent. The Android
 header kernel offset is 0x8000. Instructions at 0x205c and 0x206c load
 the low and high halves of BISECT_ID 0x6b11572e. Both BUILD_ID strings
 read A1718R. With these values the entire padded stub matches.
+
+[V] The newc manifest records order, modes, inode numbers, ownership,
+timestamps and device numbers from the release cpio. All 144 entries
+matched the extracted rd/ modes and file bytes. For the archive alone,
+remove the added SPDX comment from upstream init. Compile reboot2.c with
+Android r547379 build 13290119, identified from the ELF comment. BusyBox,
+init_first_stage and the complete km/ file set still come from rd/.
+This includes km/adb_keys (709 bytes), copied by init. No key contents
+are tracked. [I] Review that trust configuration before any device test.
