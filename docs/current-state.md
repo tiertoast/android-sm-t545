@@ -2,23 +2,25 @@
 
 Legend: **[V]** verified on the tablet or by the stated offline check · **[I]** expected, not yet verified.
 
-## Source build status
+## Installed build (2026-12-14)
 
-[V] The repository supplies the Android 17 board support, merged device tree,
-Android patches, boot sources and vendor recipes. [Kernel comparison](own-sources.md)
-covered the Image, DTB and 18 modules. [Vendor checks](vendor-sources.md)
-covered all 100 files. The [boot packaging test](own-sources.md)
-used a test executable. No reference image is required for a normal build.
+[V] First build made entirely from this repository, installed and booting:
+- system + vendor: LineageOS 24 normal variant from commit `88ffd4f`, signed with the owner's
+  private keys (178 packages re-signed, 26 presigned left unchanged); vendor archive from
+  [stock + VM builds](vendor-sources.md) with the kernel #15b modules.
+- boot: [built from source](boot-from-source.md) with the LineageOS `init_first_stage` of this
+  build (byte-identical to the reference one: reproducible build), 14-file ramdisk, kernel #15b,
+  radio addresses derived at boot (`boot.img` sha256 `6d90a624…`).
+- userdata wiped with the zeroed-head tar (the stock recovery reset bootloops, see
+  [flash-plan](flash-plan.md#switching-signing-keys)).
 
-[I] The first complete WSL build with these inputs, boot with the matching
-LineageOS init and on-device checks are still pending. The results below
-describe the previously installed build.
+[I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
+`release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
 
 ## Radio checks after installation
 
 [V] New default images derive Bluetooth and Wi-Fi addresses at boot. The
-[VM tests](boot-from-source.md#offline-radio-tests) passed. This change
-has not been installed on the tablet. Before building, check whether you
+[VM tests](boot-from-source.md#offline-radio-tests) passed. Installed on 2026-12-14, results pending. Before building, check whether you
 intend to use a [private override](boot-from-source.md#radio-identity-and-private-overrides).
 
 [I] Owner test plan after installing a matching build. Keep all identifiers
@@ -39,7 +41,7 @@ and logs private. **Pair Bluetooth devices again** when the address changes.
    in live dmesg alone do not establish failure.
 5. Reboot and confirm both device addresses remain stable and paired devices reconnect.
 
-## Last verified tablet build (2026-12-13)
+## Previous tablet build (2026-12-13)
 Build from source: LineageOS 24 (Android 17, `CP2A`), `ro.build.date` 2026-12-12 18:58, diagnostic variant (`T545_DEBUG=1`),
 kernel #15b (mainline 6.19.10 + board patches + 0101–0110 from this repo). SELinux enforcing, FBE. Used daily. [V]
 
@@ -56,7 +58,7 @@ kernel #15b (mainline 6.19.10 + board patches + 0101–0110 from this repo). SEL
 | At a Glance | shows the date; **weather and events missing**, fix ready for the next build [I] |
 | Slow Wi-Fi | only with one specific Wi-Fi 6 router; parked |
 
-## Ready for the next build [I]
+## Included in the 2026-12-14 build [I]
 Weather/events in At a Glance (root causes in `a17-kernel-review.md`, end of group A):
 1. `overlay-custom/T545IntelligenceOverlay`: `config_systemUiIntelligence` = Android System Intelligence (as on Pixels),
    so Android 17's Private Compute Core sandbox lets ASI start.
