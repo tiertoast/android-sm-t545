@@ -9,4 +9,7 @@
          LineageOS's default is SimpleDeviceConfig (platform-signed, keeps WRITE_DEVICE_CONFIG by signature).
          Same value as PixelOS's GoogleConfigOverlay_GMS. -->
     <string name="config_deviceConfiguratorPackageName" translatable="false">com.google.android.gms</string>
+    <!-- Live Caption: Android binds the system captions service only if this names it. Same value as
+         PixelOS's PixelConfigOverlayCommon_GMS. -->
+    <string name="config_defaultSystemCaptionsManagerService" translatable="false">com.google.android.as/com.google.android.apps.miphone.aiai.captions.SystemCaptionsManagerService</string>
 </resources>
