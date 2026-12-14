@@ -46,8 +46,14 @@ def mappings(archive, keys, misc):
     apexes = records(archive, 'apexkeys.txt')
     if not apks or not apexes:
         raise ValueError('Missing APK or APEX signing inventory')
+    # apkcerts.txt and apexkeys.txt list every known module, including CTS test APKs that are never
+    # installed. Map only packages present in this target-files zip (APKs inside APEXes: INNER).
+    installed = {Path(n).name.removesuffix('.gz') for n in archive.namelist()
+                 if n.endswith(('.apk', '.apk.gz', '.apex', '.capex'))}
     presigned = set()
     for name, row in apks.items():
+        if name not in installed and name.removesuffix('.apk') not in INNER:
+            continue
         cert = row['certificate']
         if cert == 'PRESIGNED':
             presigned.add(name)
@@ -72,6 +78,8 @@ def mappings(archive, keys, misc):
             expected[name] = keys / 'releasekey'
             args += ['--extra_apks', f'{name}={keys}/releasekey']
     for name, row in apexes.items():
+        if name not in installed and name.removesuffix('.apex') + '.capex' not in installed:
+            continue
         if row['container_certificate'] == 'PRESIGNED':
             presigned.update((name, name.removesuffix('.apex') + '.capex'))
             continue

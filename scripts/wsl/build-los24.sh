@@ -92,9 +92,16 @@ P="$TOP/out/target/product/gtactivexl"
   source build/envsetup.sh >/dev/null || exit 1
   source vendor/lineage/vars/aosp_target_release || exit 1
   lunch "lineage_gtactivexl-$aosp_target_release-userdebug" || exit 1
-  m installclean || exit 1
+  # T545_SIGN_ONLY=1: re-sign the target-files of the previous private build without compiling again
+  if [[ ${T545_SIGN_ONLY:-0} != 1 ]]; then
+    m installclean || exit 1
+  elif [[ $mode != private ]]; then
+    echo "error: T545_SIGN_ONLY=1 needs private keys"; exit 1
+  fi
   if [[ $mode == private ]]; then
-    m -j"$JOBS" target-files-package otatools || exit 1
+    if [[ ${T545_SIGN_ONLY:-0} != 1 ]]; then
+      m -j"$JOBS" target-files-package otatools || exit 1
+    fi
     files=("$P"/obj/PACKAGING/target_files_intermediates/*-target_files*.zip)
     [[ ${#files[@]} == 1 && -s ${files[0]} ]] || {
       echo "error: expected one current target-files zip under $P/obj/PACKAGING"; exit 1
@@ -105,7 +112,7 @@ P="$TOP/out/target/product/gtactivexl"
     m -j"$JOBS" systemimage vendorimage || exit 1
     cp "$P/system.img" "$P/vendor.img" "$images/" || exit 1
   fi
-) 2>&1 | tee -a "$LOG" | grep -E --line-buffered '^\[ *[0-9]+% |FAILED|error:|#### |.*presigned packages unchanged'
+) 2>&1 | tee -a "$LOG" | grep -E --line-buffered '^\[ *[0-9]+% |FAILED|error:|#### |Traceback|Error|.*presigned packages unchanged'
 status=("${PIPESTATUS[@]}")
 if (( status[0] || status[1] )); then
   echo "BUILD OR SIGNING FAILED. Check $LOG" >&2
