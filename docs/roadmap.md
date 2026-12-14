@@ -32,7 +32,7 @@ that nobody has reviewed yet.
 - [V] The [build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
   covers the Mac VM and the WSL2 PC. See [source checks](own-sources.md)
   and [vendor results](vendor-sources.md) for the offline comparisons.
-- [I] Remaining work includes testing the new images, private release signing,
+- [I] Remaining work includes testing the privately signed images,
   SIM/LTE, the POGO dock and further power measurements.
 
 ## Decisions taken with the owner

@@ -154,6 +154,42 @@ the printed ID and the offline plan. Stop on any error.
 `cd ~/t545/android-sm-t545 && bash scripts/wsl/setup-los24.sh` once.
 Skip that step on the existing PC.
 
+### Create and back up signing keys once in WSL
+
+[V] Normal and diagnostic builds both require your private keys.
+**Switching from the installed public test keys requires a one-time data
+wipe in this workflow.** Back up personal files and account recovery codes
+before installation. Read [the migration procedure](flash-plan.md#switching-signing-keys)
+before changing the installed system.
+
+[V] On your first build, after selecting the reviewed commit, run in Ubuntu.
+If you have signed a build before, restore your original directory and run
+only the check. The generator refuses to replace an existing directory.
+
+```bash
+(
+  set -e
+  cd ~/t545/android-sm-t545
+  sudo apt-get install -y openssl zip
+  bash scripts/wsl/make-keys-los24.sh
+  bash scripts/wsl/make-keys-los24.sh --check
+)
+```
+
+[V] The default is `~/t545/keys` on the WSL Linux filesystem. It contains
+unencrypted private keys. Back up the entire directory, including
+`SHA256SUMS`, to encrypted offline storage now. Preserve Linux permissions
+(directory 700, files 600). Verify the restored copy with `--check`.
+Keep it out of Git, transfer folders and cloud sync. Reuse it for every
+update. Loss or replacement means another signing identity and data wipe.
+
+[V] Optional settings go before generation. Set `T545_KEY_SUBJECT` to an
+OpenSSL subject such as `/O=Android/CN=Tablet` to change the generic default.
+The subject appears in published certificates. For a different location set
+`export T545_KEYS="$HOME/private/t545-keys"` in every generation, check and
+build shell. Use a Linux path outside both checkouts without spaces.
+See [signing design and offline tests](signing.md).
+
 ### Build the kernel and vendor inputs on the Mac
 
 [V] Use the same reviewed revision on both machines. From the repository
@@ -188,6 +224,10 @@ cd ~/t545/android-sm-t545 && bash scripts/wsl/prepare-los24.sh /mnt/c/T545-trans
 patches can report `NOT APPLICABLE` after the cumulative patch succeeds.
 Choose **one** build variant. Running without a boot argument produces
 system and vendor images. The warning about no AP tar is expected.
+Budget extra WSL disk space for target-files and temporary signing work.
+Keep the printed **Completed image directory** path for packaging.
+Use only the images in that directory. The Android product directory still
+contains development intermediates.
 
 For the normal build [V]
 
@@ -208,6 +248,12 @@ contains only your own public keys.
 )
 ```
 
+[V] For an intentional public-key test only, prefix the chosen build
+command with `T545_TEST_KEYS=1`. This skips private signing and records
+a warning in the log. It is not a workaround for lost keys. Switching back
+to a test build also changes the signing identity. Avoid this on a device
+with data to keep.
+
 ### Build boot and assemble the AP archive
 
 [V] After a successful build, follow [Build the Android 17 image](boot-from-source.md#build-the-android-17-image).
@@ -215,44 +261,35 @@ Export init from this same WSL product, transfer it with its checksum and
 build boot in the VM with the matching kernel. Copy the new `boot.img`
 and `boot.img.sha256` from `kernel/out/boot-a17/own/` to `C:\T545-transfer`.
 
-[V] The packaging block below follows `build-los24.sh`. A test in `t545-build`
-with synthetic files exercised both sparse copying and raw conversion and
-confirmed the three archive members. [I] Packaging real WSL outputs is pending. Keep the same product directory and build
-variant throughout. Do not sync or rebuild between export and packaging.
-The output goes to a new directory so earlier archives are preserved.
+[V] In Ubuntu, paste the exact absolute directory printed after signing,
+for example a directory beginning with `/home/your-user/t545/out/private-normal.`.
+The packer checks the image-set hashes before assembling the AP. Keep the
+same build and kernel throughout. Do not sync or rebuild in between.
 
 ```bash
 (
-  set -euo pipefail
+  set -e
+  cd ~/t545/android-sm-t545
   transfer=/mnt/c/T545-transfer
-  product=~/los24/out/target/product/gtactivexl
   (cd "$transfer" && sha256sum -c boot.img.sha256)
-  work=$(mktemp -d ~/t545/out/ap.XXXXXXXX)
-  cd "$work"
-  cp "$transfer/boot.img" .
-  sha256sum -c "$transfer/boot.img.sha256"
-  for part in system vendor; do
-    img="$product/$part.img"
-    test -s "$img"
-    if [ "$(od -An -tx1 -N4 "$img" | tr -d ' ')" = 3aff26ed ]; then
-      cp "$img" "$part.img.ext4"
-    else
-      ~/los24/out/host/linux-x86/bin/img2simg "$img" "$part.img.ext4"
-    fi
-  done
-  tar --format=ustar -cf T545_A17_AP.tar boot.img system.img.ext4 vendor.img.ext4
-  tar -tf T545_A17_AP.tar
-  sha256sum "$work/T545_A17_AP.tar"
+  read -r -p "Completed image directory: " images
+  bash scripts/wsl/pack-ap-los24.sh "$images" "$transfer/boot.img"
 )
 ```
+
+[V] The AP tar and its printed checksum correspond to that directory.
+The filenames are `T545_A17_custom_AP.tar` and `T545_A17_custom_debug_AP.tar`.
+A test-key set requires the explicit `T545_TEST_KEYS=1` prefix on the
+packer too. When a matching boot image is already available, passing its
+path to `build-los24.sh` invokes this same packer automatically.
 
 [V] The AP members are boot, system and vendor only. The checkout pins
 this project's sources. LineageOS, MindTheGapps and PixelOS are separate
 inputs. For updates, select a reviewed revision, record the LineageOS
 sync used, repeat preparation and rebuild the matching set. Keep private
-transfers and test keys outside Git.
+transfers and signing keys outside Git.
 
 ## Later
-- Monthly LineageOS updates (repo sync + prepare + build) and signing with own release keys instead of test-keys.
+- Monthly LineageOS updates with the same backed-up signing keys.
 - DTB work (PMIC ADC/thermal alarm, cover Hall sensor, rpmh-stats), see `a17-kernel-review.md` section C.
 - Final build with wipe: eMMC CQE and ICE encryption, `/metadata`, debug cleanup (section D).

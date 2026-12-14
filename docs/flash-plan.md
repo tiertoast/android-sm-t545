@@ -136,6 +136,37 @@ see [Build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu).
 The archive contains boot, system and vendor. It has no userdata image.
 [I] Boot and data compatibility of the new source build remain untested.
 
+## Switching signing keys
+
+[V] The installed December 12 build used public test keys. This repository
+uses a **clean install** for the first switch to your private keys. It has
+no in-place key migration step. The AP tar contains no userdata or recovery
+image, so installing the AP alone does not clear old package identities.
+[D] The [LineageOS changing-keys guide](https://wiki.lineageos.org/signing_builds/#changing-keys)
+describes migration alternatives outside this workflow.
+
+**Factory reset erases apps, accounts, settings and internal storage.**
+[I] Owner procedure for the first private build only, pending validation
+on this tablet. Do not proceed without verified backups.
+
+1. Back up personal data off the tablet, verify you can restore it, and
+   confirm you have account credentials and two-factor recovery methods.
+   Back up the [WSL signing keys](current-state.md#create-and-back-up-signing-keys-once-in-wsl)
+   separately. Keep the known-good AP and stock recovery plan available.
+2. Check the completed private AP checksum and its three members. In Odin
+   use the AP slot only. Keep Re-Partition off. Disable Auto Reboot so that
+   the tablet does not start Android with the old data after PASS.
+3. After PASS, keep USB connected. Leave Download mode with Volume Down
+   and Power. As the screen goes dark, switch to Volume Up and Power to
+   enter recovery. If recovery does not appear, stop and check the recovery
+   path before proceeding. No userdata tar or partition commands are needed.
+4. In recovery choose **Wipe data/factory reset**, confirm **Factory data
+   reset**, then **Reboot system now**. [D] See [Samsung’s tablet reset guide](https://www.samsung.com/uk/support/mobile-devices/how-do-i-perform-factory-reset-on-my-mobile-device/).
+   [V] A recovery reset worked during earlier bring-up (§1.2-bis).
+5. [I] Complete setup, check the [signing results](signing.md#key-handling-and-offline-checks)
+   and restore personal data. Do not restore an old system package database.
+   Later updates signed with the same keys need no reset for signing alone.
+
 ## Anti-bootloop procedure (valid in every phase)
 1. **Enter Download mode from any state** (even black screen or bootloop): USB cable connected to the PC,
    hold **Volume Down + Volume Up** for a long time (up to 60–90 s) without touching Power [D].

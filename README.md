@@ -48,6 +48,7 @@ and tablet tests with the new inputs are pending. See [current state](docs/curre
 | [docs/current-state.md](docs/current-state.md) | Where things stand, build flow, next steps |
 | [docs/a17-kernel-review.md](docs/a17-kernel-review.md) | Full review of the 6.19 kernel against Samsung's 4.9, and what was fixed |
 | [docs/a17-status.md](docs/a17-status.md) | Android 17 hardware status and investigations (Wi-Fi, USB, fingerprint resets, power-offs) |
+| [docs/signing.md](docs/signing.md) | Private APK and APEX signing, verification and Odin packaging |
 | [docs/own-sources.md](docs/own-sources.md) | Source import checks, kernel and module comparison |
 | [docs/vendor-sources.md](docs/vendor-sources.md) | Build and verify the private vendor archive |
 | [docs/boot-from-source.md](docs/boot-from-source.md) | Export first-stage init and build boot in the VM |
