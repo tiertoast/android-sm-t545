@@ -256,6 +256,20 @@ below before proceeding. Keep the kernel Image and VM build tree for boot.
 sha256sum /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
 ```
 
+### Update LineageOS and MindTheGapps (monthly)
+
+[I] `scripts/wsl/update-los24.sh` replaces `repo sync` on a prepared tree, where the t545 patches
+would make the sync fail. It stops if a project has changes that `prepare-los24.sh` did not make,
+saves the revisions before and after in `~/t545/out/manifest-*-{before,after}.xml`, undoes the
+patches, syncs, moves MindTheGapps to the branch head and runs `prepare-los24.sh` again. Then build
+as below with the same keys; no wipe is needed. After the build, export `init_first_stage` again:
+if its sha256 matches the one inside the current boot image, that `boot.img` can be reused,
+otherwise rebuild boot on the Mac.
+
+```bash
+cd ~/t545/android-sm-t545 && git pull --ff-only && bash scripts/wsl/update-los24.sh /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
+```
+
 ### Prepare and build in WSL
 
 [V] Preparation installs the merged device tree and vendor files, applies
@@ -336,6 +350,6 @@ sync used, repeat preparation and rebuild the matching set. Keep private
 transfers and signing keys outside Git.
 
 ## Later
-- Monthly LineageOS updates with the same backed-up signing keys.
+- Monthly LineageOS updates with the same backed-up signing keys (`update-los24.sh`).
 - DTB work (PMIC ADC/thermal alarm, cover Hall sensor, rpmh-stats), see `a17-kernel-review.md` section C.
 - Final build with wipe: eMMC CQE and ICE encryption, `/metadata`, debug cleanup (section D).
