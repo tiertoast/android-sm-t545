@@ -36,6 +36,7 @@ external/
 *.pk8
 *.x509.pem
 lineage-priv/
+keys/
 adb_keys
 
 # macOS
