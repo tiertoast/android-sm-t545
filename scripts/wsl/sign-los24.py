@@ -85,7 +85,8 @@ def mappings(archive, keys, misc):
             continue
         module = name.removesuffix('.apex')
         if module not in APEX or not name.endswith('.apex'):
-            raise ValueError(f'No private APEX key for {name}. Review the inventory before signing.')
+            raise ValueError(f'No private APEX key for {name}. Add {name.removesuffix(".apex")} to '
+                             'scripts/wsl/apex-keys-los24.txt, then run make-keys-los24.sh --add-missing.')
         expected[name] = expected[module + '.capex'] = keys / module
         args += ['--extra_apks', f'{name}={keys}/{module}',
                  '--extra_apex_payload_key', f'{name}={keys}/{module}.pem']

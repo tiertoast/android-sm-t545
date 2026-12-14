@@ -82,9 +82,19 @@ both variants. A changed presigned package blocked packaging. Explicit test
 mode logged a warning and its images required the same opt-in for repacking.
 The temporary homes and all generated keys were removed.
 
-[I] The first PC run must confirm the product's actual signing inventory,
-the complete releasetools invocation, EROFS image sizes and boot. If the
-inventory changes, review the unmapped name and retain all existing keys.
-Never regenerate the set to fix a missing module. After installation, check
+[V] First PC run (2026-12-14): `apkcerts.txt` also lists CTS test APKs that are
+never installed (`ApkRemoveAppLocalesInLocaleConfig.apk`); the signer now maps only
+packages present in the target-files zip. The product installs one APEX outside the
+reserved list, the vendor `com.android.hardware.audio`, now added to it.
+`T545_SIGN_ONLY=1 bash scripts/wsl/build-los24.sh` re-signs the existing target-files
+without compiling.
+
+[V] When an installed APEX has no key, add its name to `scripts/wsl/apex-keys-los24.txt`
+and run `bash scripts/wsl/make-keys-los24.sh --add-missing`. It verifies the existing
+files against `SHA256SUMS`, creates only the missing set, never rewrites an existing key
+and updates `SHA256SUMS`. Update the backup afterwards. Never regenerate the whole set.
+
+[I] The first complete signing run must still confirm the releasetools invocation,
+EROFS image sizes and boot. After installation, check
 `getprop ro.build.tags` for `release-keys`, app startup, Google services and
 the absence of the public-key warning. A build tag alone cannot prove signing.

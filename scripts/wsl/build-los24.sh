@@ -13,7 +13,7 @@ case "${T545_TEST_KEYS:-0}" in
   0)
     mode=private
     bash "$HERE/make-keys-los24.sh" --check || {
-      echo "For initial setup only: bash scripts/wsl/make-keys-los24.sh" >&2
+      echo "First setup: bash scripts/wsl/make-keys-los24.sh   New APEX names: bash scripts/wsl/make-keys-los24.sh --add-missing" >&2
       exit 1
     }
     keys=$(realpath "${T545_KEYS:-$HOME/t545/keys}") || exit 1 ;;

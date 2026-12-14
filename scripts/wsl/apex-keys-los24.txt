@@ -17,6 +17,7 @@ com.android.devicelock
 com.android.extservices
 com.android.federatedcompute
 com.android.graphics.pdf
+com.android.hardware.audio
 com.android.hardware.authsecret
 com.android.hardware.biometrics.face.virtual
 com.android.hardware.biometrics.fingerprint.virtual
