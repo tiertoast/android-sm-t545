@@ -1,5 +1,5 @@
 From a059138692e8c080f7fc227a7d4b1c2b716863df Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:51 +0200
 Subject: [PATCH 03/14] dmaengine: qcom: gpi: reset GPII channels left running
  by the previous kernel

@@ -1,5 +1,5 @@
 From 7fd1663e0fef86f9323b0cdf7e84bb64cf6d4301 Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:52 +0200
 Subject: [PATCH 05/14] crypto: qcom-rng: register as hwrng with full quality
 

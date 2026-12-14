@@ -1,5 +1,5 @@
 From 1b994743b1e22f1931e5e0077745e603d6882fff Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:53 +0200
 Subject: [PATCH 14/14] ath10k: mac: do not advertise the bogus VHT160 of the
  WCN3990 firmware

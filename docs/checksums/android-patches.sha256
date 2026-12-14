@@ -29,7 +29,7 @@ de46328de07d40bf102c41fdeb37f4702a8d03984deb9ecb3064be94fe460b9d  ./frameworks_b
 963df0625487dc20a78f13c2251c0e5390b383c829153bf61b4483543c1ab603  ./hardware_interfaces/0001-audio-hal-t545-q6voice-incall.diff
 7d3a763866bfc60f66b9df3db411b08e46dea46469e3ab347a63abcc65ae5d4e  ./hardware_interfaces/0001-audio-keep-xml-mic-address.diff
 34b6a7d357023ea29c8c3b5e9cbae6efc4ca038138ef3516cb351931467700df  ./hardware_interfaces/0002-bluetooth-audio-hfp-deadlock.diff
-28b5af45d97baa21b6c99562d2521f2327850e66ed06c984891cacd377f54a2b  ./libcamera/0001-t545-p0-p1-camera-audit-da0958533.diff
+99de889b227d10bbc436ebc34e7b0f7bfa8acb41c372de6fa94cfcf8975ce4cb  ./libcamera/0001-t545-p0-p1-camera-audit-da0958533.diff
 4fe2f4dba8c49be5fbaa38ead71867c9b6e7877683747a5043fab31aac87b284  ./libcamera/BASE.txt
 ce67ef871b838f5456cd7440bba28b73b7c4da46347c937088229e5c8ff1a5b7  ./libcamera/libcamera-t545-isp-a17.diff
 603e09631fbcffea6fbde70444e30b2011b5ab979cad1f4947b49661f5b781fe  ./packages_modules_Bluetooth/0001-bt-disconnect-sco-before-shutdown.diff

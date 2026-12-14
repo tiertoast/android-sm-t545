@@ -26,7 +26,7 @@ conditional PRODUCT_ADB_KEYS setting for debug builds is unchanged.
 
 ## Android patches
 
-[V] The [SHA-256 manifest](checksums/android-patches.sha256) was computed
+[V] The phase 1 SHA-256 manifest was computed
 from the 37 original patch-directory files plus the local GMS identity
 patch before its move. Recursive comparison and all 38 checksums matched
 the staged Git export. These include the 19 patches selected by the old
@@ -35,6 +35,13 @@ files, README and libcamera base information. The historical codec series
 is separate from the cumulative patch. The comparison covers file contents
 and membership. No LineageOS build or application to a synced PC tree was
 performed.
+
+[V] Phase 5 moved the original author lines of board patches 0001–0025 and
+the standalone libcamera audit diff to their respective NOTICE files.
+Restoring those lines reproduced all 26 original files byte for byte.
+The audit diff originally hashed to `28b5af45d97baa21b6c99562d2521f2327850e66ed06c984891cacd377f54a2b`.
+The [current manifest](checksums/android-patches.sha256) tracks the new header.
+All patch bodies and copyright and SPDX headers are unchanged.
 
 [V] To check file contents from the repository root on the Mac, run
 

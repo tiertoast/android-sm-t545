@@ -1,4 +1,4 @@
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Thu, 3 Dec 2026 13:35:00 +0200
 Subject: [PATCH 23/25] Input: wacom-w9019-t545: add PM callbacks and drm_panel_follower
 

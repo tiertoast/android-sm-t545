@@ -1,5 +1,5 @@
 commit da095853343c920bb778b792032f76b1e4cb0f0f
-Author: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see android/NOTICE
 Date:   Wed Dec 2 00:46:55 2026 +0200
 
     t545: fix P0/P1 camera HAL, JPEG stride, s5k4ha/s5k3l6 IPA & pipeline issues

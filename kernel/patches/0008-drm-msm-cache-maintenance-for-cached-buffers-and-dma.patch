@@ -1,5 +1,5 @@
 From 6a5cd05f49e732dc68d83716d6367205f1cb90e5 Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:52 +0200
 Subject: [PATCH 08/14] drm/msm: cache maintenance for cached buffers and
  dma-buf CPU access; DPU video prefill

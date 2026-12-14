@@ -1,5 +1,5 @@
 From f848159e108efd4d295871c2c30c7a549931c472 Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:53 +0200
 Subject: [PATCH 12/14] ASoC: SM-T545 sound: msm8916 wcd codec changes and
  sdm845 machine driver

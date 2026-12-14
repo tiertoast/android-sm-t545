@@ -1,5 +1,5 @@
 From 560579ce0d17904412dcd5411315de4a1c801a80 Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:53 +0200
 Subject: [PATCH 13/14] misc: fastrpc: park the caller with TASK_FREEZABLE;
  SM-T545 download timer and vibrator

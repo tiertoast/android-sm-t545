@@ -1,5 +1,5 @@
 From fca519a6b9fdb854b7a577a49e4686606fcdc987 Mon Sep 17 00:00:00 2001
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Wed, 28 Oct 2026 10:17:51 +0200
 Subject: [PATCH 01/14] arm64: dts: qcom: add Samsung Galaxy Tab Active Pro
  (SM-T545) board and sdm670 changes

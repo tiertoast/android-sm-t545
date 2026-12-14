@@ -1,4 +1,4 @@
-From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
+Copyright and author attribution: see kernel/NOTICE
 Date: Mon, 9 Nov 2026 01:32:00 +0200
 Subject: [PATCH 17/19] arm64: dts: qcom: sdm670-samsung-gtactivexl: add mpss-metadata carveout
 
