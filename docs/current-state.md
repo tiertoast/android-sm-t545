@@ -2,7 +2,25 @@
 
 Legend: **[V]** verified on the tablet or by the stated offline check · **[I]** expected, not yet verified.
 
-## Installed build (2026-12-14)
+## Installed build (2026-12-14, evening update)
+
+[V] Flashed over the morning build without a wipe (same keys, data kept), from commit `00adaab`
+after `update-los24.sh` (64 LineageOS projects updated, MindTheGapps `68db0aa` unchanged):
+- security patch 2026-12-01; 175 packages re-signed, 31 presigned unchanged; AP sha256 `9651e422…`.
+- same boot image `6d90a624…` (the exported `init_first_stage` is identical, `308d7272…`).
+- Google Photos, Messages (priv-app), Files (priv-app) and Contacts in `/system/product`;
+  Glimpse and AOSP Messaging are gone.
+- Private Compute Services is now a system priv-app; the copy installed by adb stays as an update
+  of it (`UPDATED_SYSTEM_APP`) with the privileged permissions granted.
+- `config_deviceConfiguratorPackageName` = `com.google.android.gms`: Play services holds
+  WRITE_DEVICE_CONFIG, no more "Permission denial to mutate flag".
+- Live Caption: `SystemCaptionsManagerService` of ASI bound by `system_server`.
+- At a Glance weather: not yet at 6 min uptime. The Weather app has data, but
+  `device_personalization_services` is still empty and Echo still logs "Filtered by AiAi flag check".
+  [I] Play services writes the flags at its next Phenotype sync (periodic); re-check after some hours.
+- No crashes in the crash buffer at boot; 3 avc denials.
+
+## Morning build (2026-12-14)
 
 [V] First build made entirely from this repository, installed and booting:
 - system + vendor: LineageOS 24 normal variant from commit `88ffd4f`, signed with the owner's
