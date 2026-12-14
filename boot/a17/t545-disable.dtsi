@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * Bring-up step 0: everything in the SoC except the interrupt controller is off, so that no driver can touch
  * hardware that Samsung's firmware keeps gated or protected. Nodes are switched back on one at a time.

@@ -17,7 +17,7 @@ def sizes(kimg, dtb, rd):
     kimgsz = struct.unpack_from('<Q', k, 16)[0]
     if k[56:60] != b'ARMd' or struct.unpack_from('<Q', k, 8)[0] != 0x80000 or not kimgsz:
         raise ValueError('expected T545 arm64 Image with text_offset 0x80000')
-    # Reconstructed from release a17-n52r. Keep its slot and cache flush
+    # Reconstructed from the reference boot image. Keep its slot and cache flush
     # extent for smaller kernels (#15b), allowing either to grow independently.
     ksz = max(pad(len(k)), 0x328c000)
     kimgsz = max(pad(kimgsz), 0x3460000)

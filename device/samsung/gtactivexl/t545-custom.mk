@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Changes to klarnet2009's device tree (included from lineage_gtactivexl.mk by prepare-los24.sh)
+# Device customizations inherited by lineage_gtactivexl.mk
 
 # Hardware keys: WAKE on every key, Lineage filters each one in Settings > Buttons
 # (see also overlay/lineage-sdk: config_deviceHardware[Wake]Keys)

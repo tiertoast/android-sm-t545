@@ -78,7 +78,7 @@ queries from the framework blocking the TX queue; (3) unsuitable calibration/boa
 ### Result of the Samsung board data + antennas test (2026-12-05) [V]
 - Flashing `AP_A17_boot_wifidebug_bdfsamsung.tar` has no effect on Wi-Fi: in Android 17 the `board.bin` link is created by
   `/vendor/bin/t545-setup.sh modem` (line 38, → `/vendor/firmware/apnhlos/image/bdwlan.bin`), not by the initramfs
-  `t545-modem.sh` (that one applies to the A16 GSI). The initramfs-bdf script stays useful only to remove the adb key.
+  `t545-modem.sh` (that one applies to the A16 GSI). The historical experiment now takes an explicit payload. The current initramfs omits that key entirely.
 - Live test **succeeded without reboot**: Samsung board data copied into `/dev/t545fw/.../board.bin`
   (tmpfs, context `t545_fw_file`), then `unbind`/`bind` of `ath10k_snoc` (18800000.wifi) and Wi-Fi off/on via
   `cmd wifi`. The modem doesn't reset (unlike `simulate_fw_crash`). Everything is undone at reboot.

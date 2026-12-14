@@ -1,7 +1,7 @@
 #!/bin/bash
-# A17 release board DTB + extra USB properties (like the Samsung DT): resized TX FIFOs, USB2 LPM off.
+# Historical A17 board DTB + extra USB properties (like the Samsung DT): resized TX FIFOs, USB2 LPM off.
 # WARNING: this DTB does NOT boot (the stage-1 stub patches the DTB at fixed offsets), see docs/a17-status.md.
-# Usage (in the VM, needs device-tree-compiler):  bash a17-dtb-usb.sh <release.dtb> <out.dtb>
+# Usage (in the VM, needs device-tree-compiler):  bash a17-dtb-usb.sh <input.dtb> <out.dtb>
 set -euo pipefail
 N=/soc@0/usb@a6f8800/dwc3@a600000
 cp "$1" "$2"

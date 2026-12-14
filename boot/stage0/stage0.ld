@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* Reconstructed from release a17-n52r. Position-independent, offsets from _start. */
+/* Reconstructed from the reference boot image. Position-independent, offsets from _start. */
 ENTRY(_start)
 SECTIONS {
   . = 0;

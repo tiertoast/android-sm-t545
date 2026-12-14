@@ -75,7 +75,7 @@ RC=${PIPESTATUS[0]}
 
 P="$TOP/out/target/product/gtactivexl"
 ls -l "$P/system.img" "$P/vendor.img"
-# file list of the produced vendor: used to compare it with the release
+# file list of the produced vendor: for offline inventory comparisons
 find "$P/vendor" -type f | sed "s#^$P/##" | sort > "$OUT/vendor-files.txt"
 
 if [ -n "$BOOT" ]; then

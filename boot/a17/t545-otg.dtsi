@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * USB OTG (host) on the Type-C port. Include after t545-usb.dtsi (it overrides dr_mode).
  * - S2MM005 (stock usbpd-s2mm005@33: usbpd_int = gpio38, pinctrl ccic_irq_default = gpio, bias-disable) reports the attach;

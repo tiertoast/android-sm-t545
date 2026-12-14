@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * SM-T545 small peripherals: vibration motor (coin DC motor on pm660l L8, stock "msm_vibrator") and the camera flash LED
  * (SM5705 FLED: torch-gpios/flash-gpios on the charger node, driven by sm5705-chg-t545.c).

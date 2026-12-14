@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-# Reconstructed from release a17-n52r. Preserve newc order and metadata across filesystems.
+# Reconstructed from the reference boot image. Preserve newc order and metadata across filesystems.
 import stat
 import sys
 from pathlib import Path

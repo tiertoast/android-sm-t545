@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * eMMC (sdhci@7c4000, the "bootdevice" of Samsung's kernel): rails taken from the live DT of the running stock kernel,
  * vdd-supply = pm660l L4 (2.96 V), vdd-io-supply = pm660 L8 (1.8 V). The pad configuration (TLMM sdc1 pins) was left by

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * SM-T545 3.5 mm headset jack: headphones (HPHL/HPHR) and headset microphone (AMIC2).
  *

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-# Android v1 envelope reconstructed from release a17-n52r and the #15b swap.
+# Android v1 envelope reconstructed from the reference boot image and the #15b swap.
 import hashlib
 import struct
 import subprocess

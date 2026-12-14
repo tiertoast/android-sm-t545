@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reconstructed from release a17-n52r using upstream kernel patches. Copyright 2026 klarnet2009.
+// Reconstructed from the reference boot image using upstream kernel patches. Copyright 2026 klarnet2009.
 /*
  * SM-T545 (SDM670): Venus video codec (/dev/video* stateful decoder + encoder).
  * Stock numbers (dt0.dts qcom,vidc0, qcom,venus@aae0000, pil_video_region) all agree with the mainline sdm670.dtsi node:

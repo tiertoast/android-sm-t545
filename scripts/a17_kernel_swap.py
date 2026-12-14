@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Replaces ONLY the kernel inside the stage-1 boot.img of the A17 release (klarnet2009).
+"""Historical fixed-layout kernel swap experiment. Build new images with scripts/orb/build-boot-a17.sh.
 
-The release boot.img contains: Android v1 header | gzip(payload) + stock dtb0.
+The input boot.img contains: Android v1 header | gzip(payload) + stock dtb0.
 payload = stage-1 stub (128 KiB) | Image (KSZ region) | board DTB | initramfs.
 The offsets are compiled into the stub, so the new Image must fit in the same
-region (it is zero-padded up to KSZ) and have image_size <= the release's.
+region (it is zero-padded up to KSZ) and have image_size <= the original kernel's.
 
-Usage: a17_kernel_swap.py <release_boot.img> <new_Image> <out_boot.img> [alternative_payload.bin] [--dtb board.dtb]
+Usage: a17_kernel_swap.py <input_boot.img> <new_Image> <out_boot.img> [alternative_payload.bin] [--dtb board.dtb]
 (--dtb replaces the payload's board DTB; it must fit in the space between the original DTB and the initramfs.
  WARNING: the stub patches the DTB at fixed offsets, so a modified DTB doesn't boot, see docs/a17-status.md)
-(the alternative payload, e.g. with a modified initramfs, replaces the release one before the kernel swap)
+(the alternative payload, e.g. with a modified initramfs, replaces the original payload before the kernel swap)
 """
 import gzip
 import hashlib

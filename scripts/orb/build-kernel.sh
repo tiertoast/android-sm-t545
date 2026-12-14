@@ -1,5 +1,5 @@
 #!/bin/bash
-# build-kernel.sh: builds klarnet2009's "clean" 4.9 kernel inside the OrbStack VM `t545-build`
+# build-kernel.sh: builds the legacy GSI 4.9 kernel inside the OrbStack VM `t545-build`
 # (Ubuntu 24.04 arm64: NATIVE build, no cross-compiling) and creates the boot.img files.
 #
 # From the Mac:   orb -m t545-build bash "<repo>/scripts/orb/build-kernel.sh" "<repo>"
