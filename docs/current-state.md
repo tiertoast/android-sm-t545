@@ -14,6 +14,31 @@ used a test executable. No reference image is required for a normal build.
 LineageOS init and on-device checks are still pending. The results below
 describe the previously installed build.
 
+## Radio checks after installation
+
+[V] New default images derive Bluetooth and Wi-Fi addresses at boot. The
+[VM tests](boot-from-source.md#offline-radio-tests) passed. This change
+has not been installed on the tablet. Before building, check whether you
+intend to use a [private override](boot-from-source.md#radio-identity-and-private-overrides).
+
+[I] Owner test plan after installing a matching build. Keep all identifiers
+and logs private. **Pair Bluetooth devices again** when the address changes.
+
+1. In a tablet shell, check `getprop ro.serialno`. Expect a real serial,
+   not the fallback `1234567`. For a default image compare the addresses
+   with the local reference script using that exact serial.
+2. Check the device Wi-Fi MAC in Settings and `cat /sys/class/net/wlan0/address`
+   with Wi-Fi enabled. A network-specific randomized address can differ.
+   Verify association and data transfer.
+3. Enable Bluetooth, compare its address in Settings and test pairing and
+   reconnection. With an override compare both radios against the private file.
+4. Where permitted, check `dmesg | grep 'stub:'` for `stub: serialno patched from ABL`
+   and, for the default build, `stub: bt/wifi address derived`. [V] The stub
+   writes to the ramoops console, so these may only appear in the saved
+   console under `/sys/fs/pstore/` after a subsequent reboot. Missing lines
+   in live dmesg alone do not establish failure.
+5. Reboot and confirm both device addresses remain stable and paired devices reconnect.
+
 ## Last verified tablet build (2026-12-13)
 Build from source: LineageOS 24 (Android 17, `CP2A`), `ro.build.date` 2026-12-12 18:58, diagnostic variant (`T545_DEBUG=1`),
 kernel #15b (mainline 6.19.10 + board patches + 0101–0110 from this repo). SELinux enforcing, FBE. Used daily. [V]

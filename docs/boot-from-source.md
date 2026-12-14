@@ -21,6 +21,43 @@ header kernel offset is 0x8000. Instructions at 0x205c and 0x206c load
 the low and high halves of BISECT_ID 0x6b11572e. Both BUILD_ID strings
 read A1718R. With these values the entire padded stub matches.
 
+## Radio identity and private overrides
+
+[V] A normal build needs no radio input. The [stage-1 algorithm](hardware.md#radio-addresses)
+runs at boot. `groups.py` locates both six-byte fields by node and property,
+checks that they are zero and emits `BDADDR_OFF` and `WMAC_OFF`. Builds stop on
+missing or malformed slots. Only the verification modes take the two historical
+fields from the saved reference DTB. They ignore personal overrides and skip
+derivation to reproduce the original stub.
+
+[V] To predict both addresses locally, run the reference script from the
+repository root. Replace the synthetic example with the exact bootloader
+serial. Keep real inputs and output private, including shell history.
+
+```bash
+python3 scripts/t545-addresses.py Example_545
+```
+
+[V] For a personal image only, create the ignored regular file
+`firmware/per-pc/addresses.txt` before the normal build. Use exactly two
+lines in display order. Replace each XX with two hex digits.
+
+```text
+bt=XX:XX:XX:XX:XX:XX
+wifi=XX:XX:XX:XX:XX:XX
+```
+
+[V] Either order is accepted. Blank lines, comments, duplicates, missing
+entries, all-zero or all-FF addresses, multicast Wi-Fi addresses and symlinks
+are rejected. The builder warns without printing the values. The DTB stores
+the Bluetooth bytes in reverse order. Serial patching continues, but radio
+derivation is disabled even if a serial is present.
+
+**Never share a personal image, its board DTB or any AP archive containing it.**
+Remove the override and rebuild before producing a shareable image. Check
+that the build succeeded and that `groups.h` contains `#define DERIVE_RADIO 1`.
+Removing the file alone leaves earlier outputs unchanged.
+
 ## Build the Android 17 image
 
 [V] The normal build requires a static ARM64 first-stage init from the
@@ -122,6 +159,25 @@ are zero-padded. The outer Android v1 header is generated from fields.
 The release uses GNU gzip -9 -n and its SHA-1 input ends with four zero
 size words after the kernel size. The swap uses zlib gzip with OS byte
 255 and three zero size words. These conventions reproduce both headers.
+
+## Offline radio tests
+
+[V] With the normal kernel, stock boot and VM prerequisites in place, run
+from the repository root on the Mac.
+
+```bash
+orb -m t545-build python3 scripts/orb/test-stub-identity.py
+```
+
+[V] The test builds two disposable images in a private VM directory. Its
+static ARM64 init marker is deliberately nonfunctional. It never uses the
+owner’s override. Both images passed the embedded DTB check. The default
+had zero slots and the fake override had the expected byte order. The
+host C adapter compiled the same serial and radio functions and compared
+whole DTBs and trace output for five valid and five missing or invalid
+tokens per mode. It also checked the Bluetooth reserved-value retry,
+absent and short properties, and invalid overrides. The default image and
+decompressed payload contained neither historical address in either order.
 
 ## Offline comparison
 
