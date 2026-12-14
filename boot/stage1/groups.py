@@ -6,6 +6,9 @@ The bring-up bisect enables groups of /soc@0 nodes one at a time. Every controll
 status = "disabled" in the DTB (t545-disable.dtsi); the stub patches that 9-byte value in place to "okay\\0\\0\\0\\0\\0"
 (strcmp-compatible) for the groups under test, so a single DTB covers all variants.
 """
+import argparse
+from pathlib import Path
+import re
 import struct
 import sys
 
@@ -71,9 +74,67 @@ def walk(b):
     return out
 
 
+RADIOS = {
+    'bt': ('/soc@0/geniqup@8c0000/serial@898000/bluetooth', 'local-bd-address'),
+    'wifi': ('/soc@0/wifi@18800000', 'local-mac-address'),
+}
+
+
+def radio_offsets(props, required):
+    offsets = {}
+    for key, prop in RADIOS.items():
+        off, size = props.get(prop, (0, 0))
+        if (required or off) and size != 6:
+            sys.exit(f'{prop[1]} missing or not six bytes on {prop[0]}')
+        offsets[key] = off
+    return offsets
+
+
+def personal(path):
+    error = 'Invalid addresses.txt: expected one bt= and one wifi= line with six colon-separated hex bytes each'
+    values = {}
+    for line in path.read_bytes().splitlines():
+        match = re.fullmatch(rb'(bt|wifi)=([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})', line)
+        if not match:
+            sys.exit(error)
+        key = match[1].decode()
+        value = bytes.fromhex(match[2].replace(b':', b'').decode())
+        if key in values or value in (bytes(6), b'\xff' * 6) or (key == 'wifi' and value[0] & 1):
+            sys.exit('Invalid addresses.txt: duplicate, reserved or multicast Wi-Fi address')
+        values[key] = value[::-1] if key == 'bt' else value
+    if values.keys() != RADIOS.keys():
+        sys.exit(error)
+    return values
+
+
 def main():
-    b = open(sys.argv[1], "rb").read()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('dtb', type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--own', type=Path, help='optional private override file')
+    mode.add_argument('--reference', type=Path, help='historical verification DTB only')
+    args = parser.parse_args()
+    b = args.dtb.read_bytes()
     props = walk(b)
+    radio = radio_offsets(props, args.own or args.reference)
+    values = None
+    if args.own or args.reference:
+        if any(b[o:o+6] != bytes(6) for o in radio.values()):
+            sys.exit('Expected zero radio placeholders in the input DTB')
+        if args.reference:
+            ref = args.reference.read_bytes()
+            offsets = radio_offsets(walk(ref), True)
+            values = {key: ref[o:o+6] for key, o in offsets.items()}
+        elif args.own.exists() or args.own.is_symlink():
+            print('WARNING: personal boot image with fixed radio addresses. DO NOT SHARE.', file=sys.stderr)
+            if args.own.is_symlink() or not args.own.is_file():
+                sys.exit('Expected a regular addresses.txt file')
+            values = personal(args.own)
+    if values:
+        b = bytearray(b)
+        for key, off in radio.items():
+            b[off:off+6] = values[key]
+        args.dtb.write_bytes(b)
     offs = []
     starts = [0]
     for name, nodes in GROUPS:
@@ -124,6 +185,11 @@ def main():
             search_pos = pos + 1
     print("#define NGROUPS %d" % len(GROUPS))
     print("#define BISECT_OFF %#x" % bis_off)
+    if args.own and (not serial_off or serial_max != 24):
+        sys.exit('Expected a 24-byte serial slot')
+    print("#define BDADDR_OFF %#x" % radio['bt'])
+    print("#define WMAC_OFF %#x" % radio['wifi'])
+    print("#define DERIVE_RADIO %d" % bool(args.own and not values))
     print("#define SERIAL_OFF %#x" % serial_off)
     print("#define SERIAL_MAX %d" % serial_max)
     print("static const char gname[NGROUPS][10] = {%s};" % ",".join('"%s"' % n[:9] for n, _ in GROUPS))

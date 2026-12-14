@@ -323,8 +323,8 @@
 		vddrf-supply = <&vreg_l6a_1p3>;
 		vddch0-supply = <&vreg_l19a_3p3>;
 		max-speed = <3200000>;
-		/* this tablet's address from /mnt/vendor/efs/bluetooth/bt_addr (C0:3D:03:C3:A8:E0), little-endian */
-		local-bd-address = [e0 a8 c3 03 3d c0];
+		/* Patched at boot by stage 1. See docs/hardware.md#radio-addresses. */
+		local-bd-address = [00 00 00 00 00 00];
 	};
 };
 
@@ -342,8 +342,8 @@
 	vdd-1.3-rfa-supply = <&vreg_l6a_1p3>;
 	vdd-3.3-ch0-supply = <&vreg_l19a_3p3>;
 	qcom,snoc-host-cap-8bit-quirk;
-	/* this tablet's address from /mnt/vendor/efs/wifi/.mac.info (the firmware has none: ath10k picked a random one) */
-	local-mac-address = [c0 3d 03 c3 a8 e1];
+	/* Patched at boot by stage 1. See docs/hardware.md#radio-addresses. */
+	local-mac-address = [00 00 00 00 00 00];
 };
 
 / {

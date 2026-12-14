@@ -41,7 +41,7 @@ if [[ $mode == own ]]; then
     bash "$boot/a17/prepare-initramfs.sh" "$init"
 fi
 cp "$image" Image
-cp "$boot"/stage1/{stage1.c,font8x16.h} .
+cp "$boot"/stage1/{stage1.c,font8x16.h,serial.h,radio.h} .
 cc=("${run[@]}" "$tc/bin/clang-20")
 ld=("${run[@]}" "$tc/bin/ld.lld")
 "${cc[@]}" --target=aarch64-linux-gnu -O2 -static -nostdlib -ffreestanding \
@@ -65,7 +65,12 @@ fi
 clang-18 -E -nostdinc -I "$linux/scripts/dtc/include-prefixes" \
     -I "$linux/arch/arm64/boot/dts/qcom" -undef -D__DTS__ -x assembler-with-cpp board.dts |
     "$linux/scripts/dtc/dtc" -q -b 0 -o board.dtb
-python3 "$boot/stage1/groups.py" board.dtb >groups.h
+if [[ $mode == own ]]; then
+    radio=(--own "$repo/firmware/per-pc/addresses.txt")
+else
+    radio=(--reference "$reference/board.dtb")
+fi
+python3 "$boot/stage1/groups.py" board.dtb "${radio[@]}" >groups.h
 layout=$boot/stage1/layout.py
 parts=(Image board.dtb initramfs.cpio.gz)
 flags=$(python3 "$layout" "${parts[@]}")
