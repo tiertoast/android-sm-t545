@@ -1,4 +1,4 @@
-# Android 17 status: release a17-n52r (Flash 4, 2026-12-05) and builds from source
+# Android 17 status: the original port (see README credits) (Flash 4, 2026-12-05) and builds from source
 
 **Odin flash succeeded** (AP + USERDATA in one session, starting from the A16 GSI on stock vendor): first known case
 with Odin and with this starting point, both "not tested" by the author [V].
@@ -188,7 +188,7 @@ Diagnostic build with kernel `#9 Dec 7 11:35` (patch 0102) and `t545-qseecom.ko`
 - **Cause [V]:** with the screen off Android puts the tablet into s2idle suspend (`PM: suspend entry (s2idle)` every ~0.4 s) even with the cable connected to the Mac.
   - dwc3 suspends (`dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`) and the Mac sees the device disappear.
   - The downstream `dwc3-msm` driver holds a wakeup source while there is a USB session; mainline doesn't.
-  - `t545-usb-recover` (klarnet2009) only recovers stuck connections, it doesn't prevent suspend.
+  - `t545-usb-recover` only recovers stuck connections, it doesn't prevent suspend.
   - `/sys/power/wake_lock` doesn't exist (`CONFIG_PM_WAKELOCKS` off), so no userspace solution.
 - **Patch `0103-usb-gadget-hold-wakeup-while-configured.patch`:** in `udc/core.c` a `usb_gadget_configured` wakeup source stays active only while the host has configured the gadget.
   - A wall charger never reaches CONFIGURED; a suspended host goes to SUSPENDED and releases it.
@@ -200,7 +200,7 @@ Diagnostic build with kernel `#9 Dec 7 11:35` (patch 0102) and `t545-qseecom.ko`
 - **Test 1:** `tx-fifo-resize` and `snps,usb2-gadget-lpm-disable` added to the release's board DTB with `scripts/orb/a17-dtb-usb.sh` (fdtput).
 - **Result [V]: does NOT boot.** The stub jumps into Linux, then nothing: the console ramoops stays empty.
 - **Why the DTB test didn't boot [V]:**
-  - klarnet's stage-1 stub (`boot/stage1/stage1.c` + `groups.h`) writes into the DTB at **fixed offsets**: group status (`goff[]`), `PROT_OFF`, `BISECT_OFF` and serial number.
+  - The fixed-layout stage-1 stub (`boot/stage1/stage1.c` + `groups.h`) writes into the DTB at **fixed offsets**: group status (`goff[]`), `PROT_OFF`, `BISECT_OFF` and serial number.
   - fdtput, by adding properties, moves those offsets, so the stub corrupts the DTB.
   - **Rule:** the release DTB is never modified. Settings are forced in kernel code (`of_machine_is_compatible("samsung,gtactivexl")`).
 - **Diagnosis [V]**, with the dwc3 trace (tracefs) and the Mac's adb log:

@@ -1,6 +1,6 @@
 # First flash plan
 
-State: **Phase 1 completed on 2026-12-04** (root + backup). **Phase 2 ready to flash** (2026-12-05). Every step marked ⚡ writes to the tablet and must be explicitly confirmed in chat.
+[V] Historical record of stock and GSI bring-up on 2026-12-04 and 2026-12-05. See [current state](current-state.md) for Android 17. Every step marked ⚡ writes to the tablet and must be explicitly confirmed in chat.
 Legend: **[V]** verified · **[D]** documented by third parties · **[I]** hypothesis to be confirmed in the field.
 
 ## Facts behind the plan
@@ -80,7 +80,7 @@ The backup contains the IMEI and keys: never in the repository (already excluded
 The source lives on the VM's ext4 disk (`~/t545/kernel`): the Mac's APFS disk is case-insensitive
 and the kernel contains files that differ only by case (e.g. `xt_DSCP.c` / `xt_dscp.c`).
 
-**Kernel** [V]: `klarnet2009/android_kernel_samsung_gtactivexl` @ `a84d69af9`, built with `scripts/orb/build-kernel.sh`:
+**Kernel** [V]: legacy 4.9 GSI kernel @ `a84d69af9`, built with `scripts/orb/build-kernel.sh`:
 - Commit review: unmodified Samsung import; CRLF commit = line endings only (0 content lines differ);
   Makefile (direct clang); `cpuset_v2_mode` (4 lines); tooling; Android 16 BPF stub. Nothing suspicious.
 - Toolchain: clang 18.1.3 Ubuntu, native aarch64 binutils, dtc 1.7.0 (the source's `tools/dtc` is an x86_64 binary),
@@ -129,23 +129,23 @@ and the kernel contains files that differ only by case (e.g. `xt_DSCP.c` / `xt_d
 
 ---
 
-## Phase 2-bis (alternative): klarnet2009's Android 17 release
-Flash the `a17-n52r` release (`T545_A17N52R_AP.tar` + `T545_A17_userdata_wipe.tar` + vbmeta flags=3) as an
-**exploratory test** on the empty tablet, to measure what works. Unverifiable third-party binaries: no personal
-accounts until rebuilt from source. To be decided after Phase 2.
+## Android 17 [V]
 
----
+The earlier GSI steps above document first bring-up. For the current AP archive
+see [Build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu).
+The archive contains boot, system and vendor. It has no userdata image.
+[I] Boot and data compatibility of the new source build remain untested.
 
 ## Anti-bootloop procedure (valid in every phase)
 1. **Enter Download mode from any state** (even black screen or bootloop): USB cable connected to the PC,
-   hold **Volume Down + Volume Up** for a long time (up to 60–90 s) without touching Power [D klarnet2009].
+   hold **Volume Down + Volume Up** for a long time (up to 60–90 s) without touching Power [D].
    Alternatively, during a reboot: Volume Down + Power ~7 s to power off/restart, then immediately Volume Down + Volume Up.
 2. **Full stock restore** (Odin): BL + stock AP + CP + CSC (`CSC_OMC_OXM…`, data wipe).
    ⚠️ The stock AP overwrites `persist`: after a full stock restore, put back the backed-up `persist`
    (needs root) or use the AP without persist.
 3. **Partial restore** (ROM doesn't boot but the rest is healthy): AP with only `boot.img` + `vbmeta.img` + stock `system`.
 4. Leaving Download mode without flashing: Volume Down + side key > 7 s.
-5. Never flash an empty vbmeta, never raw images into the slot of an `.img.ext4` (Download mode hangs) [D klarnet2009].
+5. Never flash an empty vbmeta, never raw images into the slot of an `.img.ext4` (Download mode hangs) [D].
 6. Never use Re-Partition / PIT files in Odin.
 
 ## Scripts

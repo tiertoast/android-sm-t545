@@ -2,7 +2,10 @@
 
 Legend: **[V]** verified · **[D]** declared · **[I]** hypothesis.
 
-## Sources ↔ release a17-n52r
+[V] This log records earlier experiments. Use the [current build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
+for new builds and updates. Historical test archives below are comparison records only.
+
+## Initial comparison with the original port (see README credits)
 | Item | Outcome |
 |---|---|
 | Kernel base | `gitlab.com/sdm670-mainline/linux` tag `sdm670-v6.19.10` = commit `f82d19cf0dc9`, the same that appears in the version string of the release kernel (`6.19.10-t545-poc-gf82d19cf0dc9-dirty`) [V] |
@@ -10,17 +13,16 @@ Legend: **[V]** verified · **[D]** declared · **[I]** hypothesis.
 | Release compiler | Android clang 20 (r547379); this build uses Ubuntu's clang 18 [V] → binaries not identical, same functions [I] |
 | Boot image | "stage-1" format: a stock-compatible `boot.img` containing a stub (128 KiB) that loads its own kernel + DTB + initramfs [V] |
 
-## Boot image: files missing from the repository [V]
-`boot/stage1/build_stage1_a17.sh` uses **unpublished** files:
+## Missing inputs during initial bring-up [V]
+`boot/stage1/build_stage1_a17.sh` originally expected these files outside its directory:
 `t545-usb.dtsi`, `t545-emmc.dtsi`, `t545-memory.dtsi`, `t545-disable.k.dtsi`, `t545-gcc-static.dtsi`,
 `t545-mic.dtsi`, `t545-headset.dtsi`, `t545-misc.dtsi`, `t545-venus.dtsi`, `t545-otg.dtsi` (included by the DTS),
 `stage0/stage0.ld`, `stage0/gen_font.py`, `stage0/ok_dtb0.dtb`, `stage0/cmdline_ok.txt`, busybox, the initramfs `km/`.
 
-What can be rebuilt:
-- `ok_dtb0.dtb` and `cmdline_ok.txt`: from the `boot.img` (stock or release) [V extracted].
-- Board DTB and initramfs: extracted from the release `boot.img` (`firmware/a17-n52r/unpacked/`, git-ignored) [V].
-- `stage0.ld`: to be rewritten (the stub must sit at the start of the payload) [I].
-- `.dtsi` files: can be derived by decompiling the release DTB, but must be rewritten by hand [I].
+[V] The early experiments extracted the board DTB and initramfs from a reference image.
+The [boot implementation](boot-from-source.md) now regenerates the DTB, builds stage 1
+with updated offsets and packages the [Android 17 ramdisk](initramfs-files.md).
+It uses the stock boot image for dt0.
 
 ## Security note [V]
 The release initramfs contains `km/adb_keys` (a public adb key of the author), which an rc script would copy to
@@ -43,7 +45,7 @@ initramfs and stock `dtb0` stay those of the release (so the missing files aren'
 - The stub has the offsets compiled in → the new `Image` must fit in the release's region (53 002 240 bytes)
   with `image_size` ≤ 54 919 168. It is padded with zeros.
 - Self-test: putting back the release kernel gives a byte-for-byte identical payload.
-- AOSP `mkbootimg` with the parameters of the author's script rebuilds the release `boot.img` identical
+- AOSP `mkbootimg` with the parameters of the historical script rebuilds the release `boot.img` identical
   except for the 20 bytes of the SHA-1 `id` (not checked by the unlocked bootloader) [V].
 - Wi-Fi debug kernel: with `ATH10K_DEBUG` + cfg80211/mac80211 debugfs it was 129 KiB too big. Removing `IKCONFIG`
   **doesn't work** [V, Flash 5 of 2026-12-05]: Android 17 hangs at boot, `system_server` exits with
@@ -56,29 +58,17 @@ initramfs and stock `dtb0` stay those of the release (so the missing files aren'
 | `AP_A17_boot_wifidebug2.tar` | same + ath10k debugfs (the first `wifidebug` without IKCONFIG doesn't boot) |
 | `AP_A17_boot_release.tar` | original release boot (way back) |
 
-Risks: only the `boot` partition; `/data` and system intact. If it doesn't boot, after 3 attempts the release enters
-emergency mode (black screen) → Download mode (Vol Down + Vol Up 60-90 s) → `AP_A17_boot_release.tar`.
-
-## Next: LineageOS 24 on the Windows PC (WSL2) [I]
-Needed for: Google apps (MindTheGapps `cinnamonbun`), own signing keys, removing the author's `adb_keys`, sepolicy fixes.
-1. WSL2 Ubuntu 24.04, virtual disk on the 1 TB SSD (≥ 400 GB free), `.wslconfig` with ~24 GB RAM + 32 GB swap.
-2. `repo init` LineageOS 24 + `repo sync` (~150 GB of sources, many hours of download).
-3. Device tree and patches from `android/a17/`, MindTheGapps in `vendor/gapps`, blobs extracted from the tablet.
-4. Mesa 26.2.5 and libcamera v0.7.2 (recipes in `build-recipes/`); keys in `vendor/lineage-priv/keys/` (never in git).
-5. `m systemimage vendorimage` → AP tar with the "kernel swap" `boot` while the stage-1 files are missing.
+[D] The reference boot entered emergency mode after three failed boots.
+The old kernel swap tested the boot partition alone.
 
 ## LineageOS 24 preparation (2026-12-05)
 - WSL2 on the PC: Ubuntu 24.04, 16 CPUs, 22 GB RAM + 32 GB swap, virtual disk on C: (SSD).
   `lineage-24.0` source download started with `scripts/wsl/setup-los24.sh` [V].
-- Vendor files (`vendor/samsung/gtactivexl`): `scripts/a17_populate_vendor.py` reads `device.mk` and copies the files from the
-  release vendor (extracted with `fsck.erofs`), the 18 `.ko` from the kernel build. Step 1: 41 copies + 5 folders,
-  85 files, none missing [V]. The `find-copy-subdir-files` folders (camera/sensors/fingerprint) use assumed lists [I]:
-  after the first build `vendor-files.txt` is compared with the release vendor (step 2).
-  Mesa, libcamera, rmtfs/tqftpserv/hexagonrpcd are for now the **release prebuilts** [D], to be rebuilt later.
-- `scripts/wsl/prepare-los24.sh`: device tree + patches (port commit pinned `f2c65235a45a`), removes the author's
-  `adb_keys`, adds MindTheGapps `cinnamonbun` (`vendor/gapps/arm64/arm64-vendor.mk`; APKs inside the repo).
-- `scripts/wsl/build-los24.sh`: `T545_RELEASE=true`, `userdebug`, `m systemimage vendorimage`, AP tar with the
-  "kernel swap" boot. First step with **test-keys**; own release keys (APEX ones included) later.
+- [V] The first inventory used 41 copies and five directory rules, 85 files in total.
+  The original test used reference prebuilts and 18 locally compiled modules.
+  The [current inventory](vendor-sources.md) covers 100 files.
+- [V] The first WSL preparation combined device sources and patches, removed the bundled
+  adb key and added MindTheGapps `cinnamonbun`. The userdebug build used test keys.
 
 ### Kernel with Wi-Fi driver logs (2026-12-05)
 `EXTRA_CFG='-e ATH10K_DEBUG -d NFS_FS -d HIBERNATION' build-kernel-a17.sh <repo> debug-wifi`: NFS and hibernation
@@ -154,7 +144,7 @@ Source: PixelOS repositories on GitLab (`PixelOS-AOSP/proprietary_vendor_pixel_{
   - Clock (`71db2982…`, privileged, 3 permissions from `privapp-permissions-google-p.xml` plus notifications): `overrides` DeskClock.
   - Calendar (`251af16a…`): `overrides` Etar.
   - Google signatures [V]; they update from the Play Store.
-- **Density:** `build-los24.sh` sets `ro.sf.lcd_density` (klarnet's 240) from `T545_DENSITY`. It also scales `lock_icon_padding` of the SystemUI overlay: 26 px at 240, 30 px at 280.
+- **Density:** `build-los24.sh` sets `ro.sf.lcd_density` (default 240) from `T545_DENSITY`. It also scales `lock_icon_padding` of the SystemUI overlay: 26 px at 240, 30 px at 280.
 - **Pixel boot animation:** not in the PixelOS repositories. It is only in the Pixel factory images (product). A custom one replaces it (below).
 
 ## ROM build of 2026-12-10: contents and checks

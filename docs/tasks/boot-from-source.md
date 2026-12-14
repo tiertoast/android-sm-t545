@@ -1,11 +1,13 @@
 # Task: build the A17 boot.img from source
 
+[V] Historical task brief. For current instructions see [Build flow](../current-state.md#build-flow-windows-pc-wsl2-ubuntu).
+
 Brief for an AI agent (Codex, Claude Code). Read `AGENTS.md` first: its operating rules apply in full.
 **No flashing, no `adb reboot`, no commands on the tablet.** This task ends with files on the Mac; any test on the
 device is decided by the owner afterwards.
 
 ## Why
-Today the boot.img is klarnet2009's release `a17-n52r` boot.img with only the kernel swapped
+The starting point was a reference boot image with only the kernel swapped
 (`scripts/a17_kernel_swap.py`). The stage-1 stub, the board DTB and the initramfs are his binaries. Consequences:
 - the build depends on his release;
 - the board DTB cannot be changed: the stub patches it at fixed offsets (see `docs/a17-status.md`), which blocks
@@ -23,10 +25,10 @@ and the DTB's `/chosen/linux,initrd-start/end` must match the initramfs size (`R
 ## Inputs
 | What | Where |
 |---|---|
-| Upstream sources | `klarnet2009/linux-sm-t545` @ `f2c65235a45a54496d0a46cb9eff023ccadb9883`: `boot/stage1/` (stage1.c, layout.py, groups.py, patch_dtb.py, font8x16.h, build_stage1_a17.sh), `boot/a17/` (init, sdm670-samsung-gtactivexl.dts, build_a1718r.sh), `boot/kexec/reboot2.c` |
-| Release boot, already unpacked (git-ignored) | `firmware/a17-n52r/unpacked/`: `boot_release.img`, `payload.bin`, `stub.bin` (128 KiB), `Image`, `board.dtb`, `initramfs.cpio(.gz)`, `rd/` (extracted), `ok_dtb0.dtb`, `cmdline.txt`, `kernel_release.bin` |
+| Upstream sources | the original port (see README credits) @ `f2c65235a45a54496d0a46cb9eff023ccadb9883`: `boot/stage1/` (stage1.c, layout.py, groups.py, patch_dtb.py, font8x16.h, build_stage1_a17.sh), `boot/a17/` (init, sdm670-samsung-gtactivexl.dts, build_a1718r.sh), `boot/kexec/reboot2.c` |
+| Release boot, already unpacked (git-ignored) | verification directory: `boot_release.img`, `payload.bin`, `stub.bin` (128 KiB), `Image`, `board.dtb`, `initramfs.cpio(.gz)`, `rd/` (extracted), `ok_dtb0.dtb`, `cmdline.txt`, `kernel_release.bin` |
 | Kernel source and build | OrbStack VM `t545-build`, `scripts/orb/build-kernel-a17.sh` (mainline 6.19 + patches 0001–0025 + ours 0101–0110) |
-| Current boot used for our builds | `boot-a17-gruppoA-b.img` (release boot + kernel #15b), copy in `firmware/per-pc/boot-a17-gruppoA-b.img.gz` |
+| Historical comparison boot | `boot-a17-gruppoA-b.img` (release boot + kernel #15b), copy in `firmware/per-pc/boot-a17-gruppoA-b.img.gz` |
 
 ## Files missing upstream [V]
 `build_stage1_a17.sh` uses files that are **not** in the public repository; they must be rebuilt:
@@ -53,7 +55,7 @@ unpacked release or the stock firmware.
 3. **Modifiable DTB.** Show that a harmless DTB change (e.g. one extra property in `/chosen`) gives a
    consistent image: stub rebuilt with the new offsets, initrd range correct. Do not flash it.
 4. **Deliverables in this repo:**
-   - `boot/` with the upstream sources (GPL-2.0-only headers and klarnet2009's copyright kept) plus the
+   - `boot/` with the upstream sources (GPL-2.0-only headers and the original copyright kept) plus the
      rebuilt files, each with a header saying it was reconstructed from release a17-n52r;
    - `scripts/orb/build-boot-a17.sh`: one command, runs in the VM, no `/build2` paths, output `boot.img` + sha256;
    - `docs/boot-from-source.md`: how it works, what was reconstructed and how, comparison results marked [V]/[I];

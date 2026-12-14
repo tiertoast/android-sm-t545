@@ -30,7 +30,7 @@ First boot logs: `diagnostics/flash2-20261205/` (git-ignored).
 1. ✅ Basic manual tests (touch, audio, Wi-Fi, flashlight, camera). Left: S Pen, headphone jack, BT with a device, LTE.
 2. ✅ Denials collected; ❌ enforcing test failed (see below). Enforcing needs system-side sepolicy → build from source (M2).
 3. ✅ `qca_cld3_wlan.ko`: not a problem (driver already in the kernel).
-4. Evaluate Android 17 (klarnet2009 release or build from source): Milestone 2.
+4. [V] Milestone 2 moved to [Android 17 from source](current-state.md).
 
 ## SELinux denial analysis (2026-12-05, 11 min uptime, permissive)
 Collected: `dmesg` + `logcat -b all` → `diagnostics/selinux-20261205-1055/` (git-ignored). 1063 distinct combinations.
@@ -59,12 +59,12 @@ checking it needs a flash of `AP_boot_enforcing.tar` (only `boot`, way back with
 - [V] In permissive the same step succeeds (`NetBpfLoad v0.47 … kver:40900e3`, maps created, `bpf.progs_loaded=1`).
 - [V] Denials of the first ~12 s (before `logd.auditd`) are not logged; `pstore` only held the first 6 s
   of the last attempt (forced power-off) → the exact denied rule **is not yet known**.
-- [V] klarnet2009 claims enforcing on **LineageOS 23 with its own SELinux rules for the Android 11 vendor** (outside his repo);
+- [D] The original port (see README credits) reports enforcing on **LineageOS 23 with its own SELinux rules for the Android 11 vendor** (rules unpublished);
   the "vanilla" ponces GSI doesn't have them. [I] System-side sepolicy is needed → comes with a build from source (Milestone 2).
 - To capture the full log: let the enforcing attempt reboot **by itself**, enter Download mode during
   that reboot, go back to permissive and read `/sys/fs/pstore/console-ramoops-0` (readable from adb, group `log`).
 
-## Known issue from klarnet2009 (to be checked here)
+## Known issue reported by the original port (see README credits) (to be checked here)
 [D] With kernel 4.9 Android 16 doesn't create `local_net_access_map` (BPF LPM_TRIE) → `system_server` crashes at every
 **app uninstall/update** (a "soft" UI restart). Declared fix: `android16/bpf_localnet_stub.c`
 in the kernel source, to be installed in the system image.

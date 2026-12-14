@@ -1,5 +1,7 @@
 # Task: make this repository self-contained
 
+[V] Historical task brief. For current instructions see [Build flow](../current-state.md#build-flow-windows-pc-wsl2-ubuntu).
+
 Brief for an AI agent (Codex, Claude Code). Read `AGENTS.md` first: its operating rules apply in full.
 **No flashing, no `adb`, no commands on the tablet.** Commit locally, one commit per topic, do not push.
 Builds run in the OrbStack VM `t545-build`; the LineageOS build itself only runs on the owner's Windows PC
@@ -8,22 +10,22 @@ Builds run in the OrbStack VM `t545-build`; the LineageOS build itself only runs
 ## Goal
 Every build input comes from this repository, from the stock Samsung firmware, from official upstream projects
 (Linux/sdm670-mainline, LineageOS, MindTheGapps, Ubuntu packages, linux-firmware, wireless-regdb), or from our own
-builds. Nothing is downloaded from, or copied at build time out of, `klarnet2009/linux-sm-t545` or its releases.
+builds. Nothing is downloaded from, or copied at build time out of, the original port (see README credits) or its releases.
 
 **Attribution stays, and only there.** The imported code is GPL-2.0 / Apache-2.0 (LGPL/BSD for some files):
 keep every copyright and SPDX header, keep `LICENSES/`, and keep one `NOTICE` per imported area plus the README
 credits. Everywhere else (scripts, how-to docs, comments), remove references to that repository and its releases.
 
-## Current dependencies [V]
+## Dependencies at the start of the task [V]
 | Where | What |
 |---|---|
-| `scripts/orb/build-kernel-a17.sh` | `kernel/src/linux-sm-t545` (local clone): `kernel/patches/0001–0024`, `kernel/config/t545.config`, `kernel/modules/` (18 modules) |
+| `scripts/orb/build-kernel-a17.sh` | `former external source checkout` (local clone): `kernel/patches/0001–0024`, `kernel/config/t545.config`, `kernel/modules/` (18 modules) |
 | `scripts/wsl/prepare-los24.sh` | clones the repository on the PC: `android/a17/device/samsung/gtactivexl` (rsync, then our `device/samsung/gtactivexl` over it, then sed edits), `android/a17/patches/` (applied to LineageOS repos) |
 | `scripts/a17_populate_vendor.py` | proprietary files and prebuilts copied from the extracted release vendor partition |
-| `boot/`, `scripts/orb/build-boot-a17.sh` | busybox, `init_first_stage` and `km/` from the release initramfs (`firmware/a17-n52r/unpacked/rd`) |
+| `boot/`, `scripts/orb/build-boot-a17.sh` | busybox, `init_first_stage` and `km/` from the release initramfs (`historical unpacked ramdisk`) |
 | Prebuilts inside the release vendor | Mesa (freedreno/turnip), libcamera HAL, `rmtfs`, `tqftpserv`, `hexagonrpcd` and any other binary built by the port author (to be listed) |
 
-Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb9883` (local clone in `kernel/src/linux-sm-t545`).
+Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb9883` (local clone in `former external source checkout`).
 
 ## Phase 1: import the source
 - Kernel: port patches into `kernel/patches/` (keep 0001–0025 names), our `patches-t545/` series after them,
@@ -74,8 +76,8 @@ Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb988
   the release ones and differences are listed. Functional testing on the tablet is left to the owner.
 
 ## Phase 5: clean-up
-- `git grep -i klarnet` hits only `NOTICE` files, copyright headers and README credits; no URL of that repository
-  in any script; `firmware/a17-n52r` used only by verification scripts.
+- A case-insensitive Git search for the original author’s handle hits only `NOTICE` files, copyright headers and README credits; no URL of that repository
+  in any script; the historical firmware directory used only by verification scripts.
 - Docs: operational text (how to build, flash, update) describes this repository only. Analysis docs keep their
   findings; where a source must be named, write "the original port (see README credits)".
 - Update `docs/current-state.md` and the README "What's in here" table.

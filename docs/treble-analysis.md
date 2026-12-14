@@ -16,8 +16,8 @@ Source: `diagnostics/summary-20261204-192958.md` (real tablet, firmware `T545XXS
 | AVB | AVB 1.1, `vbmeta.device_state=unlocked`, `verifiedbootstate=orange` | unlocked bootloader confirmed |
 | dm-verity | `veritymode=enforcing` (system/vendor/product on `dm-*`) | needs a vbmeta with verification flags disabled |
 | Knox warranty bit | `warranty_bit=0` | **Knox not yet tripped**: the first boot of non-Samsung-signed images sets it to 1, permanently |
-| Kernel | `4.9.227-23809241`, built 16 Oct 2023 | same vermagic as klarnet2009's kernel |
-| Kernel protections | `UH`, `UH_RKP`, `RKP_KDP`, `UH_LKM_BLOCK`, `SECURITY_DEFEX`, `FIVE`, `PROCA` enabled | must be disabled for a GSI (klarnet2009's kernel does this) |
+| Kernel | `4.9.227-23809241`, built 16 Oct 2023 | same vermagic as the 4.9 GSI kernel |
+| Kernel protections | `UH`, `UH_RKP`, `RKP_KDP`, `UH_LKM_BLOCK`, `SECURITY_DEFEX`, `FIVE`, `PROCA` enabled | must be disabled for a GSI (the 4.9 GSI kernel does this) |
 | /data encryption | FBE (`ro.crypto.type=file`), ext4 | |
 | Platform | `ro.board.platform=sdm710` | Qualcomm family name, real SoC `SDM670` (`/sys/devices/soc0/machine`): explains the 670/710 confusion |
 
@@ -41,5 +41,5 @@ Source: `diagnostics/summary-20261204-192958.md` (real tablet, firmware `T545XXS
 ## Consequences
 - **Strategy A (GSI):** structurally fully compatible (Treble, SAR, A-only, arm64, 4.6 GiB system).
   Concrete obstacles: stock kernel with UH/RKP/DEFEX (needs a custom kernel) and the jump from VNDK 30 to Android 16/17.
-- **klarnet2009's A17 port:** the prerequisite "stock OS4 `T545XXS4CWJ1`" is **already met**: no stock update
+- **Android 17:** the prerequisite "stock OS4 `T545XXS4CWJ1`" is **already met**: no stock update
   needed before the first test.

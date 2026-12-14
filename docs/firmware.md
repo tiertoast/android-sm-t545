@@ -5,7 +5,7 @@
 bootloader binary **S4**, bootloader unlocked (`orange`), `warranty_bit=0`.
 
 - **`T545XXS4CWJ1`**: Android 11 (One UI 3 / "OS4"), October 2023: the latest known firmware, and the base
-  required by klarnet2009's ports. Source of the list: SamMobile.
+  used by this build [V]. Source of the list: SamMobile.
 - Region/CSC: download with Bifrost `SM-T545` and your own CSC.
 - The fifth character after `T545XX` (e.g. `S4`) is the **bootloader binary**: you can't go back to a
   lower binary. Note the current one from `ro.bootloader`.

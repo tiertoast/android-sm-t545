@@ -1,6 +1,6 @@
 # General review of the A17 kernel (2026-12-11)
 
-Read-only review: no flashing, tablet not connected. I compared kernel 6.19.10 (DT, t545 drivers, `.config`, klarnet patches) with the Samsung 4.9 kernel (`kernel/src/gtactivexl-4.9`) and with the DTB/cmdline actually in use (`firmware/a17-n52r/unpacked/board.dtb`).
+Read-only review: no flashing, tablet not connected. I compared kernel 6.19.10 (DT, t545 drivers, `.config`, board patches) with the Samsung 4.9 kernel (`kernel/src/gtactivexl-4.9`) and with the DTB/cmdline actually in use (saved reference `board.dtb`).
 
 Legend: [V] verified in the code or the DTB, [I] hypothesis to be checked on the tablet.
 
@@ -78,7 +78,7 @@ With `MMC_CRYPTO=n` file encryption is done by the CPU instead of the ICE hardwa
 - **8. Security:**
   - `HARDENED_USERCOPY=n` and `INIT_ON_ALLOC_DEFAULT_ON=n`: Android GKI has them on, at a small performance cost.
   - Debug options remain: `PM_DEBUG`, `DEBUG_INFO`, `DEVMEM`, `-t545-poc` version. To be removed in the build signed with own keys.
-- **9. klarnet patches, all harmless with the current command line** [V]:
+- **9. board patches, all harmless with the current command line** [V]:
   - 0006 (every reboot goes to Download) only triggers with `t545.dl` other than 0. The command line has `t545.dl=0`.
   - 0004 only triggers with `pd_ignore_unused`, which isn't there.
   - `t545-dltimer` feeds the watchdog every 4 s together with `qcom_wdt`. Harmless.
@@ -145,7 +145,7 @@ Rails and voltages match Samsung's `icnss`. No relevant difference.
 
 ### Not covered
 
-- **Touch and display:** panel and touch are driven by klarnet's drivers with sequences copied from stock. I didn't compare the power-on timings one by one.
+- **Touch and display:** panel and touch are driven by the board drivers with sequences copied from stock. I didn't compare the power-on timings one by one.
 - **During this pass** the build VM stopped responding, so some checks on the mainline source (CS35L41 DSP firmware) remain to be done.
 
 ## Third pass: checks on the tablet (2026-12-11, kernel #13, 7 h 41 min uptime)
@@ -384,12 +384,12 @@ Bluetooth on, NFC `mState=on`, fingerprint (HAL without crashes), two cameras (f
 
 | Patch | Outcome |
 |---|---|
-| klarnet 0003 (GPI DMA) | If a command gets no interrupt, it reads the state from the register and continues instead of returning `-EIO`. Works, but a real DMA failure would be hidden. `t545dbg` dumps (dev_err) remain, only on timeout. |
-| klarnet 0007 (ashmem) | The shim answers ashmem ioctls on all shmem/tmpfs files, not only memfds. `GET_PROT_MASK` declares RWX. Harmless, like Android common's shim. |
-| klarnet 0008 (msm_gem) | Correct cache cleaning on CACHED buffers. Performance cost only on those buffers. |
-| klarnet 0013 (fastrpc) | Fixes the double send during suspend. A normal signal still interrupts the wait and can repeat the DSP call (rare case). |
-| klarnet 0018 (audio) | Prefill and XRUN correct. |
-| klarnet 0020 (GPU) | Value consistent with SDM670. |
+| Patch 0003 (GPI DMA) | If a command gets no interrupt, it reads the state from the register and continues instead of returning `-EIO`. Works, but a real DMA failure would be hidden. `t545dbg` dumps (dev_err) remain, only on timeout. |
+| Patch 0007 (ashmem) | The shim answers ashmem ioctls on all shmem/tmpfs files, not only memfds. `GET_PROT_MASK` declares RWX. Harmless, like Android common's shim. |
+| Patch 0008 (msm_gem) | Correct cache cleaning on CACHED buffers. Performance cost only on those buffers. |
+| Patch 0013 (fastrpc) | Fixes the double send during suspend. A normal signal still interrupts the wait and can repeat the DSP call (rare case). |
+| Patch 0018 (audio) | Prefill and XRUN correct. |
+| Patch 0020 (GPU) | Value consistent with SDM670. |
 | This repo 0101–0106 | No problems. 0104 (LPM) wasn't the cause of the USB problem, but is harmless. |
 | This repo 0202 | Aligned with stock. |
 
@@ -450,7 +450,7 @@ attach works anyway [I: I2C not yet ready right after resume].
 `sched_util_clamp_min_rt_default` 0; `/data` mounted with `barrier` and `fsync_mode=posix`; amplifier noise gate
 SpkL/SpkR at 63/2/6; `vendor.t545_rtc_restore` run at `post-fs-data`, `vendor.t545_rtc` running; no `avc: denied`
 for `t545_rtc`; SELinux enforcing; 17 Pixel features. Pre-existing, from the port [I]: 42 `avc: denied`
-`dac_override`/`dac_read_search` from `t545_setup` (the `rm` calls in klarnet2009's `t545-setup.sh` on files of other users).
+`dac_override`/`dac_read_search` from `t545_setup` (the `rm` calls in `t545-setup.sh` on files of other users).
 
 The build had stopped twice without messages: the PC's C: drive was full because of three orphaned 78 GB WSL `swap.vhdx`
 files left in `%LOCALAPPDATA%\Temp` by earlier unclean shutdowns. Deleted, and `swapfile=` pinned in `.wslconfig`.

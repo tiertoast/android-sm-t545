@@ -1,6 +1,6 @@
 # SM-T545 hardware
 
-Legend: **[V]** verified on the test tablet · **[D]** from external sources · **[?]** to be checked.
+Legend: **[V]** verified on the test tablet · **[D]** from external sources including the original port (see README credits) · **[?]** to be checked.
 
 | Item | Value | State |
 |---|---|---|
@@ -14,9 +14,9 @@ Legend: **[V]** verified on the test tablet · **[D]** from external sources · 
 | Display | HX8279 panel, 10.1" 1920×1200 | [V] |
 | Touch / pen | FTS1BA90 / Wacom W9019 (S Pen) | [V] |
 | Wi-Fi/BT | WCN3990 (ath10k in mainline) | [V] |
-| Cameras | rear S5K3L6 13 MP, front S5K4HA 8 MP | [D klarnet2009] |
-| NFC | NXP PN80T/PN553 | [D klarnet2009] |
-| Fingerprint | Goodix GW32J1 (via QSEECOM/TrustZone) | [D klarnet2009] |
+| Cameras | rear S5K3L6 13 MP, front S5K4HA 8 MP | [D] |
+| NFC | NXP PN80T/PN553 | [D] |
+| Fingerprint | Goodix GW32J1 (via QSEECOM/TrustZone) | [D] |
 | Launch Android | 9 (`first_api_level=28`); stock installed: 11, `T545XXS4CWJ1` | [V] |
 | Stock kernel | `4.9.227-23809241` (16 Oct 2023) | [V] |
 
