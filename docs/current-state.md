@@ -41,6 +41,15 @@ the Google app, SystemUI and launcher after setup; 1.2 GB in zram. No earlier ba
 regression is not established. [I] Re-measure after a day of normal use (Play updates, GMS indexing
 and overnight compilation done) before changing anything.
 
+[V] At a Glance weather still missing (2026-12-14). The smartspace service is ASI
+(`config_defaultSmartspaceService`), Weather and ASI hold location permissions, but ASI's Echo
+logs "Filtered by AiAi flag check" and posts 0 targets. The `device_personalization_services`
+DeviceConfig namespace is empty: Play services' Phenotype gets "Permission denial to mutate flag"
+because `config_deviceConfiguratorPackageName` is LineageOS's `org.protonaosp.deviceconfig`
+(SimpleDeviceConfig, platform-signed). PixelOS's `GoogleConfigOverlay_GMS` sets it to
+`com.google.android.gms`. [I] Setting the same in this tree should let Play services deliver
+ASI's flags; fabricated overlays need root, so it can only be tested with the next build.
+
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
 
