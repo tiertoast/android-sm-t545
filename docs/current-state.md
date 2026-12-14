@@ -34,6 +34,13 @@ READ_SYSTEM_GRAMMATICAL_GENDER, PERSONAL_CONTEXT_RECEIVE_INSIGHTS) and a wipe re
 (downloaded by `pixel-los24.sh`) with PixelOS's five privileged permissions; `ro.control_privapp_permissions`
 is `enforce`, so the allowlist is required. [I] Takes effect with the next build; no wipe needed.
 
+[V] Responsiveness baseline (2026-12-14, ~35 min after first setup, after `pm bg-dexopt-job`):
+`dumpsys gfxinfo` launcher 9 % janky (p50 18 ms, p90 27 ms, GPU p50 9 ms), SystemUI 10 % (p50 18 ms,
+p90 36 ms, GPU p50 6 ms); many "high input latency" frames; GPU time is not the limit. CPU busy with
+the Google app, SystemUI and launcher after setup; 1.2 GB in zram. No earlier baseline exists, so a
+regression is not established. [I] Re-measure after a day of normal use (Play updates, GMS indexing
+and overnight compilation done) before changing anything.
+
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
 
