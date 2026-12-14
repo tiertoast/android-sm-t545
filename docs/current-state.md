@@ -2,88 +2,82 @@
 
 Legend: **[V]** verified on the tablet or by the stated offline check · **[I]** expected, not yet verified.
 
-## Installed build (2026-12-14, evening update)
+## Installed build (2026-12-14)
 
-[V] Flashed over the morning build without a wipe (same keys, data kept), from commit `00adaab`
-after `update-los24.sh` (64 LineageOS projects updated, MindTheGapps `68db0aa` unchanged):
-- security patch 2026-12-01; 175 packages re-signed, 31 presigned unchanged; AP sha256 `9651e422…`.
-- same boot image `6d90a624…` (the exported `init_first_stage` is identical, `308d7272…`).
-- Google Photos, Messages (priv-app), Files (priv-app) and Contacts in `/system/product`;
-  Glimpse and AOSP Messaging are gone.
-- Private Compute Services is now a system priv-app; the copy installed by adb stays as an update
-  of it (`UPDATED_SYSTEM_APP`) with the privileged permissions granted.
-- `config_deviceConfiguratorPackageName` = `com.google.android.gms`: Play services holds
-  WRITE_DEVICE_CONFIG, no more "Permission denial to mutate flag".
-- Live Caption: `SystemCaptionsManagerService` of ASI bound by `system_server`.
-- At a Glance weather: not yet at 6 min uptime. The Weather app has data, but
-  `device_personalization_services` is still empty and Echo still logs "Filtered by AiAi flag check".
-  [I] Play services writes the flags at its next Phenotype sync (periodic); re-check after some hours.
-- No crashes in the crash buffer at boot; 3 avc denials.
+[V] Built entirely from this repository and flashed over the previous build without a wipe
+(same private keys, data kept):
+- system + vendor: LineageOS 24 (Android 17, `CP2A`), normal variant, commit `00adaab`, synced with
+  `update-los24.sh` (64 LineageOS projects updated), MindTheGapps `68db0aa`. Security patch 2026-12-01.
+  175 packages re-signed with the owner's keys, 31 presigned left unchanged. AP sha256 `9651e422…`.
+- boot: [built from source](boot-from-source.md), sha256 `6d90a624…`: kernel #15b, 14-file ramdisk with
+  the LineageOS `init_first_stage` (`308d7272…`, identical across both builds of the day), radio
+  addresses derived at boot from the serial.
+- adb checks: `release-keys`, SELinux enforcing, real serial, Bluetooth address equal to the derived
+  one, no crashes at boot, 3 avc denials. Normal builds have `ro.debuggable=0`: no `adb root`.
 
-## Morning build (2026-12-14)
+| Area | State |
+|---|---|
+| Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
+| Charging | 4.22 V like Samsung, stock temperature thresholds, `CHARGE_COUNTER` [V] |
+| Suspend | suspends (s2idle) with the cable unplugged; with a computer connected adb stays up [V] |
+| USB transfers | full speed, large `adb pull` OK (QUSB2 PHY tuning) [V] |
+| Fingerprint unlock | no more resets (shared SCM lock) [V] |
+| Clock without network | restored from a saved RTC offset [V] |
+| Pixel look | Pixel Launcher (tablet), Wallpaper & style, Pixel clocks and sounds, custom boot animation [V] |
+| Google apps | Calculator, Clock, Calendar, Photos, Messages, Files, Contacts from `/system/product`, replacing the LineageOS ones; they update from the Play Store [V] |
+| Android System Intelligence | Private Compute Services shipped as priv-app; Live Caption service bound [V] |
+| At a Glance | date only; weather waits for Play services' flag sync [I], see below |
+| LineageOS Updater | removed: unofficial build, updates via Odin [V] |
+| SIM / LTE | untested |
+| Slow Wi-Fi | only with one specific Wi-Fi 6 router; parked |
 
-[V] First build made entirely from this repository, installed and booting:
-- system + vendor: LineageOS 24 normal variant from commit `88ffd4f`, signed with the owner's
-  private keys (178 packages re-signed, 26 presigned left unchanged); vendor archive from
-  [stock + VM builds](vendor-sources.md) with the kernel #15b modules.
-- boot: [built from source](boot-from-source.md) with the LineageOS `init_first_stage` of this
-  build (byte-identical to the reference one: reproducible build), 14-file ramdisk, kernel #15b,
-  radio addresses derived at boot (`boot.img` sha256 `6d90a624…`).
-- userdata wiped with the zeroed-head tar (the stock recovery reset bootloops, see
-  [flash-plan](flash-plan.md#switching-signing-keys)).
+## Open items
 
-[V] adb checks (2026-12-14, 16 min uptime, read-only): `release-keys` tags, SELinux enforcing,
-boot completed, real serial (not the fallback); Bluetooth address equals the one derived from the
-serial; Wi-Fi connected; NFC on; 2 cameras; 140 sensors; audio output thread; Vulkan RenderEngine;
-fingerprint HAL; GNSS, radio, rmtfs, tqftpserv and hexagonrpcd running; no crash buffer entries.
-Normal builds have `ro.debuggable=0`, so no `adb root` (kernel log and stub traces not readable).
+- [I] **At a Glance weather.** Play services is now the DeviceConfig configurator and holds
+  WRITE_DEVICE_CONFIG; the "Permission denial to mutate flag" errors are gone. At 7 min uptime the
+  `device_personalization_services` namespace was still empty and ASI's Echo still logged
+  "Filtered by AiAi flag check" (0 targets), while the Weather app had fresh data. Re-check after
+  Play services' periodic sync (some hours, idle and charging). If the namespace stays empty, look
+  for another cause.
+- [I] **Radio checks:** Wi-Fi MAC in Settings (see below), Bluetooth pairing after the address change.
+- [I] **Responsiveness:** re-measure against the baseline below after a day of normal use.
+- [I] **Live Caption:** turn it on in Settings > Sound and test with a video. ASI holds only the UI
+  intelligence role; if captions need the audio role, decide whether to grant it.
 
-[V] Regression: Android System Intelligence (`com.google.android.as`, now the SystemUI intelligence
-package) uses 1–1.8 CPU cores continuously. It retries binding `com.google.android.as.oss`
-(Private Compute Services, `AstreaGrpcService`), which is not installed ("bindService returned false",
-hundreds of errors per minute). PixelOS ships it as `DeviceIntelligenceNetworkPrebuiltAstrea`
-(gms-17 @ `7feb3322`, product priv-app).
-[V] Live test: after `adb install` of that APK (sha256 `71cb6f93…`, version 1.0.release.892738701)
-as a normal app, the bind errors dropped from hundreds per minute to 1 and ASI fell to ~0 % CPU.
-As a user app it lacks 7 privileged permissions (PROVIDE_PRIVATE_COMPUTE_SERVICES,
-READ_RESTRICTED_STATS, WRITE_SECURE_SETTINGS, MANAGE_VIRTUAL_MACHINE, READ_DEVICE_CONFIG,
-READ_SYSTEM_GRAMMATICAL_GENDER, PERSONAL_CONTEXT_RECEIVE_INSIGHTS) and a wipe removes it.
-[V] Added to the device tree as product priv-app `DeviceIntelligenceNetworkPrebuiltAstrea`
-(downloaded by `pixel-los24.sh`) with PixelOS's five privileged permissions; `ro.control_privapp_permissions`
-is `enforce`, so the allowlist is required. [I] Takes effect with the next build; no wipe needed.
+## Findings (2026-12-14)
 
-[V] Responsiveness baseline (2026-12-14, ~35 min after first setup, after `pm bg-dexopt-job`):
-`dumpsys gfxinfo` launcher 9 % janky (p50 18 ms, p90 27 ms, GPU p50 9 ms), SystemUI 10 % (p50 18 ms,
-p90 36 ms, GPU p50 6 ms); many "high input latency" frames; GPU time is not the limit. CPU busy with
-the Google app, SystemUI and launcher after setup; 1.2 GB in zram. No earlier baseline exists, so a
-regression is not established. [I] Re-measure after a day of normal use (Play updates, GMS indexing
-and overnight compilation done) before changing anything.
+[V] **Stock recovery reset bootloops this ROM.** It formats userdata as ext4; the fstab expects f2fs
+and formats only a zeroed partition. Use the wipe tar, see [flash-plan](flash-plan.md#switching-signing-keys).
 
-[V] At a Glance weather still missing (2026-12-14). The smartspace service is ASI
-(`config_defaultSmartspaceService`), Weather and ASI hold location permissions, but ASI's Echo
-logs "Filtered by AiAi flag check" and posts 0 targets. The `device_personalization_services`
-DeviceConfig namespace is empty: Play services' Phenotype gets "Permission denial to mutate flag"
-because `config_deviceConfiguratorPackageName` is LineageOS's `org.protonaosp.deviceconfig`
-(SimpleDeviceConfig, platform-signed). PixelOS's `GoogleConfigOverlay_GMS` sets it to
-`com.google.android.gms`. Set the same in `T545IntelligenceOverlay` (the current value comes from
-framework-res, so the RRO wins). [I] Should let Play services deliver ASI's flags; testable only with
-the next build (fabricated overlays need root).
+[V] **ASI used 1–1.8 CPU cores** retrying to bind Private Compute Services (`com.google.android.as.oss`,
+"bindService … AstreaGrpcService returned false", hundreds per minute), which was not installed.
+Installing it dropped ASI to ~0 % CPU. Now shipped as product priv-app
+`DeviceIntelligenceNetworkPrebuiltAstrea` (PixelOS gms-17 @ `7feb3322`) with PixelOS's five
+privileged permissions (`ro.control_privapp_permissions` is `enforce`).
 
-[V] Google Camera (GCam ports) feasibility, 2026-12-14: both cameras are exposed by the libcamera
-HAL as `LIMITED` with only the `BACKWARD_COMPATIBLE` capability and only JPEG, PRIVATE and YUV
-output streams: no RAW_SENSOR/RAW10, no MANUAL_SENSOR, no reprocessing. [D] GCam's HDR+ and Night
-Sight pipeline captures RAW bursts. [I] Ports would at best run in a degraded YUV mode or crash;
-making them useful means adding RAW output to the libcamera Android HAL first (a project of its own).
-Aperture stays the camera app.
+[V] **At a Glance filtered the weather on a flag check** because ASI's DeviceConfig namespace was empty:
+`config_deviceConfiguratorPackageName` was LineageOS's `org.protonaosp.deviceconfig`, so Play services'
+Phenotype could not write flags. `T545IntelligenceOverlay` now sets `com.google.android.gms`, as PixelOS's
+`GoogleConfigOverlay_GMS` does; SimpleDeviceConfig keeps its access through the platform signature.
+The same overlay sets `config_defaultSystemCaptionsManagerService` to ASI for Live Caption.
 
-[I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
-`release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
+[V] **Responsiveness baseline** (~35 min after first setup, after `pm bg-dexopt-job`): `dumpsys gfxinfo`
+launcher 9 % janky (p50 18 ms, p90 27 ms, GPU p50 9 ms), SystemUI 10 % (p50 18 ms, p90 36 ms,
+GPU p50 6 ms), many "high input latency" frames. GPU time is not the limit; the CPU was busy with the
+Google app, SystemUI and the launcher after setup, 1.2 GB in zram. No earlier baseline exists.
+
+[V] **Google Camera ports are not viable.** Both cameras are `LIMITED` with only the
+`BACKWARD_COMPATIBLE` capability and JPEG, PRIVATE and YUV streams: no RAW, no MANUAL_SENSOR, no
+reprocessing. [D] GCam's HDR+ and Night Sight capture RAW bursts, and community reports describe
+crashes or no HDR on RAW-less devices. Making it work would first need RAW output in the libcamera
+Android HAL. Aperture stays the camera app.
 
 ## Radio checks after installation
 
-[V] New default images derive Bluetooth and Wi-Fi addresses at boot. The
-[VM tests](boot-from-source.md#offline-radio-tests) passed. Installed on 2026-12-14, results pending. Before building, check whether you
-intend to use a [private override](boot-from-source.md#radio-identity-and-private-overrides).
+[V] Builds from this repository derive Bluetooth and Wi-Fi addresses at boot. The
+[VM tests](boot-from-source.md#offline-radio-tests) passed; on the tablet the Bluetooth address
+matches the derived one. Before building, check whether you intend to use a
+[private override](boot-from-source.md#radio-identity-and-private-overrides).
 
 [I] Owner test plan after installing a matching build. Keep all identifiers
 and logs private. **Pair Bluetooth devices again** when the address changes.
@@ -98,50 +92,20 @@ and logs private. **Pair Bluetooth devices again** when the address changes.
    reconnection. With an override compare both radios against the private file.
 4. Where permitted, check `dmesg | grep 'stub:'` for `stub: serialno patched from ABL`
    and, for the default build, `stub: bt/wifi address derived`. [V] The stub
-   writes to the ramoops console, so these may only appear in the saved
-   console under `/sys/fs/pstore/` after a subsequent reboot. Missing lines
+   writes to the ramoops console, so these lines appear on the stage-1 screen and
+   under `/sys/fs/pstore/` after a reboot that did not end cleanly. Missing lines
    in live dmesg alone do not establish failure.
 5. Reboot and confirm both device addresses remain stable and paired devices reconnect.
 
-## Previous tablet build (2026-12-13)
-Build from source: LineageOS 24 (Android 17, `CP2A`), `ro.build.date` 2026-12-12 18:58, diagnostic variant (`T545_DEBUG=1`),
-kernel #15b (mainline 6.19.10 + board patches + 0101–0110 from this repo). SELinux enforcing, FBE. Used daily. [V]
-
-| Area | State |
-|---|---|
-| Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
-| Charging | 4.22 V like Samsung, stock temperature thresholds, `CHARGE_COUNTER` [V] |
-| Suspend | with the cable unplugged the tablet suspends (s2idle) [V]; with a computer connected adb stays up [V] |
-| USB transfers | full speed, large `adb pull` OK (QUSB2 PHY tuning) [V] |
-| Fingerprint unlock | no more resets (shared SCM lock) [V] |
-| Clock without network | restored from a saved RTC offset [V] |
-| Pixel look | Pixel Launcher (tablet), Wallpaper & style, Pixel clocks, Pixel sounds, Google Calculator/Clock/Calendar, custom boot animation [V] |
-| LineageOS Updater | removed: unofficial build, updates via Odin [V] |
-| At a Glance | shows the date; **weather and events missing**, fix ready for the next build [I] |
-| Slow Wi-Fi | only with one specific Wi-Fi 6 router; parked |
-
-## Included in the 2026-12-14 build [I]
-Weather/events in At a Glance (root causes in `a17-kernel-review.md`, end of group A):
-1. `overlay-custom/T545IntelligenceOverlay`: `config_systemUiIntelligence` = Android System Intelligence (as on Pixels),
-   so Android 17's Private Compute Core sandbox lets ASI start.
-2. `configs/sysconfig/t545-asi-associations.xml`: Google app and Play services may bind to ASI.
-3. `android/patches/frameworks_base/0001-frameworks_base-gms-pixel-identity.diff`: Play services reports a Pixel
-   (main process Pixel Tablet, background processes Pixel 5a, Play Integrity process untouched), like PixelOS.
-
-After flashing, check: weather card in At a Glance (may take a while after the first sync), Updater still absent,
-clock still restored without network.
-
 ## Build flow (Windows PC, WSL2 Ubuntu)
 
-[V] Git supplies the device tree, patches, scripts and animation generator.
-Keep the existing `~/los24` source sync and `~/t545/out`. The old scripts,
-device overlay and previous checkouts under `~/t545` can stay in place.
-Stop running the loose scripts. The new checkout is `~/t545/android-sm-t545`.
-Preparation replaces the device and vendor directories **inside ~/los24**.
-Save any local edits first. The commands below assume Ubuntu Bash.
-[I] Full preparation against synced LineageOS and the ROM build still need PC testing.
+[V] Git supplies the device tree, patches, scripts and animation generator. The PC keeps the
+LineageOS sync in `~/los24`, build outputs in `~/t545/out` and this repository in
+`~/t545/android-sm-t545`. Preparation replaces the device and vendor directories **inside ~/los24**:
+save any local edits there first. The commands below assume Ubuntu Bash. Used for both builds of
+2026-12-14.
 
-### One-time migration
+### One-time setup
 
 [V] Run this in Ubuntu on the PC. It installs the animation dependency,
 saves the existing diagnostic public key file if present and clones the
@@ -158,31 +122,6 @@ public repository with its history. Skip the clone if already present.
   cd ~/t545
   if [ ! -d android-sm-t545/.git ]; then
     git clone https://github.com/tiertoast/android-sm-t545.git
-  fi
-)
-```
-
-[V] The former Google-app-only change conflicts with the new Play services
-patch. For an existing PC sync, run this once. It retrieves the old diff
-from Git history and reverses it only if Git recognizes the applied change.
-A conflict requires checking the local edits before proceeding.
-
-```bash
-(
-  set -e
-  cd ~/t545/android-sm-t545
-  old=$(mktemp)
-  trap 'rm -f "$old"' EXIT
-  git show a79a51b2a146366c9d7efc468e00c138202f756c:device/samsung/gtactivexl/patches-nostre/frameworks_base/0001-frameworks_base-gsa-pixel-tablet-identity.diff > "$old"
-  cd ~/los24/frameworks/base
-  if git apply --reverse --check "$old" 2>/dev/null; then
-    git apply --reverse "$old"
-    echo "Old Google app patch removed"
-  elif git apply --check "$old" 2>/dev/null || git apply --reverse --check ~/t545/android-sm-t545/android/patches/frameworks_base/*gms-pixel-identity.diff 2>/dev/null; then
-    echo "No old patch to remove"
-  else
-    echo "Stop and inspect frameworks/base changes"
-    exit 1
   fi
 )
 ```
@@ -221,8 +160,8 @@ Skip that step on the existing PC.
 ### Create and back up signing keys once in WSL
 
 [V] Normal and diagnostic builds both require your private keys.
-**Switching from the installed public test keys requires a one-time data
-wipe in this workflow.** Back up personal files and account recovery codes
+**Switching from public test keys requires a one-time data wipe** (done on this
+tablet on 2026-12-14). Back up personal files and account recovery codes
 before installation. Read [the migration procedure](flash-plan.md#switching-signing-keys)
 before changing the installed system.
 
@@ -276,7 +215,7 @@ sha256sum /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
 
 ### Update LineageOS and MindTheGapps (monthly)
 
-[I] `scripts/wsl/update-los24.sh` replaces `repo sync` on a prepared tree, where the t545 patches
+[V] `scripts/wsl/update-los24.sh` (first used on 2026-12-14) replaces `repo sync` on a prepared tree, where the t545 patches
 would make the sync fail. It stops if a project has changes that `prepare-los24.sh` did not make,
 saves the revisions before and after in `~/t545/out/manifest-*-{before,after}.xml`, undoes the
 patches, syncs, moves MindTheGapps to the branch head and runs `prepare-los24.sh` again. Pin the

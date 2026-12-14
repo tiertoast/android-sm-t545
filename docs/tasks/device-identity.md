@@ -1,5 +1,7 @@
 # Task: per-device Bluetooth/Wi-Fi addresses and own signing keys
 
+[V] Historical task brief, completed on 2026-12-14. For current instructions see [Build flow](../current-state.md#build-flow-windows-pc-wsl2-ubuntu).
+
 Brief for an AI agent (Codex, Claude Code). Read `AGENTS.md` first: its operating rules apply in full.
 **No flashing, no `adb`, no commands on the tablet, no reads of `efs`.** Commit locally, one commit per topic,
 do not push. Stop and report after each part (A, then B). Builds and tests run in the OrbStack VM `t545-build`;

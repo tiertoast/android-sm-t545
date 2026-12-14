@@ -5,7 +5,7 @@ Legend: **[V]** verified · **[D]** declared · **[I]** hypothesis.
 [V] This log records earlier experiments. Use the [current build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
 for new builds and updates. Historical test archives below are comparison records only.
 
-## Initial comparison with the original port (see README credits)
+## Initial comparison with the original port
 | Item | Outcome |
 |---|---|
 | Kernel base | `gitlab.com/sdm670-mainline/linux` tag `sdm670-v6.19.10` = commit `f82d19cf0dc9`, the same that appears in the version string of the release kernel (`6.19.10-t545-poc-gf82d19cf0dc9-dirty`) [V] |

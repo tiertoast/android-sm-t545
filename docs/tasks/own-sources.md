@@ -10,7 +10,7 @@ Builds run in the OrbStack VM `t545-build`; the LineageOS build itself only runs
 ## Goal
 Every build input comes from this repository, from the stock Samsung firmware, from official upstream projects
 (Linux/sdm670-mainline, LineageOS, MindTheGapps, Ubuntu packages, linux-firmware, wireless-regdb), or from our own
-builds. Nothing is downloaded from, or copied at build time out of, the original port (see README credits) or its releases.
+builds. Nothing is downloaded from, or copied at build time out of, the [original port](../../README.md#credits) or its releases.
 
 **Attribution stays, and only there.** The imported code is GPL-2.0 / Apache-2.0 (LGPL/BSD for some files):
 keep every copyright and SPDX header, keep `LICENSES/`, and keep one `NOTICE` per imported area plus the README
@@ -79,7 +79,7 @@ Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb988
 - A case-insensitive Git search for the original author’s handle hits only `NOTICE` files, copyright headers and README credits; no URL of that repository
   in any script; the historical firmware directory used only by verification scripts.
 - Docs: operational text (how to build, flash, update) describes this repository only. Analysis docs keep their
-  findings; where a source must be named, write "the original port (see README credits)".
+  findings; where a source must be named, write "the original port" with a link to the README credits.
 - Update `docs/current-state.md` and the README "What's in here" table.
 
 ## Out of scope

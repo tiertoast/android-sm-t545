@@ -4,7 +4,7 @@ Legend: **[V]** verified directly (GitHub API, files read) · **[D]** declared b
 
 ## 1. Main finding: an Android 16/17 port for the SM-T545 already exists
 
-Author of the original port (see README credits) (GitHub account created 2024-10, 24 public repos, 1 follower, 0 stars on the repos) [V].
+Author of the [original port](../README.md#credits) (GitHub account created 2024-10, 24 public repos, 1 follower, 0 stars on the repos) [V].
 All the work is from the **last 50 days**, the latest release is from **yesterday (2026-12-03)** [V].
 
 ### 1a. "clean" stock 4.9 kernel
@@ -55,7 +55,7 @@ All the work is from the **last 50 days**, the latest release is from **yesterda
 | TweakDroid (SM-T547/T545) | Generic/SEO guides, no specific technical content: **not reliable** |
 | SamMobile | Latest SM-T545 firmware: `T545XXS4CWJ1`, Android 11 (https://www.sammobile.com/samsung/galaxy-tab-active-pro-lte/firmware/) |
 | sdm670-mainline (GitLab) | Mainline kernel for SDM670 (Pixel 3a & co.), base of the 6.19 port [V exists] |
-| Samsung Open Source | Kernel package `SM-T545_EUR_RR_Opensource.zip` cited by the original port (see README credits) [D]; to be downloaded from opensource.samsung.com |
+| Samsung Open Source | Kernel package `SM-T545_EUR_RR_Opensource.zip` cited by the original port [D]; to be downloaded from opensource.samsung.com |
 
 ## 3. Tools
 | Tool | Notes |
@@ -63,7 +63,7 @@ All the work is from the **last 50 days**, the latest release is from **yesterda
 | Android Platform Tools (adb) | Installed on macOS (37.0.3) [V] |
 | Bifrost (`brew install --cask bifrost`) | Cross-platform Samsung firmware downloader (FUS servers) [V cask] |
 | Odin 3.14 | Samsung flasher, **Windows only** → desktop PC |
-| wuotan (`nickelc/wuotan`, Rust) | Cross-platform Odin-protocol flasher, used in patched form by the original port (see README credits) [V exists] |
+| wuotan (`nickelc/wuotan`, Rust) | Cross-platform Odin-protocol flasher, used in patched form by the original port [V exists] |
 | Heimdall | No longer in Homebrew core; reliability on recent devices to be checked |
 
 ⚠️ GitHub search returns many recently created bait repos such as "SamFirm Pro 2026", "Odin tool all versions":

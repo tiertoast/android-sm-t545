@@ -1,4 +1,6 @@
-# Android 17 status: the original port (see README credits) (Flash 4, 2026-12-05) and builds from source
+# Android 17 status: first install (Flash 4, 2026-12-05) and builds from source
+
+The first install used the [original port](../README.md#credits).
 
 **Odin flash succeeded** (AP + USERDATA in one session, starting from the A16 GSI on stock vendor): first known case
 with Odin and with this starting point, both "not tested" by the author [V].

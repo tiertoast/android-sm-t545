@@ -1,6 +1,6 @@
 # SM-T545 hardware
 
-Legend: **[V]** verified on the test tablet · **[D]** from external sources including the original port (see README credits) · **[?]** to be checked.
+Legend: **[V]** verified on the test tablet · **[D]** from external sources including the [original port](../README.md#credits) · **[?]** to be checked.
 
 | Item | Value | State |
 |---|---|---|

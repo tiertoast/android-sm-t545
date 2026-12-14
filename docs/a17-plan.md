@@ -1,6 +1,6 @@
 # Milestone 2: Android 17 (plan, 2026-12-05)
 
-Legend: **[V]** verified · **[D]** declared by the original port (see README credits) · **[I]** hypothesis.
+Legend: **[V]** verified · **[D]** declared by the [original port](../README.md#credits) · **[I]** hypothesis.
 
 ## Why not continue with the Android 16 GSI
 - SELinux enforcing fails with the vanilla GSI (`netbpfload-missing`, see `bringup-status.md`) [V].
@@ -23,7 +23,7 @@ Legend: **[V]** verified · **[D]** declared by the original port (see README cr
 The test on an empty tablet is recorded in [Android 17 status](a17-status.md).
 The [current build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
 uses the kernel, Mesa, camera and boot recipes in this repository on the Mac VM.
-The PC builds LineageOS 24 in WSL2. The [private signing flow](signing.md) awaits its first PC build.
+The PC builds LineageOS 24 in WSL2 and signs it with [private keys](signing.md) (first build 2026-12-14).
 
 ## Google apps (owner requirement)
 - The initial test image has **no** Google apps [D] and they can't be added afterwards: `system` is EROFS (read-only,

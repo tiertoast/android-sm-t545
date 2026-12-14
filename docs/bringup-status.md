@@ -59,12 +59,12 @@ checking it needs a flash of `AP_boot_enforcing.tar` (only `boot`, way back with
 - [V] In permissive the same step succeeds (`NetBpfLoad v0.47 … kver:40900e3`, maps created, `bpf.progs_loaded=1`).
 - [V] Denials of the first ~12 s (before `logd.auditd`) are not logged; `pstore` only held the first 6 s
   of the last attempt (forced power-off) → the exact denied rule **is not yet known**.
-- [D] The original port (see README credits) reports enforcing on **LineageOS 23 with its own SELinux rules for the Android 11 vendor** (rules unpublished);
+- [D] The [original port](../README.md#credits) reports enforcing on **LineageOS 23 with its own SELinux rules for the Android 11 vendor** (rules unpublished);
   the "vanilla" ponces GSI doesn't have them. [I] System-side sepolicy is needed → comes with a build from source (Milestone 2).
 - To capture the full log: let the enforcing attempt reboot **by itself**, enter Download mode during
   that reboot, go back to permissive and read `/sys/fs/pstore/console-ramoops-0` (readable from adb, group `log`).
 
-## Known issue reported by the original port (see README credits) (to be checked here)
+## Known issue reported by the original port (to be checked here)
 [D] With kernel 4.9 Android 16 doesn't create `local_net_access_map` (BPF LPM_TRIE) → `system_server` crashes at every
 **app uninstall/update** (a "soft" UI restart). Declared fix: `android16/bpf_localnet_stub.c`
 in the kernel source, to be installed in the system image.

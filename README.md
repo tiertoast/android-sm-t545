@@ -14,14 +14,15 @@ kernel fixes and Pixel styling. See [Credits](#credits) for the original work.
 
 ## Status
 
-[V] The installed build was in daily use on 2026-12-13. The new source workflow
-passed offline kernel, boot packaging and vendor checks. [I] The full WSL build
-and tablet tests with the new inputs are pending. See [current state](docs/current-state.md).
+[V] Since 2026-12-14 the tablet runs a build made entirely from this repository: LineageOS 24 with the
+December 2026 security patch, signed with private keys, kernel and boot built from source.
+See [current state](docs/current-state.md).
 
 - ✅ **Working:** display, touch, S Pen, Vulkan GPU, audio, both cameras, sensors, Wi-Fi, Bluetooth, NFC, GPS, fingerprint, USB
 - ✅ **Fixed here:** charging voltage and thermal limits, suspend on unplug, USB stalls, reboots on fingerprint unlock, clock after reboot without network, max backlight
-- ✅ **Pixel look:** Pixel Launcher (tablet), Wallpaper & style, Pixel clocks and sounds, Google Calculator/Clock/Calendar, a custom boot animation
-- 🔧 **Next build:** weather and events in At a Glance
+- ✅ **Pixel look:** Pixel Launcher (tablet), Wallpaper & style, Pixel clocks and sounds, a custom boot animation
+- ✅ **Google apps:** Play Store and services, plus Calculator, Clock, Calendar, Photos, Messages, Files and Contacts in place of the LineageOS apps
+- 🔧 **In progress:** weather in At a Glance
 - ⏸ **Parked:** slow Wi-Fi with one specific Wi-Fi 6 router
 - ❓ **Untested:** SIM / LTE
 

@@ -23,8 +23,9 @@ The manifest tracks the shared scripts project on `main`.
   documents the template and the manual target-files workflow, including
   extra APKs in mainline modules and the two signatures required for each APEX.
   [V] The private inventory combines the guide's 75 APEX names with the
-  template's certificate names. The union reserves 81 module names,
-  including names that may never ship on this tablet.
+  template's certificate names. The union reserved 81 module names,
+  including names that may never ship on this tablet; the vendor audio APEX
+  found on the first PC run makes 82.
 - [V] [core/Makefile](https://github.com/LineageOS/android_build/blob/lineage-24.0/core/Makefile#L5875-L6005)
   builds host tools independently of OTA eligibility. It also
   [writes signing metadata](https://github.com/LineageOS/android_build/blob/lineage-24.0/core/Makefile#L6967-L6978).
@@ -94,7 +95,7 @@ and run `bash scripts/wsl/make-keys-los24.sh --add-missing`. It verifies the exi
 files against `SHA256SUMS`, creates only the missing set, never rewrites an existing key
 and updates `SHA256SUMS`. Update the backup afterwards. Never regenerate the whole set.
 
-[I] The first complete signing run must still confirm the releasetools invocation,
-EROFS image sizes and boot. After installation, check
-`getprop ro.build.tags` for `release-keys`, app startup, Google services and
-the absence of the public-key warning. A build tag alone cannot prove signing.
+[V] The first complete runs (2026-12-14) signed, packed and booted: `release-keys` tags, apps and
+Google services start, and a second build with the same keys installed over the first without a
+wipe. A build tag alone cannot prove signing: the signer's package counts (175 re-signed,
+31 presigned unchanged) and the presigned byte comparison are the evidence.

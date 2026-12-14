@@ -25,7 +25,7 @@ and the DTB's `/chosen/linux,initrd-start/end` must match the initramfs size (`R
 ## Inputs
 | What | Where |
 |---|---|
-| Upstream sources | the original port (see README credits) @ `f2c65235a45a54496d0a46cb9eff023ccadb9883`: `boot/stage1/` (stage1.c, layout.py, groups.py, patch_dtb.py, font8x16.h, build_stage1_a17.sh), `boot/a17/` (init, sdm670-samsung-gtactivexl.dts, build_a1718r.sh), `boot/kexec/reboot2.c` |
+| Upstream sources | the [original port](../../README.md#credits) @ `f2c65235a45a54496d0a46cb9eff023ccadb9883`: `boot/stage1/` (stage1.c, layout.py, groups.py, patch_dtb.py, font8x16.h, build_stage1_a17.sh), `boot/a17/` (init, sdm670-samsung-gtactivexl.dts, build_a1718r.sh), `boot/kexec/reboot2.c` |
 | Release boot, already unpacked (git-ignored) | verification directory: `boot_release.img`, `payload.bin`, `stub.bin` (128 KiB), `Image`, `board.dtb`, `initramfs.cpio(.gz)`, `rd/` (extracted), `ok_dtb0.dtb`, `cmdline.txt`, `kernel_release.bin` |
 | Kernel source and build | OrbStack VM `t545-build`, `scripts/orb/build-kernel-a17.sh` (mainline 6.19 + patches 0001–0025 + ours 0101–0110) |
 | Historical comparison boot | `boot-a17-gruppoA-b.img` (release boot + kernel #15b), copy in `firmware/per-pc/boot-a17-gruppoA-b.img.gz` |

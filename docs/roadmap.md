@@ -7,11 +7,13 @@ model, with GPL/Apache sources (see `research.md`).
 The project changes nature: from "porting from scratch" to **reproducing, verifying and improving** existing work
 that nobody has reviewed yet.
 
-## Milestone status (updated 2026-12-13)
+## Milestone status (updated 2026-12-14)
 - **M0 Discovery** ✅: diagnostics, stock firmware, partition backup (`firmware.md`, `flash-plan.md`).
 - **M1 Proof of concept** ✅: Android 16 GSI booted on a self-compiled 4.9 kernel (`bringup-status.md`).
 - **M2 Android 17** ✅: LineageOS 24 built from source with Google apps and Pixel look, daily-usable
   (`current-state.md`, `a17-status.md`, `a17-kernel-review.md`).
+- **M3 Own sources** ✅: kernel, boot, vendor and signing from this repository, private keys,
+  per-device radio addresses (`own-sources.md`, `vendor-sources.md`, `boot-from-source.md`, `signing.md`).
 
 ## Strategy comparison
 
@@ -32,8 +34,8 @@ that nobody has reviewed yet.
 - [V] The [build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
   covers the Mac VM and the WSL2 PC. See [source checks](own-sources.md)
   and [vendor results](vendor-sources.md) for the offline comparisons.
-- [I] Remaining work includes testing the privately signed images,
-  SIM/LTE, the POGO dock and further power measurements.
+- [I] Remaining work includes SIM/LTE, the POGO dock, further power measurements
+  and the items in [current state](current-state.md#open-items).
 
 ## Decisions taken with the owner
 - Third-party binaries were flashed only for testing (Milestone 1b); daily use is on the build from source.

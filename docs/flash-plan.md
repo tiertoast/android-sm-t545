@@ -134,12 +134,12 @@ and the kernel contains files that differ only by case (e.g. `xt_DSCP.c` / `xt_d
 The earlier GSI steps above document first bring-up. For the current AP archive
 see [Build flow](current-state.md#build-flow-windows-pc-wsl2-ubuntu).
 The archive contains boot, system and vendor. It has no userdata image.
-[I] Boot and data compatibility of the new source build remain untested.
+[V] Builds signed with the same keys install over each other without a wipe (2026-12-14).
 
 ## Switching signing keys
 
-[V] The installed December 12 build used public test keys. This repository
-uses a **clean install** for the first switch to your private keys. It has
+[V] Builds up to December 12 used public test keys. This repository
+uses a **clean install** for the first switch to private keys (done on 2026-12-14). It has
 no in-place key migration step. The AP tar contains no userdata or recovery
 image, so installing the AP alone does not clear old package identities.
 [D] The [LineageOS changing-keys guide](https://wiki.lineageos.org/signing_builds/#changing-keys)
