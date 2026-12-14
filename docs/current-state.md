@@ -1,10 +1,22 @@
-# Current state (2026-12-13)
+# Current state (2026-12-14)
 
 Legend: **[V]** verified on the tablet or by the stated offline check · **[I]** expected, not yet verified.
 
-## On the tablet now
+## Source build status
+
+[V] The repository supplies the Android 17 board support, merged device tree,
+Android patches, boot sources and vendor recipes. [Kernel comparison](own-sources.md)
+covered the Image, DTB and 18 modules. [Vendor checks](vendor-sources.md)
+covered all 100 files. The [boot packaging test](own-sources.md)
+used a test executable. No reference image is required for a normal build.
+
+[I] The first complete WSL build with these inputs, boot with the matching
+LineageOS init and on-device checks are still pending. The results below
+describe the previously installed build.
+
+## Last verified tablet build (2026-12-13)
 Build from source: LineageOS 24 (Android 17, `CP2A`), `ro.build.date` 2026-12-12 18:58, diagnostic variant (`T545_DEBUG=1`),
-kernel #15b (mainline 6.19.10 + klarnet2009's patches + 0101–0110 from this repo). SELinux enforcing, FBE. Used daily. [V]
+kernel #15b (mainline 6.19.10 + board patches + 0101–0110 from this repo). SELinux enforcing, FBE. Used daily. [V]
 
 | Area | State |
 |---|---|
@@ -19,7 +31,7 @@ kernel #15b (mainline 6.19.10 + klarnet2009's patches + 0101–0110 from this re
 | At a Glance | shows the date; **weather and events missing**, fix ready for the next build [I] |
 | Slow Wi-Fi | only with one specific Wi-Fi 6 router; parked |
 
-## Ready for the next build (not built yet)
+## Ready for the next build [I]
 Weather/events in At a Glance (root causes in `a17-kernel-review.md`, end of group A):
 1. `overlay-custom/T545IntelligenceOverlay`: `config_systemUiIntelligence` = Android System Intelligence (as on Pixels),
    so Android 17's Private Compute Core sandbox lets ASI start.
@@ -34,7 +46,7 @@ clock still restored without network.
 
 [V] Git supplies the device tree, patches, scripts and animation generator.
 Keep the existing `~/los24` source sync and `~/t545/out`. The old scripts,
-device overlay and old port checkout under `~/t545` can stay in place.
+device overlay and previous checkouts under `~/t545` can stay in place.
 Stop running the loose scripts. The new checkout is `~/t545/android-sm-t545`.
 Preparation replaces the device and vendor directories **inside ~/los24**.
 Save any local edits first. The commands below assume Ubuntu Bash.
@@ -117,32 +129,49 @@ the printed ID and the offline plan. Stop on any error.
 `cd ~/t545/android-sm-t545 && bash scripts/wsl/setup-los24.sh` once.
 Skip that step on the existing PC.
 
-### Prepare and build
+### Build the kernel and vendor inputs on the Mac
 
-[V] Copy `firmware/per-pc/vendor-gtactivexl.tar.gz` from the Mac into
-`C:\T545-transfer` on Windows. The commands reuse the existing #15b boot
-image. If missing, also transfer `firmware/per-pc/boot-a17-gruppoA-b.img.gz`.
-Keep these files outside Git. No device tar or animation zip is needed.
+[V] Use the same reviewed revision on both machines. From the repository
+root, run the following command. It resets the dedicated VM kernel workspace
+and replaces the local kernel outputs. Save any changes there first.
 
 ```bash
-(
-  set -e
-  cd ~/t545/android-sm-t545
-  transfer=/mnt/c/T545-transfer
-  boot=~/t545/boot-a17-gruppoA-b.img
-  if [ ! -s "$boot" ]; then
-    gzip -dc "$transfer/boot-a17-gruppoA-b.img.gz" > "$boot.tmp"
-    mv "$boot.tmp" "$boot"
-  fi
-  bash scripts/wsl/prepare-los24.sh "$transfer/vendor-gtactivexl.tar.gz"
-)
+orb -m t545-build bash scripts/orb/build-kernel-a17.sh "$PWD"
+```
+
+[V] Follow [Reproduce in t545-build](vendor-sources.md#reproduce-in-t545-build)
+to create a private archive using this kernel's modules and the CWJ1 stock zip.
+Copy the resulting archive to `C:\T545-transfer` on Windows under the name
+`vendor-gtactivexl-current.tar.gz`. Compare the Mac digest with the WSL output
+below before proceeding. Keep the kernel Image and VM build tree for boot.
+
+```bash
+sha256sum /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
+```
+
+### Prepare and build in WSL
+
+[V] Preparation installs the merged device tree and vendor files, applies
+patches, generates the animation, prepares Google and Pixel components and
+removes any old diagnostic key from the target tree.
+
+```bash
+cd ~/t545/android-sm-t545 && bash scripts/wsl/prepare-los24.sh /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
 ```
 
 [V] Wait for `Preparation complete`. Only the two supplemental minigbm
 patches can report `NOT APPLICABLE` after the cumulative patch succeeds.
-Preparation generates the boot animation and removes any prior debug key
-from the target tree. For the existing diagnostic build, verify that
-`~/t545/adb_keys` contains only your own public key(s), then run
+Choose **one** build variant. Running without a boot argument produces
+system and vendor images. The warning about no AP tar is expected.
+
+For the normal build [V]
+
+```bash
+cd ~/t545/android-sm-t545 && bash scripts/wsl/build-los24.sh
+```
+
+For the diagnostic variant [V], first verify that `~/t545/adb_keys`
+contains only your own public keys.
 
 ```bash
 (
@@ -150,25 +179,53 @@ from the target tree. For the existing diagnostic build, verify that
   cd ~/t545/android-sm-t545
   test -s ~/t545/adb_keys || { echo "Missing diagnostic public key file"; exit 1; }
   install -m 0644 ~/t545/adb_keys ~/los24/device/samsung/gtactivexl/rootdir/etc/adb_keys
-  T545_DEBUG=1 bash scripts/wsl/build-los24.sh ~/t545/boot-a17-gruppoA-b.img
+  T545_DEBUG=1 bash scripts/wsl/build-los24.sh
 )
 ```
 
-[V] The diagnostic output path is `~/t545/out/T545_A17_custom_debug_AP.tar`.
-For a normal build without the diagnostic key, skip the diagnostic block and use
+### Build boot and assemble the AP archive
+
+[V] After a successful build, follow [Build the Android 17 image](boot-from-source.md#build-the-android-17-image).
+Export init from this same WSL product, transfer it with its checksum and
+build boot in the VM with the matching kernel. Copy the new `boot.img`
+and `boot.img.sha256` from `kernel/out/boot-a17/own/` to `C:\T545-transfer`.
+
+[V] The packaging block below follows `build-los24.sh`. A test in `t545-build`
+with synthetic files exercised both sparse copying and raw conversion and
+confirmed the three archive members. [I] Packaging real WSL outputs is pending. Keep the same product directory and build
+variant throughout. Do not sync or rebuild between export and packaging.
+The output goes to a new directory so earlier archives are preserved.
 
 ```bash
-cd ~/t545/android-sm-t545 && bash scripts/wsl/build-los24.sh ~/t545/boot-a17-gruppoA-b.img
+(
+  set -euo pipefail
+  transfer=/mnt/c/T545-transfer
+  product=~/los24/out/target/product/gtactivexl
+  (cd "$transfer" && sha256sum -c boot.img.sha256)
+  work=$(mktemp -d ~/t545/out/ap.XXXXXXXX)
+  cd "$work"
+  cp "$transfer/boot.img" .
+  sha256sum -c "$transfer/boot.img.sha256"
+  for part in system vendor; do
+    img="$product/$part.img"
+    test -s "$img"
+    if [ "$(od -An -tx1 -N4 "$img" | tr -d ' ')" = 3aff26ed ]; then
+      cp "$img" "$part.img.ext4"
+    else
+      ~/los24/out/host/linux-x86/bin/img2simg "$img" "$part.img.ext4"
+    fi
+  done
+  tar --format=ustar -cf T545_A17_AP.tar boot.img system.img.ext4 vendor.img.ext4
+  tar -tf T545_A17_AP.tar
+  sha256sum "$work/T545_A17_AP.tar"
+)
 ```
 
-[V] The checkout pins this project's inputs. LineageOS sync, MindTheGapps,
-PixelOS downloads, the vendor archive and boot image remain separate inputs.
-See [offline verification](own-sources.md).
-
-[V] For a new Android 17 boot image, export the matching static init
-from WSL after building the system and follow the
-[boot build instructions](boot-from-source.md#build-the-android-17-image).
-The #15b commands above reuse the previous boot image.
+[V] The AP members are boot, system and vendor only. The checkout pins
+this project's sources. LineageOS, MindTheGapps and PixelOS are separate
+inputs. For updates, select a reviewed revision, record the LineageOS
+sync used, repeat preparation and rebuild the matching set. Keep private
+transfers and test keys outside Git.
 
 ## Later
 - Monthly LineageOS updates (repo sync + prepare + build) and signing with own release keys instead of test-keys.

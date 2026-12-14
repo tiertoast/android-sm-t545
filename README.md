@@ -5,8 +5,8 @@
 A personal project to run **Android 17 (LineageOS 24)** on the **Samsung Galaxy Tab Active Pro LTE**
 (SM-T545, `gtactivexl`, Qualcomm SDM670), with Google apps and a Pixel look.
 
-It builds on [klarnet2009](https://github.com/klarnet2009)'s port (mainline Linux 6.19 kernel, LineageOS 24 device tree),
-which this repository reproduces, reviews and extends: kernel fixes, a from-source ROM build, Pixel styling.
+This repository combines Linux 6.19 board support, a LineageOS 24 device tree,
+kernel fixes and Pixel styling. See [Credits](#credits) for the original work.
 
 > [!WARNING]
 > Experimental. Flashing trips Knox permanently and can brick the device. Nothing here comes with any guarantee.
@@ -14,7 +14,9 @@ which this repository reproduces, reviews and extends: kernel fixes, a from-sour
 
 ## Status
 
-**Daily-usable** on the test tablet (2026-12-13). Details in [docs/current-state.md](docs/current-state.md).
+[V] The installed build was in daily use on 2026-12-13. The new source workflow
+passed offline kernel, boot packaging and vendor checks. [I] The full WSL build
+and tablet tests with the new inputs are pending. See [current state](docs/current-state.md).
 
 - ✅ **Working:** display, touch, S Pen, Vulkan GPU, audio, both cameras, sensors, Wi-Fi, Bluetooth, NFC, GPS, fingerprint, USB
 - ✅ **Fixed here:** charging voltage and thermal limits, suspend on unplug, USB stalls, reboots on fingerprint unlock, clock after reboot without network, max backlight
@@ -27,14 +29,17 @@ which this repository reproduces, reviews and extends: kernel fixes, a from-sour
 
 | Path | Contents |
 |---|---|
-| [`kernel/patches-t545/`](kernel/patches-t545) | Kernel patches on top of klarnet2009's: charger and fuel gauge, USB, PHY tuning, PMIC power-off reasons, panel backlight, QSEECOM locking |
-| [`device/samsung/gtactivexl/`](device/samsung/gtactivexl) | Additions to the device tree: Pixel pieces, overlays, sepolicy, RTC service, a `frameworks/base` patch |
-| [`scripts/wsl/`](scripts/wsl) | LineageOS 24 build on a Windows PC with WSL2: `setup`, `prepare`, `pixel`, `build` |
-| [`scripts/orb/`](scripts/orb) | Kernel builds in an Ubuntu arm64 VM (OrbStack) on a Mac |
-| [`scripts/`](scripts) | Diagnostics, partition backup, vbmeta and boot image tools, boot animation generator |
-| [`docs/`](docs) | Findings and investigations, with each claim marked verified / declared / hypothesis |
-
-Files and folders named `custom` (plus `patches/`) hold the changes made in this repository, kept apart from klarnet2009's.
+| [`kernel/`](kernel) | Board patches, config, 18 external modules and local fixes in `patches-t545/` |
+| [`boot/`](boot) | Android 17 initramfs, board DTS, loaders, image packing and isolated regression inputs |
+| [`device/samsung/gtactivexl/`](device/samsung/gtactivexl) | Merged product tree, HALs, overlays, SELinux policy, RTC service and Pixel settings |
+| [`android/patches/`](android/patches) | LineageOS patches, codec service files and libcamera changes |
+| [`build-recipes/vendor/`](build-recipes/vendor) | Mesa for both ABIs, camera HAL and Qualcomm service builds |
+| [`scripts/orb/`](scripts/orb) | Kernel, boot and vendor builds and offline checks in the arm64 OrbStack VM |
+| [`scripts/a17_populate_vendor.py`](scripts/a17_populate_vendor.py) | Assemble private vendor files using the [100-file manifest](scripts/a17_vendor.tsv) |
+| [`scripts/wsl/`](scripts/wsl) | LineageOS sync, preparation, Pixel components, ROM build and first-stage init export |
+| [`scripts/`](scripts) | Boot animation generator, diagnostics, backup and image tools |
+| [`docs/`](docs) | Build flow, verification results and hardware investigations |
+| [`LICENSES/`](LICENSES) | License texts, with source attribution in each imported area's NOTICE |
 
 ## Documents
 
@@ -43,7 +48,10 @@ Files and folders named `custom` (plus `patches/`) hold the changes made in this
 | [docs/current-state.md](docs/current-state.md) | Where things stand, build flow, next steps |
 | [docs/a17-kernel-review.md](docs/a17-kernel-review.md) | Full review of the 6.19 kernel against Samsung's 4.9, and what was fixed |
 | [docs/a17-status.md](docs/a17-status.md) | Android 17 hardware status and investigations (Wi-Fi, USB, fingerprint resets, power-offs) |
-| [docs/a17-build.md](docs/a17-build.md) | Building kernel and LineageOS 24 from source, Pixel style |
+| [docs/own-sources.md](docs/own-sources.md) | Source import checks, kernel and module comparison |
+| [docs/vendor-sources.md](docs/vendor-sources.md) | Build and verify the private vendor archive |
+| [docs/boot-from-source.md](docs/boot-from-source.md) | Export first-stage init and build boot in the VM |
+| [docs/a17-build.md](docs/a17-build.md) | Build history, early experiments and Pixel styling |
 | [docs/flash-plan.md](docs/flash-plan.md) | Flashing, backup and anti-bootloop procedures |
 | [docs/firmware.md](docs/firmware.md) | Stock firmware and recovery |
 | [docs/research.md](docs/research.md), [docs/roadmap.md](docs/roadmap.md) | Prior work and strategy |
@@ -61,5 +69,6 @@ Writes `diagnostics/summary-<date>.md` (identifiers redacted) and `diagnostics/<
 ## Credits
 
 - [klarnet2009/linux-sm-t545](https://github.com/klarnet2009/linux-sm-t545): the Android 17 port this work starts from.
+- [klarnet2009/android_kernel_samsung_gtactivexl](https://github.com/klarnet2009/android_kernel_samsung_gtactivexl) for the earlier 4.9 GSI work.
 - [sdm670-mainline](https://gitlab.com/sdm670-mainline/linux): mainline Linux for SDM670.
 - [LineageOS](https://lineageos.org), [MindTheGapps](https://github.com/MindTheGapps), [PixelOS](https://gitlab.com/PixelOS-AOSP): base system, Google apps, Pixel components (downloaded at build time, not stored here).
