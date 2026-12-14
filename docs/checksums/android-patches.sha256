@@ -1,4 +1,4 @@
-91e5197f9fde1133e27bc00a6ce1b3b7d8cac6a8d17e0502216b373e6ea76578  ./README.md
+95a3dc02674762c8176269d503812169507b083308081bc3ebf0705cf3c7b36e  ./README.md
 699ed43ddae50eb63ae72a8e6b581917e01d1363282c876c257f1f52cc484771  ./external_drm_hwcomposer/0001-flattening-deadlock.diff
 280482458ba6088572940f6446dd192057389bd30b7850ecf8686ee28a1845e4  ./external_drm_hwcomposer/0002-drm-mode-nominal-vrefresh.patch
 9152032e7f3447648eaa36bee8d6753bf3b61e26c4ee78ef0bf928fa85e37e68  ./external_drm_hwcomposer/0002-drm_hwcomposer-force-client-hdr.diff

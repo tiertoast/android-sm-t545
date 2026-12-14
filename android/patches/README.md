@@ -1,6 +1,11 @@
-# LineageOS 24 (Android 17) & libcamera tree patches for SM-T545 (A17N52R)
+# LineageOS 24 (Android 17) & libcamera tree patches for SM-T545
 
-Patches applied on top of LineageOS 24 repositories (and upstream libcamera `v0.7.2`) when building `A17N52R`.
+[V] [WSL preparation](../../scripts/wsl/prepare-los24.sh) selects the LineageOS patches,
+including the local GMS identity change in `frameworks_base/`. The [VM recipe](../../build-recipes/vendor/fetch.sh)
+applies the cumulative libcamera diff to v0.7.2. The individual codec series and
+standalone camera audit diff are historical references. See [Build flow](../../docs/current-state.md#build-flow-windows-pc-wsl2-ubuntu).
+
+[D] The table describes the imported patches.
 Licences: Apache-2.0 for AOSP/LineageOS tree patches (`v4l2_codec2` keeps Chromium's BSD-style licence; `libcamera` keeps LGPL-2.1-or-later / Apache-2.0 for Android HAL files).
 
 | Directory | Target repo | What |

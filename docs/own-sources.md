@@ -40,7 +40,9 @@ performed.
 the standalone libcamera audit diff to their respective NOTICE files.
 Restoring those lines reproduced all 26 original files byte for byte.
 The audit diff originally hashed to `28b5af45d97baa21b6c99562d2521f2327850e66ed06c984891cacd377f54a2b`.
-The [current manifest](checksums/android-patches.sha256) tracks the new header.
+The patch directory README originally hashed to `91e5197f9fde1133e27bc00a6ce1b3b7d8cac6a8d17e0502216b373e6ea76578`.
+The [current manifest](checksums/android-patches.sha256) tracks the new header
+and the updated README.
 All patch bodies and copyright and SPDX headers are unchanged.
 
 [V] To check file contents from the repository root on the Mac, run
@@ -57,8 +59,7 @@ machine-specific paths and cleanup commands. None was executed.
 The Mesa 26.2.5 recipe selects Freedreno and Turnip for both ARM targets.
 The libcamera base and diffs are under `android/patches/libcamera/`.
 No dedicated rmtfs, tqftpserv or hexagonrpcd recipe was present in the
-pinned build-recipes directory. Vendor classification and rebuilding
-belong to phase 4.
+pinned build-recipes directory. See [vendor sources](vendor-sources.md) for the phase 4 recipes and results.
 
 ## Kernel and modules
 

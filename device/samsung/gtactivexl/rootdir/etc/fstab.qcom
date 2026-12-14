@@ -4,7 +4,7 @@
 # /data: the userdata partition (p57), given to A17 by the user 09.11 (the A16 data on it was wiped). f2fs as the A16 image made it
 # (make_f2fs -g android, quota, project quota, casefold, compression, encrypt), FBE v2 (aes-256-xts:aes-256-cts:v2, CPU ARMv8 CE; explicit :v2 avoids vold null-deref on tmpfs /metadata). "formattable" (A17N40R)
 # formats ONLY a wiped partition (first 4 KiB all 0x00 or 0xff, libcutils partition_wiped; no metadata encryption here), never on a
-# plain mount failure: fresh installs flash a zeroed head of userdata (release userdata wipe tar) and first boot formats it.
+# plain mount failure. The first boot can format a previously wiped partition.
 #<src>                        <mnt_point>                  <type> <mnt_flags and options>                                                              <fs_mgr_flags>
 /dev/block/by-name/vendor     /vendor                      erofs  ro                                                                                   wait,first_stage_mount
 /dev/block/by-name/userdata   /data                        f2fs   noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065     latemount,wait,check,formattable,quota,reservedsize=128M,fscompress,fileencryption=aes-256-xts:aes-256-cts:v2

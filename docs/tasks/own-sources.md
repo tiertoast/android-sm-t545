@@ -19,13 +19,13 @@ credits. Everywhere else (scripts, how-to docs, comments), remove references to 
 ## Dependencies at the start of the task [V]
 | Where | What |
 |---|---|
-| `scripts/orb/build-kernel-a17.sh` | `former external source checkout` (local clone): `kernel/patches/0001–0024`, `kernel/config/t545.config`, `kernel/modules/` (18 modules) |
+| `scripts/orb/build-kernel-a17.sh` | local clone: `kernel/patches/0001–0024`, `kernel/config/t545.config`, `kernel/modules/` (18 modules) |
 | `scripts/wsl/prepare-los24.sh` | clones the repository on the PC: `android/a17/device/samsung/gtactivexl` (rsync, then our `device/samsung/gtactivexl` over it, then sed edits), `android/a17/patches/` (applied to LineageOS repos) |
 | `scripts/a17_populate_vendor.py` | proprietary files and prebuilts copied from the extracted release vendor partition |
-| `boot/`, `scripts/orb/build-boot-a17.sh` | busybox, `init_first_stage` and `km/` from the release initramfs (`historical unpacked ramdisk`) |
+| `boot/`, `scripts/orb/build-boot-a17.sh` | busybox, `init_first_stage` and `km/` from the release initramfs |
 | Prebuilts inside the release vendor | Mesa (freedreno/turnip), libcamera HAL, `rmtfs`, `tqftpserv`, `hexagonrpcd` and any other binary built by the port author (to be listed) |
 
-Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb9883` (local clone in `former external source checkout`).
+Pinned upstream commit for all imports: `f2c65235a45a54496d0a46cb9eff023ccadb9883`.
 
 ## Phase 1: import the source
 - Kernel: port patches into `kernel/patches/` (keep 0001–0025 names), our `patches-t545/` series after them,
