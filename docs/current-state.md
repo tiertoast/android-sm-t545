@@ -25,6 +25,12 @@ package) uses 1–1.8 CPU cores continuously. It retries binding `com.google.and
 (Private Compute Services, `AstreaGrpcService`), which is not installed ("bindService returned false",
 hundreds of errors per minute). PixelOS ships it as `DeviceIntelligenceNetworkPrebuiltAstrea`
 (gms-17 @ `7feb3322`, product priv-app).
+[V] Live test: after `adb install` of that APK (sha256 `71cb6f93…`, version 1.0.release.892738701)
+as a normal app, the bind errors dropped from hundreds per minute to 1 and ASI fell to ~0 % CPU.
+As a user app it lacks 7 privileged permissions (PROVIDE_PRIVATE_COMPUTE_SERVICES,
+READ_RESTRICTED_STATS, WRITE_SECURE_SETTINGS, MANAGE_VIRTUAL_MACHINE, READ_DEVICE_CONFIG,
+READ_SYSTEM_GRAMMATICAL_GENDER, PERSONAL_CONTEXT_RECEIVE_INSIGHTS) and a wipe removes it.
+[I] Next build: ship it as a product priv-app with a privapp-permissions allowlist.
 
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
