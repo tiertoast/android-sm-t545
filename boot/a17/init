@@ -1,6 +1,6 @@
 #!/bin/busybox sh
 # SPDX-License-Identifier: GPL-2.0-only
-# minimal initramfs for the SM-T545 mainline proof of life
+# SM-T545 Android 17 initramfs
 /bin/busybox --install -s /bin
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
@@ -58,7 +58,11 @@ muic_dump() {
 say() { echo "$*" > /dev/tty0 2>/dev/null; echo "t545-init: $*" > /dev/kmsg 2>/dev/null; }
 
 say "=============================================="
-if grep -q 't545.android=1' /proc/cmdline; then ANDROID=1; else ( muic_dump ) & fi
+if grep -qw 't545\.android=1' /proc/cmdline && grep -qw 't545\.a17=1' /proc/cmdline; then
+  ANDROID=1
+else
+  ( muic_dump ) &
+fi
 say " SM-T545 mainline proof of life"
 say " kernel $(uname -r)  $(uname -m)"
 say " cmdline: $(cat /proc/cmdline | cut -c1-120)"
@@ -104,115 +108,15 @@ if [ -n "$ANDROID" ]; then
   # system is EROFS since LKM927 (25.10); ext4 still mounts, so an old ext4 system image keeps booting
   if [ -n "$sysdev" ] && mkdir -p /mnt/sys && { mount -t erofs -o ro "$sysdev" /mnt/sys 2>/dev/null || mount -t ext4 -o ro "$sysdev" /mnt/sys; }; then
     say "android: system mounted, $(ls /mnt/sys | wc -l) entries, init -> $(readlink /mnt/sys/init)"
-    # test overlay of /system/etc/init (tmpfs copy bind-mounted over the read-only original, the partition stays untouched):
-    # no TrustZone keystore on mainline -> do not wait for keystore2's module hash, and send the Android log to the kernel log (pstore)
+    # Only the single init.rc needs a tmpfs copy on Android 17.
     mkdir -p /ovl && mount -t tmpfs tmpfs /ovl
-    if grep -q 't545.a17=1' /proc/cmdline; then
-      # LineageOS 24 native build (device/samsung/gtactivexl): the vendor partition carries the device glue. One system-side
-      # workaround stays here: no wait for the keystore2 module hash (software KeyMint). (A1712: no tmpfs copy of /system/etc/bpf
-      # any more: its rm of timeInState* missed A17's cputimeinstate/ subdirectory anyway, and an enforcing bpfloader may not read
-      # tmpfs files.)
-      cp /mnt/sys/system/etc/init/hw/init.rc /ovl/init.rc && sed -i 's/^\([ \t]*wait_for_prop keystore.module_hash.sent true\)/#\1/' /ovl/init.rc &&
-        mount --bind /ovl/init.rc /mnt/sys/system/etc/init/hw/init.rc && say "a17: init.rc without the module hash wait"
-    else
-      cp -a /mnt/sys/system/etc/init /ovl/init 2>/dev/null
-    fi
-    if [ -f /ovl/init/hw/init.rc ]; then
-      sed -i 's/^\([ \t]*wait_for_prop keystore.module_hash.sent true\)/#\1/' /ovl/init/hw/init.rc
-      sed -i -e '/^on early-init$/a\    restorecon_recursive /system/etc/selinux' -e '/^on early-init$/a\    restorecon_recursive /system/etc/init' -e '/^on early-init$/a\    restorecon_recursive /system/etc/permissions' -e '/^on early-init$/a\    restorecon_recursive /system/etc/bpf' /ovl/init/hw/init.rc
-      # boot time: init.rc's early-fs "start vold" forks right before apex-setup.rc (phh) mounts a fresh tmpfs over /apex for its second
-      # apexd --bootstrap; vold's exec then fails (ENOENT: no linker) and init restarts it 5 s later while "vdc checkpoint
-      # markBootAttempt" in post-fs waits for it. Start vold from an early-fs action that runs after apex-setup.rc's.
-      sed -i '/^on early-fs$/,/^$/{/^    start vold$/d}' /ovl/init/hw/init.rc
-      printf '\n# t545 (initramfs init): after apex-setup.rc, see there\non early-fs\n    start vold\n' >> /ovl/init/zz_vold_retry.rc
-      # software KeyMint + /data on zram + VINTF fragment (see km/t545-prep.sh, km/zz_t545_km.rc)
-      # (init parses every regular file of /system/etc/init as an rc file, so all of it goes into a subdirectory)
-      mkdir -p /ovl/init/t545/vintf
-      cp /km/vintf/*.xml /ovl/init/t545/vintf/
-      cp /km/t545-keymint-service /ovl/init/t545/keymint-service
-      cp /km/t545-prep.sh /ovl/init/t545/prep.sh
-      cp /km/manifest.xml /km/adb_keys /ovl/init/t545/
-      cp /km/t545-usb.sh /ovl/init/t545/usb.sh
-      cp /km/t545-usblog.sh /ovl/init/t545/usblog.sh
-      cp /km/t545-charger.sh /ovl/init/t545/charger.sh
-      cp /km/t545-hexagonrpcd /ovl/init/t545/hexagonrpcd
-      cp /km/audio_policy_configuration.xml /ovl/init/t545/
-      cp /km/libhexagonrpc.so /ovl/init/t545/
-      chmod 755 /ovl/init/t545/hexagonrpcd
-      cp /km/t545-gfx.sh /ovl/init/t545/gfx.sh
-      cp /km/t545-postboot.sh /ovl/init/t545/postboot.sh
-      cp /km/t545-jack.sh /ovl/init/t545/jack.sh
-      cp /km/t545-vibrator-service /ovl/init/t545/vibrator-service
-      cp /km/t545-light-service /ovl/init/t545/light-service && chmod 755 /ovl/init/t545/light-service
-      chmod 755 /ovl/init/t545/vibrator-service
-      cp /km/t545-seccomp.sh /ovl/init/t545/seccomp.sh
-      cp /km/T545*Overlay.apk /ovl/init/t545/
-      cp /km/t545-modem.sh /ovl/init/t545/modem.sh
-      cp /km/t545-rmtfs /ovl/init/t545/rmtfs
-      cp /km/t545-tqftpserv /ovl/init/t545/tqftpserv
-      cp /km/ath10k/firmware-5.bin /ovl/init/t545/
-      chmod 755 /ovl/init/t545/rmtfs /ovl/init/t545/tqftpserv
-      cp /km/t545-bluetooth-hal /ovl/init/t545/bluetooth-hal
-      cp /km/android.hardware.bluetooth-V1-ndk.so /ovl/init/t545/
-      chmod 755 /ovl/init/t545/bluetooth-hal
-      cp /km/t545-cachelog.sh /ovl/init/t545/cachelog.sh
-      [ -f /km/t545-auditrate ] && cp /km/t545-auditrate /ovl/init/t545/auditrate && chmod 755 /ovl/init/t545/auditrate
-      cp /km/zz_t545_gfx.rc /km/zz_t545_stubs.rc /ovl/init/
-      cp /km/zz_t545_km.rc /ovl/init/
-      cp /km/zz_t545_v4l2c2.rc /ovl/init/
-      # zram swap (there was none: lmkd kill storms when a game starts): the GSI's zz_zram.rc writes comp_algorithm lz4 (the kernel
-      # has lzo/lzo-rle only) and its fstab.zram makes fs_mgr write max_comp_streams, which kernel 6.x no longer has, so swapon_all
-      # skipped zram. fs_mgr writes that attribute unless the value is negative (default 0), hence max_comp_streams=-1.
-      cp /km/zz_zram.rc /ovl/init/zz_zram.rc && cp /km/t545-fstab.zram /ovl/init/t545/fstab.zram
-      # boot time: phh's rw-system.sh (post-fs exec in vndk.rc) without its /sys-wide find for a Focaltech node (~2 s on mainline)
-      # (km/t545-rw-head.sh after its first line: an optional execution trace with timestamps)
-      RW=/mnt/sys/system/bin/rw-system.sh
-      cp /bin/busybox /ovl/init/t545/busybox && chmod 755 /ovl/init/t545/busybox	# its grep (static: no linker start-up)
-      if { head -n 1 $RW; cat /km/t545-rw-head.sh; tail -n +2 $RW | sed '/find \/sys -name fts_gesture_mode/,/^done$/d'; } > /ovl/init/t545/rw-system.sh && [ -s /ovl/init/t545/rw-system.sh ]; then
-        chmod 755 /ovl/init/t545/rw-system.sh
-        sed -i 's#^\(    exec - root -- \)/system/bin/rw-system.sh$#\1/system/etc/init/t545/rw-system.sh#' /ovl/init/vndk.rc
-      fi
-      # SELinux: the platform policy with the kernel 6.x permissions of class system (else every firmware load is denied in
-      # enforcing) and our types, domains and labels (km/sepolicy); init compiles it at boot (the vendor's precompiled policy
-      # is for the stock A11 system and never matches)
-      mkdir -p /ovl/sel && cp -a /mnt/sys/system/etc/selinux/. /ovl/sel/ &&
-        sed -i "s/^(class system (ipc_info syslog_read syslog_mod syslog_console module_request module_load ))$/(class system (ipc_info syslog_read syslog_mod syslog_console module_request module_load firmware_load kexec_image_load kexec_initramfs_load policy_load x509_certificate_load ))/" /ovl/sel/plat_sepolicy.cil &&
-        grep -q "module_load firmware_load" /ovl/sel/plat_sepolicy.cil &&
-        cat /km/sepolicy/t545_base.cil /km/sepolicy/t545_rules.cil /km/sepolicy/t545_rules2.cil /km/sepolicy/t545_rules3.cil /km/sepolicy/t545_rules4.cil /km/sepolicy/t545_manual.cil >> /ovl/sel/plat_sepolicy.cil && { [ -f /km/sepolicy/t545_enftest.cil ] && cat /km/sepolicy/t545_enftest.cil >> /ovl/sel/plat_sepolicy.cil || true; } &&
-        cat /km/sepolicy/t545_file_contexts >> /ovl/sel/plat_file_contexts &&
-        mount --bind /ovl/sel /mnt/sys/system/etc/selinux && say "android: SELinux policy + t545 rules"
-      # no fingerprint HAL on mainline (TrustZone): without the feature system_server does not look for the virtual HAL every second
-      mkdir -p /ovl/perm && cp -a /mnt/sys/system/etc/permissions/. /ovl/perm/ && rm -f /ovl/perm/android.hardware.fingerprint.xml &&
-        mount --bind /ovl/perm /mnt/sys/system/etc/permissions && say "android: permissions without android.hardware.fingerprint"
-      # no timeInState BPF program: system_server attaches it to the sched_switch tracepoint and the kernel panics on a kCFI check in
-      # perf_trace_run_bpf_submit (the per-app CPU time tracking it serves already failed to start in the permissive images)
-      mkdir -p /ovl/bpf && cp -a /mnt/sys/system/etc/bpf/. /ovl/bpf/ && rm -f /ovl/bpf/timeInState* &&
-        mount --bind /ovl/bpf /mnt/sys/system/etc/bpf && say "android: bpf programs without timeInState"
-      cp /km/t545-venus.sh /ovl/init/t545/venus.sh
-      chmod 755 /ovl/init/t545/keymint-service
-      cat > /ovl/init/zz_t545_debug.rc <<'EOF'
-service t545_logcat /system/bin/sh -c "/system/bin/logcat -b main,system,crash -v threadtime vold:I keystore2:I servicemanager:W libc:F DEBUG:V init:W *:W > /dev/kmsg 2>&1"
-    class core
-    user root
-    group root log
-    oneshot
-on early-init
-    symlink /dev/block /dev/block/bootdevice
-on init
-    # (t545_logcat -> /dev/kmsg flooded the console; /cache/t545/logcat.txt replaces it)
-EOF
-      mount --bind /ovl/init /mnt/sys/system/etc/init
-      say "android: overlay of /system/etc/init mounted"
-    fi
-    # Android 17 (SDK 37+): /system/bin/init is second stage only (main() without arguments: "Second-stage init requires an
-    # argument to main()", exit 127 at 2.7 s, A17N01); run the A17 first-stage init (static, /bin/init_first_stage in this
-    # initramfs) as PID 1 from the system root, as A16's /system/bin/init did. /debug_ramdisk is an empty directory of the
-    # read-only system root (first stage mounts its own tmpfs over it afterwards)
-    FSINIT=/init
-    SDK=$(sed -n 's/^ro.build.version.sdk=//p' /mnt/sys/system/build.prop 2>/dev/null)
-    if [ "${SDK:-0}" -ge 37 ] 2>/dev/null && [ -x /bin/init_first_stage ]; then
-      mkdir -p /ovl/fsinit && cp /bin/init_first_stage /ovl/fsinit/init && chmod 755 /ovl/fsinit/init &&
-        mount --bind /ovl/fsinit /mnt/sys/debug_ramdisk && FSINIT=/debug_ramdisk/init && say "a17: SDK $SDK, first-stage init from the initramfs"
+    cp /mnt/sys/system/etc/init/hw/init.rc /ovl/init.rc && sed -i 's/^\([ \t]*wait_for_prop keystore.module_hash.sent true\)/#\1/' /ovl/init.rc &&
+      mount --bind /ovl/init.rc /mnt/sys/system/etc/init/hw/init.rc && say "a17: init.rc without the module hash wait"
+
+    # /system/bin/init is second stage only. Hand off to the static binary
+    # after switch_root, through an existing directory on the system image.
+    if mkdir -p /ovl/fsinit && cp /bin/init_first_stage /ovl/fsinit/init &&
+       chmod 755 /ovl/fsinit/init && mount --bind /ovl/fsinit /mnt/sys/debug_ramdisk; then
       # A17 first stage reads no DT fstab any more, only fstab.<hardware> from /odm/etc, /vendor/etc, /system/etc or the ramdisk
       # root (A1704: "failed to read default fstab for first stage mount"): the empty /odm of the read-only system root gets a
       # tmpfs with etc/fstab.qcom = the vendor image's fstab plus the first-stage vendor entry when that image has none yet.
@@ -263,23 +167,25 @@ EOF
       else
         say "a17: no /metadata mount point in this system image (aconfig flags will be missing)"
       fi
+      # Android's first-stage init mounts proc and sysfs itself (a moved, pre-mounted /sys made its mount fail with EBUSY): hand over /dev only
+      # Android's own logs and the SELinux denial flood used to be printed on the framebuffer console, competing with SurfaceFlinger for the display and
+      # the CPUs (ignore_loglevel is on the command line): back to warnings, and detach fbcon from the panel for good
+      echo 0 > /sys/module/printk/parameters/ignore_loglevel 2>/dev/null
+      echo "4 4 1 4" > /proc/sys/kernel/printk 2>/dev/null
+      for v in /sys/class/vtconsole/vtcon*; do
+        case "$(cat $v/name 2>/dev/null)" in *frame*) echo 0 > $v/bind 2>/dev/null;; esac
+      done
+      # after switch_root the feeder's "sleep" cannot be executed any more (the initramfs is gone) and the loop spins at ~340 forks/s, eating a CPU;
+      # with t545.dl the kernel (t545-dltimer.c) pets the apps watchdog itself
+      grep -q 't545.dl=' /proc/cmdline && [ -n "$WDPID" ] && kill $WDPID 2>/dev/null
+      umount /sys/kernel/config /sys/fs/pstore /sys/kernel/debug 2>/dev/null
+      mount --move /dev /mnt/sys/dev
+      umount -l /proc 2>/dev/null
+      umount -l /sys 2>/dev/null
+      exec switch_root /mnt/sys /debug_ramdisk/init
+    else
+      say "a17: cannot stage first-stage init"
     fi
-    # Android's first-stage init mounts proc and sysfs itself (a moved, pre-mounted /sys made its mount fail with EBUSY): hand over /dev only
-    # Android's own logs and the SELinux denial flood used to be printed on the framebuffer console, competing with SurfaceFlinger for the display and
-    # the CPUs (ignore_loglevel is on the command line): back to warnings, and detach fbcon from the panel for good
-    echo 0 > /sys/module/printk/parameters/ignore_loglevel 2>/dev/null
-    echo "4 4 1 4" > /proc/sys/kernel/printk 2>/dev/null
-    for v in /sys/class/vtconsole/vtcon*; do
-      case "$(cat $v/name 2>/dev/null)" in *frame*) echo 0 > $v/bind 2>/dev/null;; esac
-    done
-    # after switch_root the feeder's "sleep" cannot be executed any more (the initramfs is gone) and the loop spins at ~340 forks/s, eating a CPU;
-    # with t545.dl the kernel (t545-dltimer.c) pets the apps watchdog itself
-    grep -q 't545.dl=' /proc/cmdline && [ -n "$WDPID" ] && kill $WDPID 2>/dev/null
-    umount /sys/kernel/config /sys/fs/pstore /sys/kernel/debug 2>/dev/null
-    mount --move /dev /mnt/sys/dev
-    umount -l /proc 2>/dev/null
-    umount -l /sys 2>/dev/null
-    exec switch_root /mnt/sys $FSINIT
   fi
   say "android: switch failed, staying in the debug init"
 fi

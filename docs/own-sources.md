@@ -163,3 +163,18 @@ source. The standalone stock DTB fallback is restricted to verification.
 
 [V] Rebuilt release, custom #15b and probe in t545-build. All three SHA-256
 values matched the [original comparison](boot-from-source.md#offline-comparison).
+
+## Phase 3 · Android 17 ramdisk
+
+[V] The [complete inventory](initramfs-files.md) compares both manifests.
+The active build uses six regular files and eight directories. Both the
+wireless database and its detached signature match the historical bytes.
+OpenSSL CMS verification succeeded using the kernel tree's regdb certificates
+as the only signer candidates. No key files are included in the new ramdisk.
+
+[V] In a VM test tree containing no reference images or ramdisk, an
+intentionally nonfunctional static ARM64 test executable exercised the
+packaging path. Two runs produced the same 64 MiB image. The checks
+covered all 14 paths, initrd bounds, payload round trip and first-stage
+file identity. Missing input and BusyBox passed as init both stopped the
+build. This test does not verify a LineageOS executable or device boot.

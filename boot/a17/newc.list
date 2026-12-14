@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# A17 allowlist. Hex inode, mode, uid, gid, nlink, mtime, major, minor, then path.
+1 41ed 0 0 8 0 0 0 .
+2 41ed 0 0 2 0 0 0 sys
+3 41ed 0 0 2 0 0 0 proc
+4 41ed 0 0 2 0 0 0 dev
+5 43ff 0 0 2 0 0 0 tmp
+6 41ed 0 0 2 0 0 0 bin
+7 81ed 0 0 1 0 0 0 bin/init_first_stage
+8 81ed 0 0 1 0 0 0 bin/busybox
+9 81ed 0 0 1 0 0 0 bin/reboot2
+a 81ed 0 0 1 0 0 0 init
+b 41ed 0 0 3 0 0 0 km
+c 41ed 0 0 2 0 0 0 km/regdb
+d 81a4 0 0 1 0 0 0 km/regdb/regulatory.db
+e 81a4 0 0 1 0 0 0 km/regdb/regulatory.db.p7s
+0 0 0 0 1 0 0 0 TRAILER!!!

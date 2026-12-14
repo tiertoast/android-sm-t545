@@ -1,13 +1,34 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 # See boot/NOTICE for original sources.
-# From the repository root: orb -m t545-build bash scripts/orb/build-boot-a17.sh [custom|release|probe]
+# From the repository root: orb -m t545-build bash scripts/orb/build-boot-a17.sh <path/to/init_first_stage>
 set -euo pipefail
 export PYTHONOPTIMIZE=0
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 boot=$repo/boot
-mode=${1:-custom}
-source "$boot/verification/inputs.sh"
+if [[ $# != 1 ]]; then
+    echo "Usage: $0 <path/to/init_first_stage> from your WSL build (see docs/boot-from-source.md)" >&2
+    exit 2
+fi
+case "$1" in
+    release|custom|probe)
+        mode=$1
+        source "$boot/verification/inputs.sh"
+        ;;
+    *)
+        mode=own
+        [[ -f $1 && -s $1 ]] || {
+            echo "Missing init_first_stage: $1. Copy your WSL ramdisk/init as described in docs/boot-from-source.md" >&2
+            exit 1
+        }
+        init=$(realpath -- "$1")
+        image=$repo/kernel/out/a17/Image
+        stock=$repo/firmware/extracted/boot.img
+        [[ -s $stock ]] || { echo "Missing stock boot.img: $stock" >&2; exit 1; }
+        manifest=$boot/a17/newc.list
+        root=root
+        ;;
+esac
 out=$repo/kernel/out/boot-a17/$mode
 linux=$HOME/t545/a17/linux
 tc=$HOME/t545/a17/r547379
@@ -16,6 +37,9 @@ run=("$lib/ld-linux-x86-64.so.2" --library-path "$lib:$tc/lib")
 work=$(mktemp -d "$HOME/t545/a17/boot.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+if [[ $mode == own ]]; then
+    bash "$boot/a17/prepare-initramfs.sh" "$init"
+fi
 cp "$image" Image
 cp "$boot"/stage1/{stage1.c,font8x16.h} .
 cc=("${run[@]}" "$tc/bin/clang-20")
@@ -54,6 +78,9 @@ read -ra defs <<<"$flags"
 llvm-objcopy-18 -O binary stage1.elf stub.bin
 python3 "$layout" --assemble stub.bin "${parts[@]}" payload.bin
 python3 "$boot/a17/pack.py" "$mode" "$stock"
+if [[ $mode == own ]]; then
+    python3 "$boot/a17/check-image.py" "$init"
+fi
 sha256sum boot.img | tee boot.img.sha256
 mkdir -p "$out"
 cp boot.img boot.img.sha256 groups.h board.dtb "$out/"
