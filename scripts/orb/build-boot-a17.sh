@@ -1,18 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Reconstructed from release a17-n52r and klarnet2009's A1718R recipes.
+# See boot/NOTICE for original sources.
 # From the repository root: orb -m t545-build bash scripts/orb/build-boot-a17.sh [custom|release|probe]
 set -euo pipefail
 export PYTHONOPTIMIZE=0
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 boot=$repo/boot
-rd=$repo/firmware/a17-n52r/unpacked
 mode=${1:-custom}
-case "$mode" in
-    custom|probe) image=$repo/kernel/out/a17/Image ;;
-    release) image=$rd/Image ;;
-    *) echo "usage: $0 [custom|release|probe]" >&2; exit 2 ;;
-esac
+source "$boot/verification/inputs.sh"
 out=$repo/kernel/out/boot-a17/$mode
 linux=$HOME/t545/a17/linux
 tc=$HOME/t545/a17/r547379
@@ -28,7 +23,7 @@ ld=("${run[@]}" "$tc/bin/ld.lld")
 "${cc[@]}" --target=aarch64-linux-gnu -O2 -static -nostdlib -ffreestanding \
     -fno-stack-protector -fno-pic -c "$boot/kexec/reboot2.c" -o reboot2.o
 "${ld[@]}" -static -e _start --build-id=none -o reboot2 reboot2.o
-python3 "$boot/a17/initramfs.py" "$rd/rd"
+python3 "$boot/a17/initramfs.py" "$manifest" "$root"
 gzip -9nc initramfs.cpio >initramfs.cpio.gz
 
 # Keep generated includes local. Never replace the kernel tree's board sources.
@@ -58,7 +53,7 @@ read -ra defs <<<"$flags"
 "${ld[@]}" -T "$boot/stage0/stage0.ld" -o stage1.elf stage1.o
 llvm-objcopy-18 -O binary stage1.elf stub.bin
 python3 "$layout" --assemble stub.bin "${parts[@]}" payload.bin
-python3 "$boot/a17/pack.py" "$mode" "$repo/firmware"
+python3 "$boot/a17/pack.py" "$mode" "$stock"
 sha256sum boot.img | tee boot.img.sha256
 mkdir -p "$out"
 cp boot.img boot.img.sha256 groups.h board.dtb "$out/"

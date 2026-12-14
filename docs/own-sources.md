@@ -152,3 +152,14 @@ orb -m t545-build bash scripts/orb/build-kernel-a17.sh "$PWD"
 and replaces the build outputs in `kernel/out/a17/`. The board DTB stays
 in the VM kernel tree. Module build errors or a count other than 18 now
 stop the script before publishing files.
+
+## Phase 3 · Historical regression inputs
+
+[V] The original newc metadata and input selection now live in
+`boot/verification/`. The three regression builds use the extracted
+historical /init along with the other original files and recompile
+reboot2. This keeps the old Android 16 overlay out of the active init
+source. The standalone stock DTB fallback is restricted to verification.
+
+[V] Rebuilt release, custom #15b and probe in t545-build. All three SHA-256
+values matched the [original comparison](boot-from-source.md#offline-comparison).

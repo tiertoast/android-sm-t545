@@ -5,12 +5,11 @@ import stat
 import sys
 from pathlib import Path
 
-src = Path(__file__).parent
-rd = Path(sys.argv[1])
-init = (src / 'init').read_bytes().replace(b'# SPDX-License-Identifier: GPL-2.0-only\n', b'', 1)
-built = {'init': init, 'bin/reboot2': Path('reboot2').read_bytes()}
+# Input directory and metadata are explicit so only verification reads the old tree.
+manifest, rd = map(Path, sys.argv[1:])
+built = {'bin/reboot2': Path('reboot2').read_bytes()}
 archive = bytearray()
-for line in (src / 'newc.list').read_text().splitlines():
+for line in manifest.read_text().splitlines():
     if line.startswith('#'):
         continue
     *fields, name = line.split(maxsplit=8)

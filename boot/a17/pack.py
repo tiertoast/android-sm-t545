@@ -8,14 +8,14 @@ import sys
 import zlib
 from pathlib import Path
 
-mode, firmware = sys.argv[1:]
-stock = Path(firmware) / 'extracted/boot.img'
-if stock.is_file():
+mode, source = sys.argv[1:]
+stock = Path(source)
+if mode != 'own' and stock.suffix == '.dtb':
+    dt0 = stock.read_bytes()
+else:
     with stock.open('rb') as f:
         f.seek(15035248)  # T545XXS4CWJ1
         dt0 = f.read(364392)
-else:
-    dt0 = (Path(firmware) / 'a17-n52r/unpacked/ok_dtb0.dtb').read_bytes()
 if hashlib.sha256(dt0).hexdigest() != '9a8dc09d7d62bb3f295b249c87721bcf4d9ed7de0b4d291492821a26438e3723':
     sys.exit('unexpected stock dt0')
 
