@@ -1,5 +1,5 @@
 From 7e6dcfc5f7d04672f0a1e23ceb87790fa4415c1b Mon Sep 17 00:00:00 2001
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Wed, 28 Oct 2026 10:17:51 +0200
 Subject: [PATCH 02/14] clk: qcom: gcc-sdm845: add the SDCC1 block reset
 

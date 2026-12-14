@@ -5,6 +5,3 @@ Revision: f2c65235a45a54496d0a46cb9eff023ccadb9883, android/a17/patches
 Apache-2.0 unless otherwise stated. Chromium v4l2_codec2 files retain
 their BSD-style license. libcamera uses LGPL-2.1-or-later and Apache-2.0.
 See individual file headers and LICENSES/. The GMS identity patch is local.
-
-libcamera audit diff 0001 (da0958533) (original author header)
-Author: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>

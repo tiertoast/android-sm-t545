@@ -1,4 +1,4 @@
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Sun, 8 Nov 2026 20:18:00 +0200
 Subject: [PATCH 18/19] ASoC: qcom: q6asm-dai: limit pre-START prefill and reset pointers on XRUN re-prepare
 

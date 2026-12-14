@@ -1,5 +1,5 @@
 From eb2640cfaf75ee3afcdaa9a914214466bf7dd7e0 Mon Sep 17 00:00:00 2001
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Wed, 28 Oct 2026 10:17:52 +0200
 Subject: [PATCH 09/14] Input: add Samsung FTS1BA90 touch and Wacom W9019 pen
  drivers

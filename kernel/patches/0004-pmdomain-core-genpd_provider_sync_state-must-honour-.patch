@@ -1,5 +1,5 @@
 From 5d85de6af3940cf62d8ff81e31ba00ffa6cca2b1 Mon Sep 17 00:00:00 2001
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Wed, 28 Oct 2026 10:17:51 +0200
 Subject: [PATCH 04/14] pmdomain: core: genpd_provider_sync_state must honour
  pd_ignore_unused

@@ -1,5 +1,5 @@
 From 70393306e26059ca28786674b442494ff1a7fbbb Mon Sep 17 00:00:00 2001
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Wed, 28 Oct 2026 10:17:53 +0200
 Subject: [PATCH 11/14] power/usb: SM5705 charger and fuel gauge, S2MM005
  Type-C, Android USB gadget glue

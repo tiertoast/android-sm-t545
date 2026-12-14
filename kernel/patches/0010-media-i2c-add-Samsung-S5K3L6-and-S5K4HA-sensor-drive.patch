@@ -1,5 +1,5 @@
 From ee92604207bc4a65d36de47d19f441f70d34c7e7 Mon Sep 17 00:00:00 2001
-Copyright and author attribution: see kernel/NOTICE
+From: klarnet2009 <185848556+klarnet2009@users.noreply.github.com>
 Date: Wed, 28 Oct 2026 10:17:52 +0200
 Subject: [PATCH 10/14] media: i2c: add Samsung S5K3L6 and S5K4HA sensor
  drivers
