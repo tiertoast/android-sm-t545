@@ -1,21 +1,40 @@
 #!/bin/bash
 # Builds LineageOS 24 system + vendor for the SM-T545 and creates the AP tar for Odin (boot image prepared on the Mac).
 # Usage, inside Ubuntu in WSL:   bash build-los24.sh [path to boot.img]
-# For now signed with test-keys; own release keys come later.
+# Both variants require private signing unless explicitly run with T545_TEST_KEYS=1.
 set -uo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 TOP=~/los24
 BOOT="${1:-}"
-OUT=~/t545/out; mkdir -p "$OUT"
-LOG="$OUT/build-$(date +%Y%m%d-%H%M).log"
-cd "$TOP"
+OUT=~/t545/out; mkdir -p "$OUT" || exit 1
+LOG=$(mktemp "$OUT/build-$(date +%Y%m%d-%H%M)-XXXXXXXX.log") || exit 1
+case "${T545_TEST_KEYS:-0}" in
+  0)
+    mode=private
+    bash "$HERE/make-keys-los24.sh" --check || {
+      echo "For initial setup only: bash scripts/wsl/make-keys-los24.sh" >&2
+      exit 1
+    }
+    keys=$(realpath "${T545_KEYS:-$HOME/t545/keys}") || exit 1 ;;
+  1)
+    mode=test
+    echo "WARNING: PUBLIC TEST KEYS requested. Do not distribute these images." | tee "$LOG" >&2 || exit 1 ;;
+  *) echo "T545_TEST_KEYS must be 0 or 1" >&2; exit 1 ;;
+esac
+[[ -z $BOOT ]] || BOOT=$(realpath "$BOOT") || exit 1
+cd "$TOP" || exit 1
+if [[ -f vendor/lineage-priv/keys/keys.mk ]]; then
+  echo "Conflicting vendor/lineage-priv/keys/keys.mk. Use a clean sync for target-files signing." >&2
+  exit 1
+fi
 
 # T545_DEBUG=1: diagnostic build (adb active from boot with only the key in rootdir/etc/adb_keys, logs on /cache)
 if [ "${T545_DEBUG:-0}" = 1 ]; then
   export T545_RELEASE=false; SUFFIX=_debug
   K="$TOP/device/samsung/gtactivexl/rootdir/etc/adb_keys"
   [ -s "$K" ] || { echo "missing $K (public adb key of your computer)"; exit 1; }
-  echo "DIAGNOSTIC build, allowed adb keys:"; awk '{print "  ", $2}' "$K"
+  echo "DIAGNOSTIC build with local adb keys"
 else
   export T545_RELEASE=true; SUFFIX=              # no adb_keys/debug rc, adb off until enabled
 fi
@@ -63,29 +82,44 @@ JOBS=$(awk '/^MemTotal:/ {print int($2 / 2621440)}' /proc/meminfo)
 (( JOBS <= $(nproc) )) || JOBS=$(nproc)
 
 echo "Full log: $LOG"
-(
-  source build/envsetup.sh >/dev/null
-  source vendor/lineage/vars/aosp_target_release
-  lunch "lineage_gtactivexl-$aosp_target_release-userdebug"
-  m installclean
-  m -j"$JOBS" systemimage vendorimage
-) 2>&1 | tee "$LOG" | grep -E --line-buffered '^\[ *[0-9]+% |FAILED|error:|#### '
-RC=${PIPESTATUS[0]}
-[ "$RC" -eq 0 ] || { echo "BUILD FAILED (rc=$RC): see the last 60 lines of $LOG"; exit "$RC"; }
-
+variant=normal
+if [[ -n $SUFFIX ]]; then variant=debug; fi
+images=$(mktemp -d "$OUT/$mode-$variant.XXXXXXXX") || exit 1
 P="$TOP/out/target/product/gtactivexl"
-ls -l "$P/system.img" "$P/vendor.img"
-# file list of the produced vendor: for offline inventory comparisons
+(
+  # Android's shell helpers assume unset variables expand to empty strings.
+  set +u
+  source build/envsetup.sh >/dev/null || exit 1
+  source vendor/lineage/vars/aosp_target_release || exit 1
+  lunch "lineage_gtactivexl-$aosp_target_release-userdebug" || exit 1
+  m installclean || exit 1
+  if [[ $mode == private ]]; then
+    m -j"$JOBS" target-files-package otatools || exit 1
+    files=("$P"/obj/PACKAGING/target_files_intermediates/*-target_files*.zip)
+    [[ ${#files[@]} == 1 && -s ${files[0]} ]] || {
+      echo "error: expected one current target-files zip under $P/obj/PACKAGING"; exit 1
+    }
+    export PATH="$TOP/out/host/linux-x86/bin:$PATH"
+    python3 "$HERE/sign-los24.py" "${files[0]}" "$keys" "$images" || exit 1
+  else
+    m -j"$JOBS" systemimage vendorimage || exit 1
+    cp "$P/system.img" "$P/vendor.img" "$images/" || exit 1
+  fi
+) 2>&1 | tee -a "$LOG" | grep -E --line-buffered '^\[ *[0-9]+% |FAILED|error:|#### |.*presigned packages unchanged'
+status=("${PIPESTATUS[@]}")
+if (( status[0] || status[1] )); then
+  echo "BUILD OR SIGNING FAILED. Check $LOG" >&2
+  exit 1
+fi
+set -e
 find "$P/vendor" -type f | sed "s#^$P/##" | sort > "$OUT/vendor-files.txt"
-
-if [ -n "$BOOT" ]; then
-  A="$OUT/ap"; rm -rf "$A"; mkdir -p "$A"; cd "$A"
-  cp "$BOOT" boot.img
-  for p in system vendor; do
-    if [ "$(od -An -tx1 -N4 "$P/$p.img" | tr -d ' ')" = 3aff26ed ]; then cp "$P/$p.img" "$p.img.ext4"
-    else "$TOP/out/host/linux-x86/bin/img2simg" "$P/$p.img" "$p.img.ext4"; fi
-  done
-  tar --format=ustar -cf "$OUT/T545_A17_custom${SUFFIX}_AP.tar" boot.img system.img.ext4 vendor.img.ext4
-  sha256sum "$OUT/T545_A17_custom${SUFFIX}_AP.tar"
+cd "$images"
+test -s system.img && test -s vendor.img || { echo "Missing output images" >&2; exit 1; }
+echo "$mode" > signing-mode
+echo "$variant" > variant
+sha256sum signing-mode variant system.img vendor.img > SHA256SUMS
+echo "Completed image directory: $images"
+if [[ -n $BOOT ]]; then
+  bash "$HERE/pack-ap-los24.sh" "$images" "$BOOT"
 fi
 echo "DONE"
