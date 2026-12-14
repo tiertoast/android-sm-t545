@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: CC0-1.0
+#
+# libcamera Android HAL configuration for the Samsung SM-T545 (SDM670, mainline 6.19).
+#
+# Camera ids are the firmware (devicetree) node paths of the sensors, as built by
+# libcamera from /sys/.../of_node.  If the id ever differs, the HAL log
+# ("Adding camera '<id>' for pipeline handler simple") shows the exact string.
+#
+# 'rotation' is the Android SENSOR_ORIENTATION (clockwise degrees).  This file takes
+# precedence over the rotation/orientation properties from the devicetree.
+cameras:
+  # s5k3l6, 13 MP rear camera: soc@0/cci@ac4a000/i2c-bus@1/camera@2d (DT rotation = <90>)
+  "/base/soc@0/cci@ac4a000/i2c-bus@1/camera@2d":
+    location: back
+    # 180 off the stock sensor-position-roll 90: stock SurfaceFlinger rotated the panel by 180, this display path does not
+    rotation: 270
+  # s5k4ha, 8 MP front camera: soc@0/cci@ac4a000/i2c-bus@1/camera@10 (mounted at 270 degrees, no DT rotation property)
+  "/base/soc@0/cci@ac4a000/i2c-bus@1/camera@10":
+    location: front
+    rotation: 90

@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+COMMON_OPTS=(
+  -Dbuildtype=release
+  -Db_ndebug=true
+  -Db_lto=true
+  -Db_lto_mode=thin
+  -Dallow-broken-lto=true
+  -Dstrip=true
+  -Dforce_fallback_for=libdrm
+  -Dallow-fallback-for=libdrm
+  -Dplatforms=android
+  -Dplatform-sdk-version=34
+  -Dandroid-stub=true
+  -Dandroid-libbacktrace=disabled
+  -Dgallium-drivers=freedreno
+  -Dvulkan-drivers=freedreno
+  -Dfreedreno-kmds=msm
+  -Degl=enabled
+  -Dgles1=enabled
+  -Dgles2=enabled
+  -Dglx=disabled
+  -Dgbm=disabled
+  -Dllvm=disabled
+  -Degl-lib-suffix=_mesa
+  -Dgles-lib-suffix=_mesa
+  -Dxmlconfig=disabled
+  -Dzstd=enabled
+  -Dvalgrind=disabled
+  -Dlibunwind=disabled
+  -Dbuild-tests=false
+  -Dtools=
+  -Dvulkan-layers=
+  --prefix=/vendor
+)

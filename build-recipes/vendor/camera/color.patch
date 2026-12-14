@@ -1,0 +1,17 @@
+--- a/s5k3l6.yaml
++++ b/s5k3l6.yaml
+@@ -5,6 +5,14 @@
+ algorithms:
+   - BlackLevel:
+   - Awb:
++  # CCM measured 20.10.2026 on the hardware ISP path: ColorChecker-like chart (isp/colorchart.html) on an AOC Q27G2S
++  # in sRGB mode, lens shading divided out with white-screen frames, local screen black subtracted; mean dE 5-7.
++  - Ccm:
++      ccms:
++        - ct: 6500
++          ccm: [ 2.1270, -1.3251, 0.1981,
++                 -0.4162, 1.8749, -0.4586,
++                 -0.0423, -0.8230, 1.8654 ]
+   - Adjust:
+   # Contrast autofocus for the DW9808 voice coil. Lens codes are the
+   # V4L2_CID_FOCUS_ABSOLUTE values (0..1023) of the dw9807 driver. Measured on

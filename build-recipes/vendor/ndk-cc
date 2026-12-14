@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+tool=clang-18; [[ $0 == *++ ]] && tool=clang++-18
+target=${0##*/}; target=${target%-clang*}
+exec "$tool" --target="$target" --sysroot="$N/sysroot" -resource-dir="$N/lib/clang/18" --start-no-unused-arguments -rtlib=compiler-rt -unwindlib=libunwind -fuse-ld=lld --end-no-unused-arguments "$@"

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: CC0-1.0
+#
+# libcamera runtime configuration (see Documentation/runtime_configuration.rst).
+# Everything here can also be overridden with environment variables.
+---
+version: 1
+configuration:
+  software_isp:
+    mode: cpu
+    # The SDM670 has 2 big + 6 little cores; each render thread processes a band of lines.
+    threads: 4
+    # Copy each input line from the (uncached) V4L2 dma-buf into cacheable memory first.
+    copy_input_buffer: true
