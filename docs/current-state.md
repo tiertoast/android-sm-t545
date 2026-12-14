@@ -14,6 +14,18 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 - userdata wiped with the zeroed-head tar (the stock recovery reset bootloops, see
   [flash-plan](flash-plan.md#switching-signing-keys)).
 
+[V] adb checks (2026-12-14, 16 min uptime, read-only): `release-keys` tags, SELinux enforcing,
+boot completed, real serial (not the fallback); Bluetooth address equals the one derived from the
+serial; Wi-Fi connected; NFC on; 2 cameras; 140 sensors; audio output thread; Vulkan RenderEngine;
+fingerprint HAL; GNSS, radio, rmtfs, tqftpserv and hexagonrpcd running; no crash buffer entries.
+Normal builds have `ro.debuggable=0`, so no `adb root` (kernel log and stub traces not readable).
+
+[V] Regression: Android System Intelligence (`com.google.android.as`, now the SystemUI intelligence
+package) uses 1–1.8 CPU cores continuously. It retries binding `com.google.android.as.oss`
+(Private Compute Services, `AstreaGrpcService`), which is not installed ("bindService returned false",
+hundreds of errors per minute). PixelOS ships it as `DeviceIntelligenceNetworkPrebuiltAstrea`
+(gms-17 @ `7feb3322`, product priv-app).
+
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
 
