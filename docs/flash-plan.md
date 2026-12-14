@@ -145,27 +145,25 @@ image, so installing the AP alone does not clear old package identities.
 [D] The [LineageOS changing-keys guide](https://wiki.lineageos.org/signing_builds/#changing-keys)
 describes migration alternatives outside this workflow.
 
-**Factory reset erases apps, accounts, settings and internal storage.**
-[I] Owner procedure for the first private build only, pending validation
-on this tablet. Do not proceed without verified backups.
+**Wiping userdata erases apps, accounts, settings and internal storage.**
 
-1. Back up personal data off the tablet, verify you can restore it, and
-   confirm you have account credentials and two-factor recovery methods.
-   Back up the [WSL signing keys](current-state.md#create-and-back-up-signing-keys-once-in-wsl)
-   separately. Keep the known-good AP and stock recovery plan available.
-2. Check the completed private AP checksum and its three members. In Odin
-   use the AP slot only. Keep Re-Partition off. Disable Auto Reboot so that
-   the tablet does not start Android with the old data after PASS.
-3. After PASS, keep USB connected. Leave Download mode with Volume Down
-   and Power. As the screen goes dark, switch to Volume Up and Power to
-   enter recovery. If recovery does not appear, stop and check the recovery
-   path before proceeding. No userdata tar or partition commands are needed.
-4. In recovery choose **Wipe data/factory reset**, confirm **Factory data
-   reset**, then **Reboot system now**. [D] See [Samsung’s tablet reset guide](https://www.samsung.com/uk/support/mobile-devices/how-do-i-perform-factory-reset-on-my-mobile-device/).
-   [V] A recovery reset worked during earlier bring-up (§1.2-bis).
-5. [I] Complete setup, check the [signing results](signing.md#key-handling-and-offline-checks)
-   and restore personal data. Do not restore an old system package database.
-   Later updates signed with the same keys need no reset for signing alone.
+[V] **Do not use the stock recovery's factory reset.** It formats userdata as ext4, while
+this ROM's fstab expects f2fs and formats `/data` only when its first 4 KiB are zero
+(`formattable`, see `device/samsung/gtactivexl/rootdir/etc/fstab.qcom`). On 2026-12-14 a
+recovery reset left the tablet in a 10–15 s reboot loop (Samsung logo, bootloader warning,
+repeat) with both the new and the previous boot image; flashing the wipe tar below fixed it.
+
+1. Back up personal data off the tablet and back up the
+   [WSL signing keys](current-state.md#create-and-back-up-signing-keys-once-in-wsl).
+2. Create the wipe archive on the Mac (it zeroes only the first 1 MiB of userdata):
+   `python3 scripts/make-odin-tar.py wipe firmware/per-pc/T545_A17_userdata_wipe.tar`.
+   [V] Its image is byte-identical to the wipe image used for the earlier A17 installs.
+3. Odin, AP slot only, Re-Partition off: flash the private AP
+   (boot, system, vendor). Then, in Download mode again, flash the wipe tar in the AP slot
+   with Auto Reboot on.
+4. [V] The first boot formats `/data` (f2fs, FBE) and takes a few minutes longer.
+   Complete setup, check the [signing results](signing.md#key-handling-and-offline-checks)
+   and restore personal data. Later updates signed with the same keys need no wipe.
 
 ## Anti-bootloop procedure (valid in every phase)
 1. **Enter Download mode from any state** (even black screen or bootloop): USB cable connected to the PC,
