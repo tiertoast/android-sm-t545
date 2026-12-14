@@ -47,8 +47,9 @@ logs "Filtered by AiAi flag check" and posts 0 targets. The `device_personalizat
 DeviceConfig namespace is empty: Play services' Phenotype gets "Permission denial to mutate flag"
 because `config_deviceConfiguratorPackageName` is LineageOS's `org.protonaosp.deviceconfig`
 (SimpleDeviceConfig, platform-signed). PixelOS's `GoogleConfigOverlay_GMS` sets it to
-`com.google.android.gms`. [I] Setting the same in this tree should let Play services deliver
-ASI's flags; fabricated overlays need root, so it can only be tested with the next build.
+`com.google.android.gms`. Set the same in `T545IntelligenceOverlay` (the current value comes from
+framework-res, so the RRO wins). [I] Should let Play services deliver ASI's flags; testable only with
+the next build (fabricated overlays need root).
 
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
