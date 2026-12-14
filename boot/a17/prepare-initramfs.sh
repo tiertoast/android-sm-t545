@@ -7,14 +7,7 @@ init=$1
 src=$(cd "$(dirname "$0")" && pwd)
 mkdir -p root/bin root/km/regdb
 cp "$init" root/bin/init_first_stage
-elf=$(readelf -Whld root/bin/init_first_stage 2>/dev/null) || elf=
-if ! grep -Eq 'Machine: +AArch64' <<<"$elf" ||
-   ! grep -Eq 'Type: +(EXEC|DYN)' <<<"$elf" ||
-   grep -Eq 'INTERP|\(NEEDED\)' <<<"$elf" ||
-   ! grep -aqF 'first_stage_init.cpp' root/bin/init_first_stage; then
-    echo "Expected a static arm64 init_first_stage from the LineageOS ramdisk. See docs/boot-from-source.md" >&2
-    exit 1
-fi
+bash "$src/check-init.sh" root/bin/init_first_stage
 
 cache=$HOME/t545/a17/packages
 mkdir -p "$cache"

@@ -21,35 +21,88 @@ header kernel offset is 0x8000. Instructions at 0x205c and 0x206c load
 the low and high halves of BISECT_ID 0x6b11572e. Both BUILD_ID strings
 read A1718R. With these values the entire padded stub matches.
 
-[V] The newc manifest records order, modes, inode numbers, ownership,
-timestamps and device numbers from the release cpio. All 144 entries
-matched the extracted rd/ modes and file bytes. For the archive alone,
-remove the added SPDX comment from upstream init. Compile reboot2.c with
-Android r547379 build 13290119, identified from the ELF comment. BusyBox,
-init_first_stage and the complete km/ file set still come from rd/.
-This includes km/adb_keys (709 bytes), copied by init. No key contents
-are tracked. [I] Review that trust configuration before any device test.
+## Build the Android 17 image
 
-## Build in OrbStack
+[V] The normal build requires a static ARM64 first-stage init from the
+same LineageOS build as the system image. The [LineageOS init build rules](https://github.com/LineageOS/android_system_core/blob/lineage-24.0/init/Android.bp)
+define the `init_first_stage` module as a static ramdisk executable.
+The export helper checks `out/target/product/gtactivexl/ramdisk/init`,
+then `obj/EXECUTABLES/init_first_stage_intermediates/init` under that
+product. It rejects symlinks, dynamic executables and files missing
+the first-stage source marker. These checks do not prove provenance.
+Do not substitute the second-stage executable in system/bin.
 
-[V] From this repository on the Mac, the default uses the current
-`kernel/out/a17/Image` (#15b during verification). The other modes use
-the unpacked release Image or add a test property to the custom build.
+### 1. Export on the PC
+
+[V] Use the [pinned WSL checkout](current-state.md#build-flow-windows-pc-wsl2-ubuntu)
+containing the phase 3 scripts. After the LineageOS build, run in Ubuntu
 
 ```bash
-orb -m t545-build bash scripts/orb/build-boot-a17.sh
-orb -m t545-build bash scripts/orb/build-boot-a17.sh release
-orb -m t545-build bash scripts/orb/build-boot-a17.sh probe
+cd ~/t545/android-sm-t545 && bash scripts/wsl/export-init-a17.sh /mnt/c/T545-transfer
 ```
 
-[V] Results stay on the Mac in ignored `kernel/out/boot-a17/{custom,release,probe}/`
-as boot.img, boot.img.sha256, board.dtb and groups.h. Each build uses
-a fresh VM directory, clang-18 and the prepared kernel tree under
-`~/t545/a17/linux` for DTS headers and dtc, llvm-objcopy-18, Python 3.12,
-gzip and the private r547379 toolchain. The build reads no reference boot,
-stub, board DTB or cpio from the release. It reads rd/ as described above.
-Stock dt0 (364392 bytes) at byte 15035248 of firmware/extracted/boot.img
-(T545XXS4CWJ1) matched ok_dtb0.dtb. Either input is SHA-256 checked.
+[I] If both paths are missing, build the module explicitly in the
+prepared WSL tree, using the same product and release setting as the
+system build. For the diagnostic variant change `true` to `false`.
+Stop if this fails or the export helper still finds no suitable file.
+
+```bash
+(
+  set -e
+  cd ~/los24
+  export T545_RELEASE=true BUILD_USERNAME=t545 BUILD_HOSTNAME=t545-build
+  source build/envsetup.sh
+  source vendor/lineage/vars/aosp_target_release
+  lunch "lineage_gtactivexl-$aosp_target_release-userdebug"
+  m -j1 init_first_stage
+  bash ~/t545/android-sm-t545/scripts/wsl/export-init-a17.sh /mnt/c/T545-transfer
+)
+```
+
+### 2. Transfer and build on the Mac
+
+[V] Copy `init_first_stage` and `init_first_stage.sha256` from
+`C:\T545-transfer` to the ignored `firmware/per-pc/` folder. Run this
+from the repository root. It checks the transfer before starting the VM
+build and the boot image checksum afterwards.
+
+```bash
+(
+  set -e
+  (cd firmware/per-pc && shasum -a 256 -c init_first_stage.sha256)
+  orb -m t545-build bash scripts/orb/build-boot-a17.sh firmware/per-pc/init_first_stage
+  cd kernel/out/boot-a17/own
+  shasum -a 256 -c boot.img.sha256
+)
+```
+
+[V] The builder requires `kernel/out/a17/Image` and the stock
+`firmware/extracted/boot.img` from T545XXS4CWJ1. It checks the SHA-256
+of the 364392-byte dt0 at offset 15035248. The [ramdisk inventory](initramfs-files.md)
+lists every retained and removed path. The image check reads the embedded
+archive back, confirms the first-stage input and checks the DTB initrd
+bounds. Outputs are boot.img, boot.img.sha256, board.dtb and groups.h in
+`kernel/out/boot-a17/own/`. Check the command status before using outputs
+as a failed run leaves earlier files in place.
+
+### VM prerequisites and package pins
+
+[V] The prepared VM provides clang-18, llvm-objcopy-18, Python 3.12,
+gzip, cpio, curl, readelf, dpkg-deb, the prepared kernel tree
+`~/t545/a17/linux` and its dtc. The normal build downloads the following
+packages into `~/t545/a17/packages/` on first use and verifies SHA-256
+before each extraction. A failed checksum requires replacing the corrupt
+cached package. No package is installed system-wide.
+
+| Package | Version | SHA-256 of deb |
+| --- | --- | --- |
+| [V] Ubuntu Noble busybox-static arm64 | `1:1.36.1-6ubuntu3.1` | `d96535e0402c011e0ee43449799df2f4504d44b842e4f2b3a6cbc845508eaafc` |
+| [V] Debian wireless-regdb all | `2026.09.03-1` | `3a7fba8c6aff128ca715235504e026f6e30d873c032ee2f7c924e7fe6b94f624` |
+
+[V] The package's upstream-signed regulatory.db and .p7s are both
+byte-identical to the historical files. Noble's 2026.05.30 database
+differed. The new BusyBox supplies the shell, switch_root, devmem and
+I²C applets. The current init passed its shell syntax check.
 
 [V] The toolchain is already present in t545-build. On a replacement
 Ubuntu 24.04 OrbStack VM with x86-64 emulation and the same prepared
@@ -72,10 +125,18 @@ size words after the kernel size. The swap uses zlib gzip with OS byte
 
 ## Offline comparison
 
-[V] After building all three modes, run the regression checks against
-the original unpacked files and the saved compressed #15b boot image.
+[V] These three mode names select historical verification only.
+They intentionally include all 144 old entries, including the old
+`km/adb_keys` file. They read the original unpacked directory,
+use its init script and recompile reboot2. They never supply inputs
+to the normal image. The custom and probe cases need the #15b kernel.
+The verifier compares against the saved compressed #15b boot image.
+Run from the repository root on the Mac.
 
 ```bash
+orb -m t545-build bash scripts/orb/build-boot-a17.sh release
+orb -m t545-build bash scripts/orb/build-boot-a17.sh custom
+orb -m t545-build bash scripts/orb/build-boot-a17.sh probe
 orb -m t545-build python3 scripts/orb/verify-boot-a17.py
 ```
 

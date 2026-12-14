@@ -165,6 +165,11 @@ cd ~/t545/android-sm-t545 && bash scripts/wsl/build-los24.sh ~/t545/boot-a17-gru
 PixelOS downloads, the vendor archive and boot image remain separate inputs.
 See [offline verification](own-sources.md).
 
+[V] For a new Android 17 boot image, export the matching static init
+from WSL after building the system and follow the
+[boot build instructions](boot-from-source.md#build-the-android-17-image).
+The #15b commands above reuse the previous boot image.
+
 ## Later
 - Monthly LineageOS updates (repo sync + prepare + build) and signing with own release keys instead of test-keys.
 - DTB work (PMIC ADC/thermal alarm, cover Hall sensor, rpmh-stats), see `a17-kernel-review.md` section C.
