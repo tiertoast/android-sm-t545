@@ -51,6 +51,13 @@ because `config_deviceConfiguratorPackageName` is LineageOS's `org.protonaosp.de
 framework-res, so the RRO wins). [I] Should let Play services deliver ASI's flags; testable only with
 the next build (fabricated overlays need root).
 
+[V] Google Camera (GCam ports) feasibility, 2026-12-14: both cameras are exposed by the libcamera
+HAL as `LIMITED` with only the `BACKWARD_COMPATIBLE` capability and only JPEG, PRIVATE and YUV
+output streams: no RAW_SENSOR/RAW10, no MANUAL_SENSOR, no reprocessing. [D] GCam's HDR+ and Night
+Sight pipeline captures RAW bursts. [I] Ports would at best run in a degraded YUV mode or crash;
+making them useful means adding RAW output to the libcamera Android HAL first (a project of its own).
+Aperture stays the camera app.
+
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").
 
