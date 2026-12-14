@@ -35,6 +35,7 @@ PRODUCT_COPY_FILES += \
 # ASI: APK from gms-17 (Git LFS) in device/samsung/gtactivexl/prebuilt-pixel, downloaded by pixel-los24.sh.
 # Weather: from the launcher repo (namespace already included above).
 PRODUCT_PACKAGES += \
+    DeviceIntelligenceNetworkPrebuiltAstrea \
     DevicePersonalizationAiAiPrebuiltPixel2025 \
     WeatherPixelPrebuilt_10006113
 PRODUCT_COPY_FILES += \

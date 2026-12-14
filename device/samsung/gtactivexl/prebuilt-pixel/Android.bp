@@ -14,6 +14,21 @@ android_app_import {
     product_specific: true,
 }
 
+// Private Compute Services (com.google.android.as.oss): ASI reaches the network only through its
+// AstreaGrpcService; without it ASI retries the bind continuously (1-2 CPU cores, 2026-12-14).
+// Same declaration as PixelOS gms-17; pixel-los24.sh downloads the APK, checking its sha256.
+android_app_import {
+    name: "DeviceIntelligenceNetworkPrebuiltAstrea",
+    apk: "DeviceIntelligenceNetworkPrebuiltAstrea.apk",
+    preprocessed: true,
+    presigned: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    privileged: true,
+    product_specific: true,
+}
+
 // Google apps instead of the LineageOS ones (same modules and overrides as PixelOS's gms-17 repo).
 // pixel-los24.sh downloads the APKs, checking their sha256. They update from the Play Store (Google signature).
 android_app_import {

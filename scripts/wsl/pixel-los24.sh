@@ -45,6 +45,7 @@ gapp() {  # gapp <path in the repo> <sha256>
   fi
   echo "OK $(basename "$1" .apk)"
 }
+gapp priv-app/DeviceIntelligenceNetworkPrebuiltAstrea/DeviceIntelligenceNetworkPrebuiltAstrea.apk 71cb6f93cb84da4c90e75e8775da4df46aa166e9c1efb4ab7cb9d7197eedccdd
 gapp app/CalculatorGooglePrebuilt_85006267/CalculatorGooglePrebuilt_85006267.apk afc22ea6b606b4c798d1a0798c881b5a93792a973b6b2342255e08efbb90c8e3
 gapp priv-app/PrebuiltDeskClockGoogle_76042511/PrebuiltDeskClockGoogle_76042511.apk 71db29821f0e7276d7e23adfd634c61672fbb0ad3997735d08a6210cc7e99d5a
 gapp app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk 251af16a978bfcdcbf5e76dc5a848c253904eb9ba51bbb6462374e9f0ededce0

@@ -51,7 +51,7 @@ MK="$TOP/device/samsung/gtactivexl/lineage_gtactivexl.mk"
 [ -f "$TOP/device/samsung/gtactivexl/t545-custom.mk" ] || { echo "missing device/samsung/gtactivexl/t545-custom.mk: rerun scripts/wsl/prepare-los24.sh"; exit 1; }
 if grep -q 't545-pixel.mk' "$TOP/device/samsung/gtactivexl/t545-custom.mk"; then
   for r in sounds launcher themepicker clocks; do [ -d "$TOP/vendor/pixel/$r/common" ] || { echo "missing vendor/pixel/$r: run pixel-los24.sh"; exit 1; }; done
-  for a in DevicePersonalizationAiAiPrebuiltPixel2025 CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
+  for a in DevicePersonalizationAiAiPrebuiltPixel2025 DeviceIntelligenceNetworkPrebuiltAstrea CalculatorGooglePrebuilt_85006267 PrebuiltDeskClockGoogle_76042511 CalendarGooglePrebuilt; do
     [ -s "$TOP/device/samsung/gtactivexl/prebuilt-pixel/$a.apk" ] || { echo "missing $a.apk: run pixel-los24.sh"; exit 1; }; done
 fi
 if grep -q '^TARGET_BOOTANIMATION' "$TOP/device/samsung/gtactivexl/t545-pixel.mk" 2>/dev/null; then

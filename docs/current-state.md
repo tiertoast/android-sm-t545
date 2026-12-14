@@ -30,7 +30,9 @@ as a normal app, the bind errors dropped from hundreds per minute to 1 and ASI f
 As a user app it lacks 7 privileged permissions (PROVIDE_PRIVATE_COMPUTE_SERVICES,
 READ_RESTRICTED_STATS, WRITE_SECURE_SETTINGS, MANAGE_VIRTUAL_MACHINE, READ_DEVICE_CONFIG,
 READ_SYSTEM_GRAMMATICAL_GENDER, PERSONAL_CONTEXT_RECEIVE_INSIGHTS) and a wipe removes it.
-[I] Next build: ship it as a product priv-app with a privapp-permissions allowlist.
+[V] Added to the device tree as product priv-app `DeviceIntelligenceNetworkPrebuiltAstrea`
+(downloaded by `pixel-los24.sh`) with PixelOS's five privileged permissions; `ro.control_privapp_permissions`
+is `enforce`, so the allowlist is required. [I] Takes effect with the next build; no wipe needed.
 
 [I] Pending owner checks: the radio checks below, the functions in the table of the previous build,
 `release-keys` in Settings, weather in At a Glance (the fixes listed under "Included in the 2026-12-14 build").

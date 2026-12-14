@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android System Intelligence, Weather and Google Clock (product partition): full lists from privapp-permissions-google-p.xml of PixelOS gms-17 (seventeen 7feb3322). -->
+<!-- Android System Intelligence, Private Compute Services, Weather and Google Clock (product partition): full lists from privapp-permissions-google-p.xml of PixelOS gms-17 (seventeen 7feb3322). -->
 <permissions>
     <privapp-permissions package="com.google.android.as">
         <permission name="android.permission.ACCESS_CONTEXT_HUB"/>
@@ -38,6 +38,13 @@
         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
         <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"/>
         <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS"/>
+    </privapp-permissions>
+    <privapp-permissions package="com.google.android.as.oss">
+        <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"/>
+        <permission name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES"/>
+        <permission name="android.permission.READ_RESTRICTED_STATS"/>
+        <permission name="android.permission.READ_SYSTEM_GRAMMATICAL_GENDER"/>
+        <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
     </privapp-permissions>
     <privapp-permissions package="com.google.android.apps.weather">
         <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"/>
