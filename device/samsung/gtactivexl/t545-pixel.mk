@@ -64,12 +64,18 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, vendor/pixel/clocks/common/common-vendor.mk)
 PRODUCT_PACKAGES += SystemUIResPixelClocks
 
-# Google apps instead of LineageOS's Calculator, Clock and Etar (overrides in prebuilt-pixel's Android.bp).
-# They update from the Play Store. Gmail/Keep/Docs stay Play Store only.
+# Google apps instead of LineageOS's Calculator, Clock, Etar, Glimpse (Gallery) and Messaging
+# (overrides in prebuilt-pixel's Android.bp), plus Files by Google and Google Contacts (no LineageOS
+# counterpart installed on this tablet; DocumentsUI stays, it is the system file picker).
+# They update from the Play Store. Gmail/Keep/Docs/Chrome stay Play Store only.
 PRODUCT_PACKAGES += \
     CalculatorGooglePrebuilt_85006267 \
     PrebuiltDeskClockGoogle_76042511 \
-    CalendarGooglePrebuilt
+    CalendarGooglePrebuilt \
+    Photos \
+    PrebuiltBugle \
+    FilesPrebuilt \
+    GoogleContacts
 PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/permissions/default-permissions-t545-deskclock.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-t545-deskclock.xml
 

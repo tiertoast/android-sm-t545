@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android System Intelligence, Private Compute Services, Weather and Google Clock (product partition): full lists from privapp-permissions-google-p.xml of PixelOS gms-17 (seventeen 7feb3322). -->
+<!-- Android System Intelligence, Private Compute Services, Weather, Google Clock, Messages and Files (product partition): full lists from privapp-permissions-google-p.xml of PixelOS gms-17 (seventeen 7feb3322). -->
 <permissions>
     <privapp-permissions package="com.google.android.as">
         <permission name="android.permission.ACCESS_CONTEXT_HUB"/>
@@ -55,5 +55,26 @@
         <permission name="android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND"/>
         <permission name="android.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS"/>
         <permission name="android.permission.QUERY_USERS"/>
+    </privapp-permissions>
+    <privapp-permissions package="com.google.android.apps.messaging">
+        <permission name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS"/>
+        <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+        <permission name="android.permission.READ_PRECISE_PHONE_STATE"/>
+        <permission name="android.permission.SCHEDULE_EXACT_ALARM"/>
+        <permission name="android.permission.READ_SYSTEM_GRAMMATICAL_GENDER"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS"/>
+        <permission name="android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND"/>
+        <permission name="android.permission.SATELLITE_COMMUNICATION"/>
+        <permission name="com.google.android.apps.stargate.permission.SEND_EMERGENCY_INTENTS"/>
+        <permission name="com.google.android.apps.stargate.permission.END_EMERGENCY_INTENTS"/>
+        <permission name="android.permission.QUERY_USERS"/>
+        <permission name="com.google.android.apps.messaging.emergency.permission.START_ESOS_CONVERSATION"/>
+    </privapp-permissions>
+    <privapp-permissions package="com.google.android.apps.nbu.files">
+        <permission name="android.permission.PACKAGE_USAGE_STATS"/>
     </privapp-permissions>
 </permissions>
