@@ -18,6 +18,7 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 | Area | State |
 |---|---|
 | Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
+| S Pen | position, pressure, tilt, hover and eraser end; side button verified at kernel level (2026-12-15: `BTN_STYLUS` in hover and in contact, no bounce). Android gives it no system action (Air Command is Samsung software); apps get it as the stylus primary button [V] |
 | Charging | 4.22 V like Samsung, stock temperature thresholds, `CHARGE_COUNTER` [V] |
 | Suspend | suspends (s2idle) with the cable unplugged; with a computer connected adb stays up [V] |
 | USB transfers | full speed, large `adb pull` OK (QUSB2 PHY tuning) [V] |
