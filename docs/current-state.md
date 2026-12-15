@@ -33,12 +33,19 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 
 ## Open items
 
-- [I] **At a Glance weather.** Play services is now the DeviceConfig configurator and holds
-  WRITE_DEVICE_CONFIG; the "Permission denial to mutate flag" errors are gone. At 7 min uptime the
-  `device_personalization_services` namespace was still empty and ASI's Echo still logged
-  "Filtered by AiAi flag check" (0 targets), while the Weather app had fresh data. Re-check after
-  Play services' periodic sync (some hours, idle and charging). If the namespace stays empty, look
-  for another cause.
+- [I] **At a Glance weather.** After a day the flags arrived (`device_personalization_services`:
+  601 entries, `EchoSmartspace__always_send_weather_to_home_screen=true`), but ASI's smartspace dump
+  shows `AGSAsettingsRead=false` and "No AGSA Smartspace Cards": the Google app still sends nothing.
+  [V] Cause found (2026-12-15): the Pixel identity patch never took effect on Android 17. Capturing
+  logcat while Play services restarted shows `t545: cannot set Build.MODEL: IllegalAccessException:
+  Cannot set public static final field` for every field. ART (`art_field-inl.h`, lineage-24.0) makes
+  static final fields unmodifiable for apps targeting SDK 37, and Play services targets 37. The patch
+  now lowers the runtime's target SDK to 36 only while the fields are written, then restores it
+  (`VMRuntime.setTargetSdkVersion`). [I] Needs the next build.
+- [I] **White screen flashes** (owner report, 2026-12-15): random, sometimes during the boot
+  animation, no pattern. No display or HWC errors in the logs that were left; the log buffers were
+  only 256 KiB (minutes). Changing the brightness did not raise DSI interrupts. Next build sets
+  `ro.logd.size=4M`; note the time of the next flash and read `logcat -b kernel` and `-b main` around it.
 - [I] **Radio checks:** Wi-Fi MAC in Settings (see below), Bluetooth pairing after the address change.
 - [I] **Responsiveness:** re-measure against the baseline below after a day of normal use.
 - [I] **Live Caption:** turn it on in Settings > Sound and test with a video. ASI holds only the UI
