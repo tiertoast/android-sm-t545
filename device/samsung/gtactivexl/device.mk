@@ -22,6 +22,11 @@ PRODUCT_VENDOR_PROPERTIES += \
     dalvik.vm.heapminfree=4m \
     dalvik.vm.heapmaxfree=16m
 
+# Log buffers: the 256 KiB default keeps only a few minutes (Play services and the fingerprint driver are chatty),
+# too short to catch rare events such as the occasional white screen flash. 4 MiB per buffer (~20 MB of RAM at most).
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.logd.size=4M
+
 # 4 GB HWUI caches & SurfaceFlinger triple-buffering (system properties; vendor_init cannot set default_prop/surfaceflinger_prop)
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.hwui.texture_cache_size=96 \
