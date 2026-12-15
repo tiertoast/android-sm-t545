@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: Apache-2.0
+// S Pen side button: settings page (Settings > System > Buttons > S Pen button) and the
+// LineageOS device key handler that system_server loads from this APK
+// (overlay/lineage-sdk: config_deviceKeyHandlerLibs/Classes).
+android_app {
+    name: "T545SPen",
+
+    srcs: ["src/**/*.java"],
+
+    certificate: "platform",
+    platform_apis: true,
+    system_ext_specific: true,
+
+    static_libs: [
+        "org.lineageos.settings.resources",
+    ],
+
+    // system_server loads org.t545.spen.KeyHandler by name: keep the code unshrunk.
+    optimize: {
+        enabled: false,
+    },
+}

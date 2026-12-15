@@ -18,7 +18,7 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 | Area | State |
 |---|---|
 | Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
-| S Pen | position, pressure, tilt, hover and eraser end; side button verified at kernel level (2026-12-15: `BTN_STYLUS` in hover and in contact, no bounce). Android gives it no system action (Air Command is Samsung software); apps get it as the stylus primary button [V] |
+| S Pen | position, pressure, tilt, hover and eraser end [V]. Side button: `BTN_STYLUS` in hover and in contact, no bounce; Android receives it as `KEYCODE_STYLUS_BUTTON_PRIMARY` (WindowManager log, 2026-12-15) [V]. Next build adds Settings > System > Buttons > S Pen button (`spen/`: screenshot, back, home, recents, notifications, assistant, play/pause; default leaves it to apps) [I: not built yet] |
 | Charging | 4.22 V like Samsung, stock temperature thresholds, `CHARGE_COUNTER` [V] |
 | Suspend | suspends (s2idle) with the cable unplugged; with a computer connected adb stays up [V] |
 | USB transfers | full speed, large `adb pull` OK (QUSB2 PHY tuning) [V] |

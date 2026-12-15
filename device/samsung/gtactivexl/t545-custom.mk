@@ -7,6 +7,9 @@ PRODUCT_COPY_FILES += \
     device/samsung/gtactivexl/configs/keylayout/gpio-keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio-keys.kl \
     device/samsung/gtactivexl/configs/keylayout/pm8941_resin.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/pm8941_resin.kl
 
+# S Pen side button settings and key handler (overlay/lineage-sdk: config_deviceKeyHandler*)
+PRODUCT_PACKAGES += T545SPen
+
 # Pixel style from PixelOS (sounds, launcher, Wallpaper & style, clocks, At a Glance)
 $(call inherit-product, device/samsung/gtactivexl/t545-pixel.mk)
 

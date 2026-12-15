@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="spen_title">Tasto S Pen</string>
+    <string name="spen_button_category">Tasto laterale</string>
+    <string name="spen_button_action_title">Pressione del tasto</string>
+    <string name="spen_button_footer">Ogni azione diversa da \"Lascia alle app\" funziona con la penna sospesa o appoggiata, in tutte le app. Le app di disegno non ricevono più il tasto.</string>
+    <string name="spen_action_apps">Lascia alle app</string>
+    <string name="spen_action_screenshot">Screenshot</string>
+    <string name="spen_action_back">Indietro</string>
+    <string name="spen_action_home">Home</string>
+    <string name="spen_action_recents">App recenti</string>
+    <string name="spen_action_notifications">Mostra o nascondi notifiche</string>
+    <string name="spen_action_assistant">Assistente</string>
+    <string name="spen_action_play_pause">Riproduci o metti in pausa</string>
+</resources>

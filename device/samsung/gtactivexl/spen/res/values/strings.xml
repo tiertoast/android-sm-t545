@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="spen_title">S Pen button</string>
+    <string name="spen_button_category">Side button</string>
+    <string name="spen_button_action_title">Button press</string>
+    <string name="spen_button_footer">Any action other than \"Leave to apps\" works with the pen hovering or touching the screen, in every app. Drawing apps then no longer get the button.</string>
+    <string name="spen_action_apps">Leave to apps</string>
+    <string name="spen_action_screenshot">Take screenshot</string>
+    <string name="spen_action_back">Back</string>
+    <string name="spen_action_home">Home</string>
+    <string name="spen_action_recents">Recent apps</string>
+    <string name="spen_action_notifications">Show or hide notifications</string>
+    <string name="spen_action_assistant">Assistant</string>
+    <string name="spen_action_play_pause">Play or pause media</string>
+</resources>

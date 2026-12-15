@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          android:sharedUserId="android.uid.system"
+          package="org.t545.spen">
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/spen_title"
+        android:theme="@style/Theme.SubSettingsBase.Expressive"
+        android:defaultToDeviceProtectedStorage="true"
+        android:directBootAware="true">
+
+        <!-- LineageParts shows this as an entry in Settings > System > Buttons -->
+        <activity
+            android:name=".SPenSettingsActivity"
+            android:label="@string/spen_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.lineageos.settings.device.ADDITIONAL_BUTTONS_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Values must match the ACTION_* constants in KeyHandler.java -->
+<resources>
+    <string-array name="spen_button_action_entries" translatable="false">
+        <item>@string/spen_action_apps</item>
+        <item>@string/spen_action_screenshot</item>
+        <item>@string/spen_action_back</item>
+        <item>@string/spen_action_home</item>
+        <item>@string/spen_action_recents</item>
+        <item>@string/spen_action_notifications</item>
+        <item>@string/spen_action_assistant</item>
+        <item>@string/spen_action_play_pause</item>
+    </string-array>
+    <string-array name="spen_button_action_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+</resources>

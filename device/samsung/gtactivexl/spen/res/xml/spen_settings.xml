@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/spen_button_category">
+
+        <ListPreference
+            android:key="spen_button_action"
+            android:persistent="false"
+            android:title="@string/spen_button_action_title"
+            android:dialogTitle="@string/spen_button_action_title"
+            android:entries="@array/spen_button_action_entries"
+            android:entryValues="@array/spen_button_action_values"
+            android:defaultValue="0"
+            app:useSimpleSummaryProvider="true" />
+
+    </PreferenceCategory>
+
+    <Preference
+        android:key="spen_button_footer"
+        android:selectable="false"
+        android:summary="@string/spen_button_footer" />
+</PreferenceScreen>

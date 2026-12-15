@@ -12,4 +12,13 @@
     <!-- Tablet: lock screen that rotates like everything else (Lineage setting lockscreen_rotation, off by default).
          The AOSP config_enableLockScreenRotation is already true for sw600dp; Lineage's SystemUI also requires this one. -->
     <bool name="config_lockScreenRotationEnabledByDefault">true</bool>
+
+    <!-- S Pen side button (device/samsung/gtactivexl/spen): the handler runs the action chosen in
+         Settings > System > Buttons > S Pen button and leaves the key to apps by default. -->
+    <string-array name="config_deviceKeyHandlerLibs" translatable="false">
+        <item>/system_ext/app/T545SPen/T545SPen.apk</item>
+    </string-array>
+    <string-array name="config_deviceKeyHandlerClasses" translatable="false">
+        <item>org.t545.spen.KeyHandler</item>
+    </string-array>
 </resources>
