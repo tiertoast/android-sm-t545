@@ -9,7 +9,7 @@ diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/
          Application app = getFactory(context.getPackageName())
                  .instantiateApplication(cl, className);
          app.attach(context);
-@@ -1377,11 +1378,67 @@
+@@ -1377,11 +1378,81 @@
      static public Application newApplication(Class<?> clazz, Context context)
              throws InstantiationException, IllegalAccessException, 
              ClassNotFoundException {
@@ -24,11 +24,26 @@ diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/
 +    // available". As in PixelOS PropImitationHooks (sixteen, 993e85869d08): the main Play services process reports a
 +    // Pixel Tablet, its background processes a Pixel 5a; the .unstable process (Play Integrity) and every other app
 +    // keep the real values.
++    // Android 17's ART refuses writes to static final fields in apps targeting SDK 37 or later (Play services
++    // does): the runtime's target SDK is lowered to 36 only while the Build fields are written, then restored.
 +    @RavenwoodKeep
 +    private static void t545SpoofPixel(Context context) {
 +        if (context == null || !"com.google.android.gms".equals(context.getPackageName())) return;
 +        final String proc = Application.getProcessName();
 +        if (proc == null) return;
++        final dalvik.system.VMRuntime runtime = dalvik.system.VMRuntime.getRuntime();
++        final int targetSdk = runtime.getTargetSdkVersion();
++        if (targetSdk > 36) runtime.setTargetSdkVersion(36);
++        try {
++            if (!t545SetPixelFields(proc)) return;
++        } finally {
++            if (targetSdk > 36) runtime.setTargetSdkVersion(targetSdk);
++        }
++        Log.i(TAG, "t545: Pixel identity for " + proc);
++    }
++
++    @RavenwoodKeep
++    private static boolean t545SetPixelFields(String proc) {
 +        switch (proc) {
 +            case "com.google.android.gms":
 +                t545SetBuild("PRODUCT", "tangorpro");
@@ -40,7 +55,7 @@ diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/
 +                t545SetBuild("ID", "BP2A.250605.031.A2");
 +                t545SetBuild("FINGERPRINT",
 +                        "google/tangorpro/tangorpro:16/BP2A.250605.031.A2/13578606:user/release-keys");
-+                break;
++                return true;
 +            case "com.google.android.gms.persistent":
 +            case "com.google.android.gms.gapps":
 +            case "com.google.android.gms.gservice":
@@ -56,11 +71,10 @@ diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/
 +                t545SetBuild("ID", "AP2A.240805.004");
 +                t545SetBuild("FINGERPRINT",
 +                        "google/barbet/barbet:14/AP2A.240805.005/12025142:user/release-keys");
-+                break;
++                return true;
 +            default:
-+                return;
++                return false;
 +        }
-+        Log.i(TAG, "t545: Pixel identity for " + proc);
 +    }
 +
 +    @RavenwoodKeep

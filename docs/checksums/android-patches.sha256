@@ -23,7 +23,7 @@ d4cc313191f115b8b5667ad56f699726fe77a782f9d8e2464196edc34c51c49d  ./external_v4l
 983e1668a4f1f7e6df403ba315d8b639c42f1e3a141f6010bd0bbfe9c5380043  ./external_v4l2_codec2/service/android.hardware.media.c2@1.2-service-v4l2.xml
 457e2308d087558742527f8fdd7e42afaacabb4ccef59ca0977fff4a02a66771  ./external_v4l2_codec2/service/service_hidl.cpp
 69484d78a148377cfd00f9e1329a37a44504404824686f53b0f0d7268ff2025c  ./frameworks_av/0001-mediaswcodec-seccomp-fcntl.patch
-de46328de07d40bf102c41fdeb37f4702a8d03984deb9ecb3064be94fe460b9d  ./frameworks_base/0001-frameworks_base-gms-pixel-identity.diff
+59930e17c378224836308b3d137c3fddcdbbd3f3bbd7ef451b09c4e62f03d89f  ./frameworks_base/0001-frameworks_base-gms-pixel-identity.diff
 71054081efc4e7b05eeedc35b8ad931888fd9f7f8cc172b99b47c663ce47e61d  ./frameworks_base/0001-frameworks_base-wm-respect-nosensor-large-screen.diff
 9da01fa5df38450dc5c104f25990008a18c30f850ba441536527e34492caa841  ./frameworks_base/0009-frameworks_base-reverse-rot-map-landscape-to-userlandscape.diff
 963df0625487dc20a78f13c2251c0e5390b383c829153bf61b4483543c1ab603  ./hardware_interfaces/0001-audio-hal-t545-q6voice-incall.diff
