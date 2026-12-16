@@ -34,6 +34,12 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 
 ## Open items
 
+- [V] **Play Integrity (2026-12-16):** basic, device and strong all fail (user's checker app) [V]. Verified boot state is
+  `orange` and the build is an uncertified LineageOS userdebug [V]. PosteID asks Play for an express integrity token and its
+  server rejects the device ("Errore all'avvio") [V]. Device/strong need hardware attestation with a locked bootloader, so they
+  are out of reach without leaked keyboxes, which this project does not use. A basic-only fix would most likely not be enough
+  for PosteID [I]. Not pursued for now.
+
 - [I] **At a Glance weather.** After a day the flags arrived (`device_personalization_services`:
   601 entries, `EchoSmartspace__always_send_weather_to_home_screen=true`), but ASI's smartspace dump
   shows `AGSAsettingsRead=false` and "No AGSA Smartspace Cards": the Google app still sends nothing.
