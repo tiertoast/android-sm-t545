@@ -1,0 +1,16 @@
+KernelSU v3.3.2 assumes shmem_file_setup() takes vma_flags_t (EMPTY_VMA_FLAGS) from 6.19.0 on.
+sdm670-mainline 6.19.10 still has 'unsigned long flags' and no EMPTY_VMA_FLAGS: pass 0 there.
+
+diff --git a/kernel/preinit/preinit.c b/kernel/preinit/preinit.c
+index 5bf94f14..327e30ee 100644
+--- a/kernel/preinit/preinit.c
++++ b/kernel/preinit/preinit.c
+@@ -39,7 +39,7 @@ void __init ksu_preinit_init(void)
+         pr_info("preinit: disabled\n");
+         return;
+     }
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 19, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 19, 0) && defined(EMPTY_VMA_FLAGS)
+     file = shmem_file_setup("ksu_preinit", size, EMPTY_VMA_FLAGS);
+ #else
+     file = shmem_file_setup("ksu_preinit", size, 0);

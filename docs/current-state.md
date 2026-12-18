@@ -36,6 +36,16 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 
 ## Open items
 
+- [I] **Root with KernelSU (2026-12-18).** Magisk cannot patch this boot: the ramdisk is built into the kernel and
+  `/init` is our script (watchdog feeder, MUIC fix, switch_root to the staged first-stage init); Magisk's patched
+  image adds its own `/init` and would bypass it [V: extracted]. KernelSU lives in the kernel instead:
+  `T545_KSU=1` for `build-kernel-a17.sh` and `build-boot-a17.sh` builds KernelSU v3.3.2 (`fdd2012b`) with
+  `kernel/patches-ksu/0001` (6.19.10 still has `unsigned long` flags in `shmem_file_setup`) into
+  `kernel/out/a17-ksu` and `boot-a17/own-ksu` [V: builds]. Only `CONFIG_KSU=y` differs from the normal config and
+  the module vermagic is unchanged, so the installed vendor modules still match [V]. The normal boot rebuilt
+  from scratch still gives `6d90a624…` [V]. Test boot `63560929…` not flashed yet; rollback is
+  `firmware/per-pc/AP_A17_boot_own.tar` (boot `6d90a624…`).
+
 - [V] **Play Integrity (2026-12-16):** basic, device and strong all fail (user's checker app) [V]. Verified boot state is
   `orange` and the build is an uncertified LineageOS userdebug [V]. PosteID asks Play for an express integrity token and its
   server rejects the device ("Errore all'avvio") [V]. Device/strong need hardware attestation with a locked bootloader, so they

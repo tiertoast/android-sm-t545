@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # See boot/NOTICE for original sources.
 # From the repository root: orb -m t545-build bash scripts/orb/build-boot-a17.sh <path/to/init_first_stage>
+# T545_KSU=1 uses kernel/out/a17-ksu/Image (build-kernel-a17.sh with T545_KSU=1) and writes to boot-a17/own-ksu.
 set -euo pipefail
 export PYTHONOPTIMIZE=0
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -23,6 +24,7 @@ case "$1" in
         }
         init=$(realpath -- "$1")
         image=$repo/kernel/out/a17/Image
+        [[ ${T545_KSU:-0} == 1 ]] && image=$repo/kernel/out/a17-ksu/Image
         stock=$repo/firmware/extracted/boot.img
         [[ -s $stock ]] || { echo "Missing stock boot.img: $stock" >&2; exit 1; }
         manifest=$boot/a17/newc.list
@@ -30,6 +32,7 @@ case "$1" in
         ;;
 esac
 out=$repo/kernel/out/boot-a17/$mode
+[[ $mode == own && ${T545_KSU:-0} == 1 ]] && out=$repo/kernel/out/boot-a17/own-ksu
 linux=$HOME/t545/a17/linux
 tc=$HOME/t545/a17/r547379
 lib=$tc/runtime/usr/lib/x86_64-linux-gnu
