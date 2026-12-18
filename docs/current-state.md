@@ -147,6 +147,15 @@ LineageOS sync in `~/los24`, build outputs in `~/t545/out` and this repository i
 save any local edits there first. The commands below assume Ubuntu Bash. Used for both builds of
 2026-12-14.
 
+### WSL disk space on Windows
+
+[V] 2026-12-18: C: was down to ~40 GB free because of four orphaned WSL `swap.vhdx` files (50–78 GB each, ~236 GB)
+in `%LOCALAPPDATA%\Temp\<GUID>\`: WSL creates one per start and leaves it behind after an unclean shutdown. The
+`swapfile=` pin from 2026-12-12 was no longer in `.wslconfig`. After `wsl --shutdown` and deleting them, C: had
+277.7 GB free. `.wslconfig` now reads `[wsl2]`, `memory=27262976000`, `swap=34359738368` (32 GiB) and
+`swapfile=C:\\WSL\\swap.vhdx`, so a single swap file is reused. Check with
+`Get-ChildItem "$env:LOCALAPPDATA\Temp" -Recurse -Filter swap.vhdx` if C: shrinks again.
+
 ### One-time setup
 
 [V] Run this in Ubuntu on the PC. It installs the animation dependency,
