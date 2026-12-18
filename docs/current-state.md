@@ -1,14 +1,16 @@
-# Current state (2026-12-14)
+# Current state (2026-12-18)
 
 Legend: **[V]** verified on the tablet or by the stated offline check · **[I]** expected, not yet verified.
 
-## Installed build (2026-12-14)
+## Installed build (2026-12-18)
 
 [V] Built entirely from this repository and flashed over the previous build without a wipe
 (same private keys, data kept):
-- system + vendor: LineageOS 24 (Android 17, `CP2A`), normal variant, commit `00adaab`, synced with
-  `update-los24.sh` (64 LineageOS projects updated), MindTheGapps `68db0aa`. Security patch 2026-12-01.
-  175 packages re-signed with the owner's keys, 31 presigned left unchanged. AP sha256 `9651e422…`.
+- system + vendor: LineageOS 24 (Android 17, `CP2A`), normal variant, commit `ceeeb3f` on the LineageOS
+  sync of 2026-12-14 (no new sync: only translations and minor fixes upstream since), MindTheGapps
+  `68db0aa`. Security patch 2026-12-01. Adds the Play services identity fix and T545SPen. AP sha256
+  `ec8f5fbe…`. Build warnings were only javadoc links and `common.py` notes about partitions this
+  device does not have.
 - boot: [built from source](boot-from-source.md), sha256 `6d90a624…`: kernel #15b, 14-file ramdisk with
   the LineageOS `init_first_stage` (`308d7272…`, identical across both builds of the day), radio
   addresses derived at boot from the serial.
@@ -18,7 +20,7 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 | Area | State |
 |---|---|
 | Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
-| S Pen | position, pressure, tilt, hover and eraser end [V]. Side button: `BTN_STYLUS` in hover and in contact, no bounce; Android receives it as `KEYCODE_STYLUS_BUTTON_PRIMARY` (WindowManager log, 2026-12-15) [V]. Next build adds Settings > System > Buttons > S Pen button (`spen/`: screenshot, back, home, recents, notifications, assistant, play/pause; default leaves it to apps) [I: not built yet] |
+| S Pen | position, pressure, tilt, hover and eraser end [V]. Side button: `BTN_STYLUS` in hover and in contact, no bounce; Android receives it as `KEYCODE_STYLUS_BUTTON_PRIMARY` (WindowManager log, 2026-12-15) [V]. Settings > System > Buttons > S Pen button (`spen/`: screenshot, back, home, recents, notifications, assistant, play/pause; default leaves it to apps) works: with "Back" the key handler consumes the press and Settings goes back (2026-12-18) [V] |
 | Charging | 4.22 V like Samsung, stock temperature thresholds, `CHARGE_COUNTER` [V] |
 | Suspend | suspends (s2idle) with the cable unplugged; with a computer connected adb stays up [V] |
 | USB transfers | full speed, large `adb pull` OK (QUSB2 PHY tuning) [V] |
@@ -48,11 +50,16 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
   Cannot set public static final field` for every field. ART (`art_field-inl.h`, lineage-24.0) makes
   static final fields unmodifiable for apps targeting SDK 37, and Play services targets 37. The patch
   now lowers the runtime's target SDK to 36 only while the fields are written, then restores it
-  (`VMRuntime.setTargetSdkVersion`). [I] Needs the next build.
+  (`VMRuntime.setTargetSdkVersion`). [V] 2026-12-18 build: `t545: Pixel identity for com.google.android.gms`
+  and no `cannot set` errors. [I] Right after the flash ASI still shows no AGSA cards; the server flags took
+  about a day last time, so check again on 2026-12-19.
 - [I] **White screen flashes** (owner report, 2026-12-15): random, sometimes during the boot
   animation, no pattern. No display or HWC errors in the logs that were left; the log buffers were
-  only 256 KiB (minutes). Changing the brightness did not raise DSI interrupts. Next build sets
-  `ro.logd.size=4M`; note the time of the next flash and read `logcat -b kernel` and `-b main` around it.
+  only 256 KiB (minutes). Changing the brightness did not raise DSI interrupts. [V] `ro.logd.size=4M` had no
+  effect: logd ignores the size properties when `ro.debuggable=0` (`LogSize.cpp`). Next build: T545SPen's
+  `LogBufferReceiver` sends `setLogSize` to logd at boot (main 8M, system 4M, kernel 4M, events and crash 1M) [I].
+  Until then `adb logcat -b main -G 16M` etc. after each boot. Note the time of the next flash and read
+  `logcat -b kernel` and `-b main` around it.
 - [I] **Radio checks:** Wi-Fi MAC in Settings (see below), Bluetooth pairing after the address change.
 - [I] **Responsiveness:** re-measure against the baseline below after a day of normal use.
 - [I] **Live Caption:** turn it on in Settings > Sound and test with a video. ASI holds only the UI

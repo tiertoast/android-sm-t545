@@ -4,6 +4,8 @@
           android:sharedUserId="android.uid.system"
           package="org.t545.spen">
 
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/spen_title"
@@ -21,5 +23,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Larger logd buffers at every boot (non-debuggable builds ignore ro.logd.size) -->
+        <receiver
+            android:name=".LogBufferReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

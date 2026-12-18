@@ -2,6 +2,7 @@
 // S Pen side button: settings page (Settings > System > Buttons > S Pen button) and the
 // LineageOS device key handler that system_server loads from this APK
 // (overlay/lineage-sdk: config_deviceKeyHandlerLibs/Classes).
+// The same system app also enlarges the logd buffers at boot (LogBufferReceiver).
 android_app {
     name: "T545SPen",
 

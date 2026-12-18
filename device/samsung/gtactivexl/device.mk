@@ -22,10 +22,8 @@ PRODUCT_VENDOR_PROPERTIES += \
     dalvik.vm.heapminfree=4m \
     dalvik.vm.heapmaxfree=16m
 
-# Log buffers: the 256 KiB default keeps only a few minutes (Play services and the fingerprint driver are chatty),
-# too short to catch rare events such as the occasional white screen flash. 4 MiB per buffer (~20 MB of RAM at most).
-PRODUCT_SYSTEM_PROPERTIES += \
-    ro.logd.size=4M
+# Log buffers: logd ignores ro.logd.size / persist.logd.size when ro.debuggable=0 (LogSize.cpp), so T545SPen's
+# LogBufferReceiver enlarges them at boot through the logd socket (spen/).
 
 # 4 GB HWUI caches & SurfaceFlinger triple-buffering (system properties; vendor_init cannot set default_prop/surfaceflinger_prop)
 PRODUCT_SYSTEM_PROPERTIES += \
