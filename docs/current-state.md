@@ -36,6 +36,8 @@ shell gives `uid=0 context=u:r:ksu:s0` with SELinux enforcing. **Rebuild boot wi
 [I] KernelSU keeps module config in `/metadata/ksu`, which is a RAM tmpfs here: KernelSU modules may not
 survive a reboot. App root (allow list in `/data/adb/ksu`) is not affected.
 
+### Features
+
 | Area | State |
 |---|---|
 | Display, touch, S Pen, GPU (Vulkan), audio, cameras, sensors, Wi-Fi, BT, NFC, GPS, fingerprint | working [V] |
