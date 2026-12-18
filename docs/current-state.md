@@ -11,11 +11,30 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
   `68db0aa`. Security patch 2026-12-01. Adds the Play services identity fix and T545SPen. AP sha256
   `ec8f5fbe…`. Build warnings were only javadoc links and `common.py` notes about partitions this
   device does not have.
-- boot: [built from source](boot-from-source.md), sha256 `6d90a624…`: kernel #15b, 14-file ramdisk with
+- boot (since 2026-12-18 evening): the same boot rebuilt with KernelSU, sha256 `63560929…`, kernel #17 (see
+  "Root" below). The previous boot `6d90a624…` stays the rollback (`firmware/per-pc/AP_A17_boot_own.tar`).
+- boot `6d90a624…`: [built from source](boot-from-source.md), kernel #15b, 14-file ramdisk with
   the LineageOS `init_first_stage` (`308d7272…`, identical across both builds of the day), radio
   addresses derived at boot from the serial.
 - adb checks: `release-keys`, SELinux enforcing, real serial, Bluetooth address equal to the derived
   one, no crashes at boot, 3 avc denials. Normal builds have `ro.debuggable=0`: no `adb root`.
+
+### Root (KernelSU, 2026-12-18)
+
+[V] Magisk cannot patch this boot: the ramdisk is built into the kernel and `/init` is our script (watchdog
+feeder, MUIC fix, switch_root to the staged first-stage init). Magisk's patched image adds its own `/init` and
+would bypass it (checked by extracting it; not flashed). Magisk was uninstalled and its files deleted.
+
+[V] KernelSU v3.3.2 (`fdd2012b`) is built into the kernel instead: `T545_KSU=1` for `build-kernel-a17.sh` and
+`build-boot-a17.sh` writes to `kernel/out/a17-ksu` and `boot-a17/own-ksu`, with `kernel/patches-ksu/0001`
+(6.19.10 still has `unsigned long` flags in `shmem_file_setup`). Only `CONFIG_KSU=y` differs from the normal
+config and the module vermagic is unchanged, so the installed vendor modules still match. The normal boot
+rebuilt from scratch still gives `6d90a624…`. On the tablet: kernel log `welcome to KernelSU version 32767`,
+the official manager (`KernelSU_v3.3.2_32767-release.apk`, GitHub digest checked) is crowned, `su` from adb
+shell gives `uid=0 context=u:r:ksu:s0` with SELinux enforcing. **Rebuild boot with `T545_KSU=1` to keep root.**
+
+[I] KernelSU keeps module config in `/metadata/ksu`, which is a RAM tmpfs here: KernelSU modules may not
+survive a reboot. App root (allow list in `/data/adb/ksu`) is not affected.
 
 | Area | State |
 |---|---|
@@ -35,16 +54,6 @@ Legend: **[V]** verified on the tablet or by the stated offline check · **[I]**
 | Slow Wi-Fi | only with one specific Wi-Fi 6 router; parked |
 
 ## Open items
-
-- [I] **Root with KernelSU (2026-12-18).** Magisk cannot patch this boot: the ramdisk is built into the kernel and
-  `/init` is our script (watchdog feeder, MUIC fix, switch_root to the staged first-stage init); Magisk's patched
-  image adds its own `/init` and would bypass it [V: extracted]. KernelSU lives in the kernel instead:
-  `T545_KSU=1` for `build-kernel-a17.sh` and `build-boot-a17.sh` builds KernelSU v3.3.2 (`fdd2012b`) with
-  `kernel/patches-ksu/0001` (6.19.10 still has `unsigned long` flags in `shmem_file_setup`) into
-  `kernel/out/a17-ksu` and `boot-a17/own-ksu` [V: builds]. Only `CONFIG_KSU=y` differs from the normal config and
-  the module vermagic is unchanged, so the installed vendor modules still match [V]. The normal boot rebuilt
-  from scratch still gives `6d90a624…` [V]. Test boot `63560929…` not flashed yet; rollback is
-  `firmware/per-pc/AP_A17_boot_own.tar` (boot `6d90a624…`).
 
 - [V] **Play Integrity (2026-12-16):** basic, device and strong all fail (user's checker app) [V]. Verified boot state is
   `orange` and the build is an uncertified LineageOS userdebug [V]. PosteID asks Play for an express integrity token and its
