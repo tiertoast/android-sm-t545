@@ -82,6 +82,16 @@ apply() {
   elif [[ ${3:-} == supplemental ]]; then
     echo "  NOT APPLICABLE: supplemental minigbm patch (check cumulative diff)"
   else
+    # Usually an older version of this same patch is still applied (the patch changed in git).
+    local files changed
+    files=$(git -C "$repo" apply --numstat "$p" 2>/dev/null | cut -f3)
+    changed=$(cd "$repo" && [[ -n $files ]] && git diff --name-only -- $files)
+    if [[ -n $changed ]]; then
+      echo "  These files already have local changes (probably an older version of this patch):"
+      printf '    %s\n' $changed
+      echo "  If no other patch in this list touches them, restore them and run this script again:"
+      echo "    git -C $repo checkout -- $(echo $changed)"
+    fi
     fail "NOT APPLICABLE: $p in $repo"
   fi
 }

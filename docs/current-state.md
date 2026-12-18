@@ -252,6 +252,11 @@ removes any old diagnostic key from the target tree.
 cd ~/t545/android-sm-t545 && bash scripts/wsl/prepare-los24.sh /mnt/c/T545-transfer/vendor-gtactivexl-current.tar.gz
 ```
 
+[V] When a patch changes in git, the older version stays applied in `~/los24` and preparation stops with
+`NOT APPLICABLE` (2026-12-18, Pixel identity patch). The script then lists the files with local changes and the
+`git checkout` command that restores them; run it only if no other patch touches those files, then prepare again.
+`update-los24.sh` does not have this problem because it resets the patched projects first.
+
 [V] Wait for `Preparation complete`. Only the two supplemental minigbm
 patches can report `NOT APPLICABLE` after the cumulative patch succeeds.
 Choose **one** build variant. Running without a boot argument produces
